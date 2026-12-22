@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {planFirstWeek,firstWeekTool} from '../labor-planner.mjs';
+const fixture={weekly_net_sales:10000,target_percent:25,loaded_hourly_cost:20,weekly_fixed_labor:500,minimum_coverage_hours:87,planned_hours:110};
+test('first week capacity is 100 variable hours',()=>{const r=planFirstWeek(fixture);assert.equal(r.affordable_variable_hours,100);assert.equal(r.planned_cost,2700);assert.equal(r.planned_labor_percent,27);assert.equal(r.planned_budget_variance,200);});
+test('minimum coverage wins over budget',()=>{const r=planFirstWeek({...fixture,weekly_net_sales:5000});assert.equal(r.calculated_variable_hours,87);assert.equal(r.minimum_coverage_gap,990);assert.equal(r.review_required,true);});
+test('under floor is review-required',()=>assert.equal(planFirstWeek({...fixture,planned_hours:80}).review_required,true));
+test('zero sales ratio undefined',()=>assert.equal(planFirstWeek({...fixture,weekly_net_sales:0}).planned_labor_percent,null));
+test('omitted optional plan remains unknown',()=>{const {planned_hours,...x}=fixture;assert.equal(planFirstWeek(x).planned_cost,null);});
+test('floor not a universal 110',()=>assert.equal(planFirstWeek({...fixture,minimum_coverage_hours:45}).minimum_coverage_hours,45));
+test('fixed cost alone exceeds target',()=>assert.equal(planFirstWeek({...fixture,weekly_fixed_labor:3000}).coverage_conflict,true));
+test('round down to half hours',()=>assert.equal(planFirstWeek({...fixture,loaded_hourly_cost:19}).affordable_variable_hours,105));
+test('reject missing required amounts',()=>assert.throws(()=>planFirstWeek({...fixture,loaded_hourly_cost:undefined})));
+test('reject strings, negatives, infinity, zero rate',()=>{for(const r of ['20',-1,Infinity,0])assert.throws(()=>planFirstWeek({...fixture,loaded_hourly_cost:r}));});
+test('reject unexpected sensitive fields',()=>assert.throws(()=>planFirstWeek({...fixture,employee_name:'example'})));
+test('no values in continuation URL',()=>assert.ok(!planFirstWeek(fixture).optional_save_url.includes('10000')));
+test('read-only declaration',()=>{assert.equal(firstWeekTool.annotations.readOnlyHint,true);assert.equal(firstWeekTool.inputSchema.additionalProperties,false);});

@@ -2,13 +2,17 @@
   "pages": [
     {
       "slug": "franchise-entity-setup",
-      "title": "Franchise Entity Setup & Incorporation Support | FranWallet",
-      "h1": "Put your franchise entity setup in order.",
-      "description": "Organize franchise LLC or corporation setup, formation records, EIN, banking and opening tasks with FranWallet. Filing services require a separate scope and quote.",
+      "title": "Franchise LLC Formation & Incorporation Services | FranWallet",
+      "h1": "Launch your franchise business with the right entity setup",
+      "description": "Prepare to form an LLC or corporation, organize ownership and formation records, and request separately scoped incorporation and registered-agent support for your new franchise.",
       "sections": [
         {
           "heading": "What does franchise entity setup involve?",
           "html": "<p>Entity setup connects the business you plan to operate with its legal name, ownership, tax identification, banking and operating records. For a franchise owner, the company information also needs to line up with the franchise agreement, lease, lender requirements and service accounts.</p><p>FranWallet gives the location a place to keep those details and the next steps together. Creating a Wallet is free to start; it does not create a legal entity or submit a state filing.</p>"
+        },
+        {
+          "heading": "Launch with FranWallet, from formation through opening",
+          "html": "<p>Start free with an opening assessment. Organize the entity details, ownership and location, then request a review of formation or registered-agent services. A provider can quote and perform authorized work where available; we help coordinate the next steps. State approval and provider availability must be confirmed before you treat the entity as formed.</p><p><a href=\"/franchise-services/\">Explore business launch services</a> or <a href=\"/insights/franchise-opening-checklist/\">read the opening checklist</a>.</p>"
         },
         {
           "heading": "Start with the decisions that affect the paperwork",
@@ -30,11 +34,12 @@
       "related": [
         "insights/franchise-entity-setup-checklist",
         "insights/incorporation-vs-llc-for-franchise-owners",
-        "franchise-services"
+        "franchise-services",
+        "insights/franchise-opening-checklist"
       ],
       "cta": {
-        "label": "Start your setup record",
-        "href": "/wallet.html?intent=new"
+        "label": "Start your free launch assessment",
+        "href": "/assess/?journey=launch"
       },
       "kind": "product",
       "sources": [
@@ -99,7 +104,8 @@
       "related": [
         "insights/how-to-read-your-pl",
         "insights/franchise-bookkeeping-checklist",
-        "franchise-services"
+        "franchise-services",
+        "insights/franchise-labor-cost"
       ],
       "cta": {
         "label": "Open your free Wallet",
@@ -140,12 +146,16 @@
     {
       "slug": "franchise-services",
       "title": "Franchise Services: Formation, Accounting & Payroll | FranWallet",
-      "h1": "Find the next service your franchise needs.",
-      "description": "Explore franchise entity setup, incorporation support, accounting, bookkeeping, payroll and document preparation, with clear software and service responsibilities.",
+      "h1": "AI-enabled services for every stage of your franchise",
+      "description": "Start your franchise with entity setup and incorporation support, then organize payroll, bookkeeping, labor planning and business records in a low-cost location wallet.",
       "sections": [
         {
           "heading": "Start with the task in front of you",
           "html": "<p>Franchise services cover different jobs at different stages. A new owner may need entity setup and business records. An operating store may need bookkeeping or payroll support. An owner preparing a lender or buyer conversation needs organized, current documents.</p><p>FranWallet is a CoverPanda product for organizing the location and its information. Services are provided under their own scope and commercial terms; a software account alone does not engage a professional or authorize a filing.</p>"
+        },
+        {
+          "heading": "Free planning, paid help when you need it",
+          "html": "<p>Use the free opening assessment, first-week labor calculator and business guides before you connect an account. Start a free location wallet to organize your information. Optional formation, registered-agent, payroll and bookkeeping services have their own scopes, providers and fees. You choose whether to engage them.</p><p><a href=\"/insights/franchise-labor-cost/\">Calculate your first-week labor budget</a> or <a href=\"/support.html\">ask about launch or operating services</a>.</p>"
         },
         {
           "heading": "Entity setup and incorporation support",
@@ -166,16 +176,22 @@
         {
           "heading": "What to confirm before engaging a provider",
           "html": "<ul><li>Who provides the service and who is your contact?</li><li>What is included, excluded and dependent on your inputs?</li><li>Which fees are one-time, recurring, state or third-party charges?</li><li>What must you approve before a filing, payment or other action?</li><li>What records and access will the provider need?</li><li>How are documents returned, access revoked and services canceled?</li></ul>"
+        },
+        {
+          "heading": "For franchise brokers and advisors",
+          "html": "<p>Help clients continue from franchise selection to the practical work of opening. Share the free launch assessment or opening checklist; buyers choose whether to create their own wallet and request services. <a href=\"/franchise-partners/\">Explore a broker distribution pilot</a>.</p>"
         }
       ],
       "related": [
         "franchise-entity-setup",
         "franchise-accounting",
-        "franchising"
+        "franchising",
+        "franchise-partners",
+        "insights/franchise-labor-cost"
       ],
       "cta": {
-        "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "label": "Plan your franchise opening for free",
+        "href": "/assess/?journey=launch"
       },
       "kind": "product",
       "sources": [
@@ -227,12 +243,18 @@
         {
           "heading": "When you grow, refinance or prepare a sale",
           "html": "<p>Keep each location's records distinct and prepare documents for the actual recipient's request. Review historical statements, debt information, franchise and lease documents with your advisors. A data room makes selected records easier to share; it does not establish a business valuation or lender eligibility.</p><p><a href=\"/franchise-data-room/\">Prepare buyer or lender documents</a>.</p>"
+        },
+        {
+          "heading": "From choosing a franchise to opening the doors",
+          "html": "<p>Start with a free opening assessment and first-week labor scenario. Keep track of the entity and the next operational tasks, then request formation, payroll or accounting help if you need it. <a href=\"/assess/?journey=launch\">Start your launch assessment</a> or <a href=\"/franchise-partners/\">learn about working with FranWallet as a broker or advisor</a>.</p>"
         }
       ],
       "related": [
         "franchise-services",
         "insights/what-is-an-fdd",
-        "insights/franchise-unit-economics"
+        "insights/franchise-unit-economics",
+        "insights/closing-a-franchise-location",
+        "franchise-partners"
       ],
       "cta": {
         "label": "Open your free Wallet",
@@ -280,7 +302,8 @@
       "related": [
         "insights/monthly-franchise-debt-review",
         "franchise-accounting",
-        "franchise-data-room"
+        "franchise-data-room",
+        "insights/closing-a-franchise-location"
       ],
       "cta": {
         "label": "Open your free Wallet",
@@ -1025,6 +1048,220 @@
       "image": null,
       "updated": "2026-11-27",
       "widget": null
+    },
+    {
+      "slug": "insights/closing-a-franchise-location",
+      "title": "Closing a Franchise Location: Owner Wind-Down Checklist | FranWallet",
+      "h1": "How to close a franchise location without overlooking obligations",
+      "description": "A practical checklist for closing a franchise location, reviewing leases, debt, franchise agreements, final payroll, records and possible entity dissolution.",
+      "kind": "article",
+      "eyebrow": "Franchise lifecycle",
+      "updated": "2026-12-22",
+      "image": null,
+      "sections": [
+        {
+          "heading": "Closing a store is different from dissolving its company",
+          "html": "<p>Start by identifying the legal entity that operates the location. One entity may own multiple stores. A location closure alone does not dissolve the company or cancel existing contracts, loan obligations or personal guarantees. If other locations remain open, discuss the appropriate entity treatment with your advisers.</p>"
+        },
+        {
+          "heading": "The franchise closure checklist",
+          "html": "<ol><li>Review the franchise agreement, notice obligations and any transfer or termination terms with counsel.</li><li>Identify the lease, financing, equipment and personal guarantees that remain outstanding; obtain written evidence of any releases.</li><li>Coordinate final wages, employee obligations and payroll reporting with qualified advisers.</li><li>Plan inventory and asset disposition, insurance and permits, and retain appropriate documents.</li><li>Reconcile final financial records, confirm applicable tax filing requirements and identify whether state dissolution or foreign withdrawal is appropriate.</li></ol>"
+        },
+        {
+          "heading": "What documents should I gather?",
+          "html": "<p>Keep the franchise agreement, landlord and lender correspondence, debt schedule, asset inventory, employee and payroll records, financial statements, governing documents and written approvals together. Track unresolved obligations until there is evidence of resolution.</p>"
+        },
+        {
+          "heading": "Where FranWallet fits",
+          "html": "<p>FranWallet organizes business and financial records by location. Use it to assemble the documents for an informed closure discussion. Automated entity dissolution is not represented as currently available; confirm provider scope and professional support before authorizing a filing.</p><p><a href=\"/assess/?journey=exit\">Start the free planning assessment</a> — no account or connection required.</p>"
+        }
+      ],
+      "faqs": [
+        [
+          "Can I dissolve the company when just one store closes?",
+          "Not automatically. Check whether the legal entity operates other locations, has outstanding obligations or needs to remain active."
+        ],
+        [
+          "Does dissolution release a personal guarantee?",
+          "Do not assume so. Obtain legal advice and review the actual agreement and any written releases."
+        ]
+      ],
+      "related": [
+        "franchise-debt-tracking",
+        "franchise-data-room",
+        "insights/franchise-bookkeeping-checklist"
+      ],
+      "cta": {
+        "label": "Try the free assessment",
+        "href": "/assess/?journey=exit"
+      },
+      "sources": [
+        [
+          "IRS: Closing a business",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/closing-a-business"
+        ],
+        [
+          "Northwest: Guide to business dissolution",
+          "https://www.northwestregisteredagent.com/maintain-a-business/dissolve"
+        ]
+      ]
+    },
+    {
+      "slug": "insights/franchise-labor-cost",
+      "title": "Franchise Labor Cost & First-Week Staffing Calculator | FranWallet",
+      "h1": "Calculate franchise labor cost as a percentage of net sales",
+      "description": "Estimate first-week labor costs and affordable hours using your own net sales, wage cost, fixed labor and minimum coverage assumptions. Free calculator, no account required.",
+      "kind": "article",
+      "eyebrow": "Operating a franchise",
+      "updated": "2026-12-22",
+      "image": null,
+      "sections": [
+        {
+          "heading": "Labor cost percentage formula",
+          "html": "<p>Labor cost percentage equals total included labor cost divided by net sales for the same reporting period, multiplied by 100. If net sales are zero, the percentage is undefined. Decide what is included in labor and use the definition consistently.</p>"
+        },
+        {
+          "heading": "Planning labor before your first location opens",
+          "html": "<p>You do not need a payroll history to estimate a weekly budget. Multiply projected net sales by your chosen labor target, subtract fixed labor costs, and divide the remaining budget by a loaded variable hourly cost. Compare the result with the minimum qualified coverage your store requires. If the floor costs more than the budget, review assumptions rather than making unsafe cuts.</p><p>Keep salaried hours separate from variable paid hours in this example. This is a planning scenario, not a recommendation to schedule a specific employee or a guarantee of savings.</p>"
+        },
+        {
+          "heading": "Worked example",
+          "html": "<p>Illustrative weekly net sales of $10,000 and wages plus included employer costs of $2,500 produce a 25% labor cost ratio. A chosen 23% budget would allow $2,300, leaving actual cost $200 above budget. These are examples, not benchmarks for any particular franchise.</p>"
+        },
+        {
+          "heading": "Compare actuals against the right budget",
+          "html": "<p>Use worked hours instead of scheduled hours when evaluating actual labor. Confirm the sales definition, weeks, source dates, payroll tax and benefit treatment. Keep overtime and one-time adjustments visible. Avoid translating a target into staffing without checking safety, legal rules, service quality and coverage requirements.</p>"
+        },
+        {
+          "heading": "How FranWallet helps",
+          "html": "<p>FranWallet organizes location records such as payroll, sales observations and financial reports. Review source freshness before comparing costs, and distinguish actuals from planning scenarios.</p><p><a href=\"/assess/?journey=operate\">Start the free planning assessment</a> — no account or connection required.</p>"
+        }
+      ],
+      "faqs": [
+        [
+          "Should I use gross or net sales?",
+          "Use the sales definition specified by your budget or analysis, and keep it consistent across periods. This example uses net sales."
+        ],
+        [
+          "Is 25% a recommended ratio?",
+          "No. The example is arithmetic only; appropriate targets vary by operation and cost definitions."
+        ]
+      ],
+      "related": [
+        "insights/how-to-read-your-pl",
+        "insights/franchise-unit-economics",
+        "franchise-accounting",
+        "insights/franchise-opening-checklist",
+        "franchise-services"
+      ],
+      "cta": {
+        "label": "Calculate labor for your first week",
+        "href": "#first-week-title"
+      },
+      "sources": [],
+      "widget": "labor"
+    },
+    {
+      "slug": "insights/franchise-opening-checklist",
+      "title": "Franchise Opening Checklist: Entity, Banking & Payroll | FranWallet",
+      "h1": "What to organize before opening your franchise location",
+      "description": "A franchise opening checklist covering entity setup, franchise agreement, lease, banking, insurance, payroll, accounting and permits.",
+      "kind": "article",
+      "eyebrow": "Launching a franchise",
+      "updated": "2026-12-22",
+      "image": null,
+      "sections": [
+        {
+          "heading": "Before filing an entity",
+          "html": "<p>Confirm the operating state, proposed ownership, intended entity structure and whether you already have a company with your legal and tax advisers. Check the franchisor, lease and lender requirements. Formation and permission to operate may require different actions depending on jurisdiction.</p>"
+        },
+        {
+          "heading": "Before opening day",
+          "html": "<ol><li>Retain signed franchise and lease documents and state formation evidence where applicable.</li><li>Confirm applicable tax identification and registrations with your advisers.</li><li>Set up the operating bank, accounting and payroll systems.</li><li>Confirm insurance coverage, permits and brand-required approvals.</li><li>Create a dated operating budget and keep vendor, lender and compliance contacts accessible.</li></ol>"
+        },
+        {
+          "heading": "Keep the setup useful for the next location",
+          "html": "<p>Separate store records from legal-entity records. Track shared obligations explicitly and verify before reusing documents or account details. Save evidence of each completed step, not only checklist ticks.</p>"
+        },
+        {
+          "heading": "How FranWallet fits",
+          "html": "<p>FranWallet gives a franchise location a place to retain its records and next steps. Opening a Wallet does not file an entity; formation and registered-agent services require separately verified scope and authorization.</p><p><a href=\"/assess/?journey=launch\">Start the free planning assessment</a> — no account or connection required.</p>"
+        }
+      ],
+      "faqs": [
+        [
+          "Does every franchise store need a separate LLC?",
+          "That depends on the ownership, legal, tax and contractual circumstances. Consult qualified advisers rather than assuming one structure."
+        ],
+        [
+          "Does an EIN create my entity?",
+          "No. A federal tax identifier and a state entity filing are distinct."
+        ]
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "insights/franchise-entity-setup-checklist",
+        "franchise-accounting",
+        "insights/franchise-labor-cost"
+      ],
+      "cta": {
+        "label": "Try the free assessment",
+        "href": "/assess/?journey=launch"
+      },
+      "sources": [
+        [
+          "IRS: Business structures",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/business-structures"
+        ],
+        [
+          "IRS: Get an employer identification number",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number"
+        ]
+      ]
+    },
+    {
+      "slug": "franchise-partners",
+      "title": "Franchise Broker & Advisor Partnerships | FranWallet",
+      "h1": "Help your franchise buyers take the next step",
+      "description": "Offer franchise buyers free practical opening tools and a location wallet, with optional formation, accounting and payroll support. Explore a broker or advisor distribution pilot.",
+      "sections": [
+        {
+          "heading": "A useful handoff after franchise selection",
+          "html": "<p>Give prospective franchisees an opening assessment they can use independently. They can plan their business setup, estimate first-week labor and organize their own location records. No requirement to sign up for a paid service or share the buyer’s personal information.</p><p><a href=\"/assess/?journey=launch\">Try the free launch assessment</a>.</p>"
+        },
+        {
+          "heading": "Optional support for opening and operating",
+          "html": "<p>Formation, payroll and bookkeeping are offered or coordinated under separate scopes and fees where available. FranWallet helps owners keep decisions and records organized. The broker remains responsible for their own advisory engagement; no exclusive relationship is required to explore a pilot.</p><p><a href=\"/insights/franchise-opening-checklist/\">Share the opening checklist</a> or <a href=\"/insights/franchise-labor-cost/\">share the labor budget calculator</a>.</p>"
+        },
+        {
+          "heading": "Explore a referral pilot",
+          "html": "<p>Start with a small cohort of buyers. Agree on referral disclosures, data permissions and the success measures before sharing any customer information. We can discuss how clients move from a free assessment to their own wallet and separately scoped services. No referral compensation or data sharing is promised by this page.</p><p><a href=\"mailto:taylor@coverpanda.co?subject=FranWallet%20broker%20pilot\">Request a broker pilot conversation</a>.</p>"
+        }
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "franchise-services",
+        "insights/franchise-opening-checklist"
+      ],
+      "cta": {
+        "label": "Try the free launch assessment",
+        "href": "/assess/?journey=launch"
+      },
+      "kind": "product",
+      "sources": [],
+      "eyebrow": "For franchise brokers and advisors",
+      "faqs": [
+        [
+          "Does a buyer need a paid subscription to use the launch assessment?",
+          "No. The assessment and public guides are free. Optional services and paid software have separate terms."
+        ],
+        [
+          "Do I send client records to FranWallet?",
+          "No. Share the public resources first. The buyer chooses whether to open an account and what information to provide."
+        ]
+      ],
+      "image": null,
+      "updated": "2026-12-22"
     }
   ]
 }

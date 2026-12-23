@@ -505,7 +505,7 @@ for(;;){const c=await ask({choices:[{label:'Invite a business partner',sub:'Add 
  progress('Adding '+email+'…')
  try{await api('location','grant_team',{email});clearTurn();save({people:'inv'});metric('journey_inline',{slot:'people',action:'partner'})
   await say('<strong>'+E(email)+'</strong> is added. They’ll get access when they sign in with that email. How do you want to send the invitation?')
-  const url='https://franwallet.com/wallet.html?team_wallet='+encodeURIComponent(loc.wallet.id)
+  const url='https://franwallet.com/wallet?team_wallet='+encodeURIComponent(loc.wallet.id)
   const r=await linkTurn(url,'<div class="fj-drop-actions"><button type="button" class="fj-choice-mini" data-extra="email">Email the invitation to '+E(email)+'</button></div>')
   if(r==='email'){progress('Sending…');try{await api('location','send_team_invite',{email,invite_id:crypto.randomUUID()});clearTurn();await say('Invitation email sent to '+E(email)+'.')}catch(e){clearTurn();await say('The email didn’t send ('+E(e.message)+'). You can copy the link instead.');await linkTurn(url)}}
   return}catch(e){clearTurn();await say('I couldn’t add that partner ('+E(e.message)+').')}}}

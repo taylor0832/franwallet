@@ -109,7 +109,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [
@@ -155,7 +155,7 @@
         },
         {
           "heading": "Free planning, paid help when you need it",
-          "html": "<p>Use the free opening assessment, first-week labor calculator and business guides before you connect an account. Start a free location wallet to organize your information. Optional formation, registered-agent, payroll and bookkeeping services have their own scopes, providers and fees. You choose whether to engage them.</p><p><a href=\"/insights/franchise-labor-cost/\">Calculate your first-week labor budget</a> or <a href=\"/support.html\">ask about launch or operating services</a>.</p>"
+          "html": "<p>Use the free opening assessment, first-week labor calculator and business guides before you connect an account. Start a free location wallet to organize your information. Optional formation, registered-agent, payroll and bookkeeping services have their own scopes, providers and fees. You choose whether to engage them.</p><p><a href=\"/insights/franchise-labor-cost/\">Calculate your first-week labor budget</a> or <a href=\"/support\">ask about launch or operating services</a>.</p>"
         },
         {
           "heading": "Entity setup and incorporation support",
@@ -258,7 +258,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "hub",
       "sources": [
@@ -307,7 +307,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [
@@ -367,7 +367,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [],
@@ -393,7 +393,7 @@
       "sections": [
         {
           "heading": "FranWallet, FranGPT and the existing integration",
-          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support.html\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
+          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
         },
         {
           "heading": "Start with an existing Wallet",
@@ -419,7 +419,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "integration",
       "sources": [
@@ -467,7 +467,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -524,7 +524,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -577,7 +577,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -630,7 +630,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -679,7 +679,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -732,7 +732,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -781,7 +781,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -830,7 +830,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -879,7 +879,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -932,7 +932,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -981,7 +981,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -1030,7 +1030,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [

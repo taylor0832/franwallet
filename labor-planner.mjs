@@ -21,7 +21,7 @@ export function planFirstWeek(input){
     review_required:floorGap>0||s===0||(p!==undefined&&p<m),
     limitation:'Planning estimate only; variable paid hours exclude fixed salaried hours/costs. The entered floor is not validated coverage or legal compliance. Do not cut below coverage or publish a schedule based on this calculation. Verify actual wage, employer burden, overtime, breaks and role coverage separately.',
     next_step:floorGap>0?'Review sales assumptions, costs and staffing coverage before approving a schedule.':'Review day-by-day opening, closing, skill coverage and availability before drafting shifts.',
-    optional_save_url:'https://franwallet.com/wallet.html?intent=new&campaign=fran_launch'};
+    optional_save_url:'https://franwallet.com/wallet?intent=new&campaign=fran_launch'};
 }
 export const firstWeekTool={name:'franchise_first_week_labor_plan',title:'Estimate a new franchise’s first-week labor budget',
  description:'Use when a new franchise or small-business owner asks how many variable paid staff hours they can afford for a projected week, or whether their planned staffing fits a labor budget. Ask for missing assumptions; do not choose a labor target or coverage floor. Not for actual payroll, compliance, employee scheduling or payroll submission.',

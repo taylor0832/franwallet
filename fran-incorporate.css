@@ -212,5 +212,6 @@
 .finc-gaps li{margin:4px 0}.finc .finc-use{min-height:36px;padding:6px 12px;margin-left:8px;font-size:13px}
 .finc-fold>summary{cursor:pointer;font-size:15px;font-weight:600;min-height:32px}
 .finc-more{display:flex;flex-wrap:wrap;gap:4px 20px}
-#fw-entity.finc-focus>:not(.life-entity-section),#fw-entity.finc-focus .life-entity-section>:not(#life-formation){display:none}
+/* Company setup sits inside a tab panel. Hide only what is beside it, never the panels or the tabs, so the page can't go blank. */
+#fw-entity.finc-focus>[data-workspace-panel=entity]>:not(.life-entity-section),#fw-entity.finc-focus .life-entity-section>:not(#life-formation){display:none}
 @container (max-width:760px){.finc-layout.is-review .finc-card{display:none}.finc [data-finc-pay]{width:100%}.finc .finc-next li{gap:0 12px}.finc .finc-next ol{gap:10px}.finc .finc-who{font-size:11px;line-height:1.4}}

@@ -4,3 +4,5 @@
 #assessment-form select,#journey{display:block;width:100%;max-width:36rem;padding:.7rem;border:1px solid #98ada3;border-radius:7px;color:var(--fw-ink);font:inherit;background:white;margin-top:.4rem}#assessment-result:not(:empty){margin-top:1.5rem;padding:1.5rem;border:1px solid var(--fw-line);border-radius:12px;background:white;overflow-wrap:anywhere}
 
 .fw-assess-hero{padding:clamp(1.5rem,4vw,3rem) 0 1rem;max-width:54rem}.fw-assess-hero h1{margin:.25rem 0 .6rem;font:700 clamp(2.15rem,5vw,3.7rem)/1.1 Fraunces,Georgia,serif}.fw-assess-hero .fw-lede{margin:.4rem 0}.fw-assess-privacy{font-size:.9rem;color:var(--fw-muted);margin:.3rem 0 1rem}
+
+.fw-article table{width:100%;max-width:560px;border-collapse:collapse;margin:20px 0;font-variant-numeric:tabular-nums}.fw-article caption{text-align:left;font-size:.875rem;color:var(--fw-muted);padding-bottom:8px}.fw-article :is(th,td){padding:10px 12px 10px 0;border-bottom:1px solid var(--fw-line);text-align:left}.fw-article thead th{font-size:.875rem;color:var(--fw-muted)}.fw-article tbody th{font-weight:500}

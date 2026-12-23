@@ -203,3 +203,14 @@
 .finc .finc-costs{table-layout:fixed}
 .finc .finc-costs th{width:62%;padding-right:12px}
 .finc .finc-costs :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+
+/* Price as soon as a state is chosen; focused review and payment */
+.finc-price{margin:0 0 18px;padding:12px 14px;background:var(--finc-tint);border:1px solid var(--finc-line);border-radius:10px;color:var(--finc-ink)}
+.finc-price b{display:block;font-size:16px;font-weight:600}
+.finc-price span{font-size:13px;color:var(--finc-muted)}
+.finc-price.is-closed{background:var(--finc-attn)}.finc-price.is-closed :is(b,span){color:var(--finc-attn-text)}
+.finc-gaps li{margin:4px 0}.finc .finc-use{min-height:36px;padding:6px 12px;margin-left:8px;font-size:13px}
+.finc-fold>summary{cursor:pointer;font-size:15px;font-weight:600;min-height:32px}
+.finc-more{display:flex;flex-wrap:wrap;gap:4px 20px}
+#fw-entity.finc-focus>:not(.life-entity-section),#fw-entity.finc-focus .life-entity-section>:not(#life-formation){display:none}
+@container (max-width:760px){.finc-layout.is-review .finc-card{display:none}.finc [data-finc-pay]{width:100%}.finc .finc-next li{gap:0 12px}.finc .finc-next ol{gap:10px}.finc .finc-who{font-size:11px;line-height:1.4}}

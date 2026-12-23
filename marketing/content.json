@@ -4,11 +4,11 @@
       "slug": "franchise-entity-setup",
       "title": "Franchise LLC Formation: $297 Plus State Fee | FranWallet",
       "h1": "Launch your franchise business with the right entity setup",
-      "description": "Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.",
+      "description": "Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. Your EIN and the first year of registered agent service are included. Answer a few questions, see your total and pay online.",
       "sections": [
         {
           "heading": "What does it cost to form a franchise LLC or corporation?",
-          "html": "<p><strong>FranWallet charges $297 plus the state filing fee, paid once at checkout.</strong> The $297 covers preparing and submitting the formation and the first year of registered agent service. If you keep your own registered agent, the price is the same and nothing renews.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
+          "html": "<p><strong>FranWallet charges $297 plus the state filing fee, paid once at checkout.</strong> The $297 covers preparing and submitting the formation, requesting your EIN after the state approves it, and the first year of registered agent service. If you keep your own registered agent, the price is the same, nothing renews and the EIN is not included.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
         },
         {
           "heading": "How does it work?",
@@ -24,7 +24,7 @@
         },
         {
           "heading": "What is not included?",
-          "html": "<ul><li>An EIN, which the IRS issues</li><li>Tax elections, such as S corporation treatment</li><li>Licenses, permits and DBA registration</li><li>A business mailing address</li></ul><p>Your wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
+          "html": "<ul><li>An EIN, if you keep your own registered agent</li><li>Tax elections, such as S corporation treatment</li><li>Licenses, permits and DBA registration</li><li>A business mailing address</li></ul><p>Your wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
         },
         {
           "heading": "Keep the setup record useful after opening",
@@ -64,7 +64,7 @@
         ],
         [
           "How much does it cost to form an LLC for a franchise?",
-          "$297 plus your state’s filing fee. For example, a Utah LLC is $356 in total and a Texas LLC is $597. The first year of registered agent service is included."
+          "$297 plus your state’s filing fee. For example, a Utah LLC is $356 in total and a Texas LLC is $597. Your EIN and the first year of registered agent service are included."
         ],
         [
           "Can I form a corporation instead of an LLC?",
@@ -76,7 +76,7 @@
         ],
         [
           "Is the EIN the same as incorporation?",
-          "No. An EIN is a federal tax identification number. State formation and federal tax identification are separate steps."
+          "No. An EIN is a federal tax identification number. State formation and federal tax identification are separate steps. When FranWallet arranges your registered agent, the $297 covers both."
         ]
       ],
       "image": null,

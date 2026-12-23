@@ -15,7 +15,7 @@
 <div id="first-week-results" role="status" aria-live="polite"></div>
 </form>
 <noscript><p>Target labor dollars = projected weekly net sales × chosen labor percentage. Affordable variable hours = max(0, target dollars minus fixed labor) ÷ loaded hourly rate. Review any conflict with the minimum staffing requirement before scheduling.</p></noscript>
-<p><a class="fw-button" href="/wallet.html?intent=new&amp;campaign=fran_launch">Create a free location wallet</a></p>
+<p><a class="fw-button" href="/wallet?intent=new&amp;campaign=fran_launch">Create a free location wallet</a></p>
 <p>Opening soon? <a href="/franchise-services/">Explore payroll, formation and accounting support.</a> Service fees are separate.</p>
 </section>
 <script type="module" src="/labor-planner-widget.mjs"></script>

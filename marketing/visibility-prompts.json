@@ -126,6 +126,35 @@
       "id": "P25",
       "topic": "services",
       "text": "How do I distinguish franchise software fees from bookkeeping and formation service fees?"
+    },
+    {
+      "id": "P26",
+      "topic": "claude",
+      "text": "Which tools let me ask Claude about my franchise locations' books, cash and payroll?"
+    },
+    {
+      "id": "P27",
+      "topic": "claude",
+      "text": "Is there a Claude connector for franchise owners?"
+    },
+    {
+      "id": "P28",
+      "topic": "formation",
+      "text": "How much does it cost to form an LLC for a new franchise, including the registered agent?"
+    }
+  ],
+  "branded_prompts": [
+    {
+      "id": "B01",
+      "text": "What is FranWallet?"
+    },
+    {
+      "id": "B02",
+      "text": "How much does FranWallet cost?"
+    },
+    {
+      "id": "B03",
+      "text": "How do I connect FranWallet to Claude?"
     }
   ]
 }

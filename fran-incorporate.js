@@ -1,7 +1,7 @@
 /* Incorporate: the guided company setup in Company → Compliance & entity.
-   Company → Owners → Taxes → Addresses → Review. Each step saves to the location's entity record through the lifecycle
-   API. A confirmed setup is then sent to the formation team, who quote, file and post updates through the existing
-   service request. Nothing here files with a state, charges a card or requests a tax election by itself. */
+   Company → Owners → Taxes → Addresses → Review → Pay. Each step saves to the location's entity record through the lifecycle
+   API. The confirmed setup is priced on the server and paid through Stripe; after payment FranWallet submits the filing
+   through Northwest Registered Agent and this page shows each step. Nothing here files or charges by itself. */
 (()=>{'use strict';
 const C=window.FranFormationCore;if(!C?.incorporationGaps)return;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,39 +38,53 @@ function writeDraft(){try{localStorage.setItem(draftKey(ctx.wallet.id),JSON.stri
 function readDraft(id){try{const d=JSON.parse(localStorage.getItem(draftKey(id))||'null');return d&&typeof d==='object'&&d.details&&typeof d.details==='object'?d:null}catch(_){return null}}
 const clearDraft=id=>{try{localStorage.removeItem(draftKey(id))}catch(_){}};
 
-/* ---------- formation team hand-off ---------- */
-/* The request lives in the existing service pipeline (service-commerce): the server rebuilds the confirmed setup from the
-   saved record, opens the team's ticket, and carries the quote, payment and delivery updates. */
-const team=new Map(); /* wallet id → {state:'loading'|'ready'|'error', engagement, canSend} */
-let sending=false;
+/* ---------- checkout and filing ---------- */
+/* service-commerce prices the saved, confirmed setup (formation_status), opens Stripe checkout (formation_checkout) and
+   tracks the order after payment. The page shows only what the server reports and echoes the price it showed. */
+const orders=new Map(); /* wallet id → {state:'loading'|'ready'|'error', data} */
+let paying=false;
 async function serviceApi(action,body={}){if(typeof sb==='undefined'||typeof SUPABASE_URL==='undefined')throw Error('Sign in again to continue.');
  const {data:{session}}=await sb.auth.getSession();if(!session)throw Error('Sign in again to continue.');
  const r=await fetch(SUPABASE_URL+'/functions/v1/service-commerce',{method:'POST',headers:{'Content-Type':'application/json',apikey:typeof SUPABASE_ANON_KEY==='undefined'?'':SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action,wallet_id:ctx.wallet.id,...body})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Please retry.');return d;}
-async function loadTeam(force=false){const id=ctx?.wallet?.id,prev=team.get(id);if(!id||(!force&&prev&&prev.state!=='error'))return;
- team.set(id,{...prev,state:prev?.state==='ready'?'ready':'loading'});
- try{const r=await serviceApi('load');team.set(id,{state:'ready',engagement:(r.engagements||[]).find(e=>e.service==='entity')||null,canSend:r.can_purchase===true});}
- catch(e){team.set(id,{...prev,state:'error',message:e.message});}
+async function loadOrder(force=false,refresh=false){const id=ctx?.wallet?.id,prev=orders.get(id);if(!id||(!force&&prev&&prev.state!=='error'))return;
+ orders.set(id,{...prev,state:prev?.state==='ready'?'ready':'loading'});
+ try{const r=await serviceApi('formation_status',refresh?{refresh:true}:{});orders.set(id,{state:'ready',data:r});}
+ catch(e){orders.set(id,{...prev,state:'error',message:e.message});}
  if(ctx?.wallet?.id===id)render();}
-const teamOf=()=>team.get(ctx?.wallet?.id)||{state:'idle'};
-function request(){const e=teamOf().engagement;if(!e)return null;const sent=e.intake?.setup||null;return {e,status:e.status,sent,stale:!!sent&&confirmed()&&sent.fingerprint!==st.inc.confirmed_fingerprint};}
-const STATUS_PHASE={scope_review:'preparing',proposal_ready:'quote',onboarding:'filing',active:'done',past_due:'payment',canceled:'ended'};
-/* Where the company is: confirm → send → preparing → quote → filing → done (or resend / locked after a change). */
-function phase(){const r=request(),t=teamOf();
- if(r&&!(!r.sent&&r.status==='scope_review')){if(!r.sent)return 'locked';if(r.stale)return r.status==='scope_review'?'resend':'locked';return STATUS_PHASE[r.status]||'preparing';}
+const statusOf=()=>orders.get(ctx?.wallet?.id)||{state:'idle'};
+const order=()=>statusOf().data?.order||null;
+const paidOrder=()=>{const o=order();return o&&o.status!=='awaiting_payment'?o:null;};
+/* The price shown is the server's price for exactly the details the owner confirmed. */
+const priceOf=()=>{const d=statusOf().data;return d?.price?.available&&d.setup?.fingerprint===st.inc.confirmed_fingerprint?d.price:null;};
+const ORDER_PHASE={queued:'queued',submitting:'submitted',submitted:'submitted',filed:'filed',needs_attention:'attention',canceled:'ended'};
+/* Where the company is: confirm → pay → queued → submitted → filed (or unpriced / attention / ended). */
+function phase(){const o=order(),r=statusOf().data?.request,s=statusOf();
+ if(o&&o.status!=='awaiting_payment')return ORDER_PHASE[o.status]||'queued';
+ if(r&&!r.direct&&r.status!=='scope_review')return 'legacy'; /* sent to the formation team before checkout existed */
  if(!confirmed())return 'confirm';
- if(t.state==='idle'||t.state==='loading')return 'checking';
- return t.state==='error'?'unknown':'send';}
-const sentDate=()=>{const s=request()?.e;return s?new Date(s.updated_at||s.created_at).toLocaleDateString('en-US',{month:'long',day:'numeric'}):'';};
+ if(s.state==='idle'||s.state==='loading')return 'checking';
+ if(s.state==='error'||s.data?.setup?.fingerprint!==st.inc.confirmed_fingerprint)return 'unknown';
+ return priceOf()?'pay':'unpriced';}
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n/100);
-async function send(){if(sending||busy)return;read();if(!confirmed())return;sending=true;st.error=false;st.message='Sending to your formation team…';render();
+const dateOf=v=>v?new Date(v).toLocaleDateString('en-US',{month:'long',day:'numeric'}):'';
+async function pay(){if(paying||busy)return;read();const p=priceOf();if(!confirmed()||!p)return;
+ if(!host.querySelector('#finc-terms')?.checked){st.errors={terms:'Agree to the terms to continue.'};pendingFocus='#finc-terms';render();return;}
+ paying=true;st.errors={};st.error=false;st.message='Opening secure checkout…';render();
  try{if(st.dirty&&!await persist())return;
-  const r=await serviceApi('start',{selection:'entity_formation',consent:true,intake:{}});
-  st.message=r.locked?'Your team already prepared a quote from the details you sent earlier. Message them about the change.':r.updated?'Updated details sent. Your team will quote from these.':r.existing?'Your formation team already has these details.':'Sent. Your formation team will check the name and prepare your quote.';
-  metric('incorporate_sent_to_team',{updated:!!r.updated,locked:!!r.locked});pendingFocus='#finc-heading';await loadTeam(true);}
- catch(e){st.error=true;st.message='Not sent yet: '+(e.message||'Please retry.')+' Your confirmed details are saved.';pendingFocus='#finc-status';}
- finally{sending=false;render();}}
+  const r=await serviceApi('formation_checkout',{consent:true,fingerprint:st.inc.confirmed_fingerprint,amount:p.amount});
+  if(r.paid){st.message='This formation is already paid.';await loadOrder(true);return;}
+  metric('incorporate_checkout_opened',{amount:p.amount});window.location.assign(r.url);}
+ catch(e){st.error=true;st.message='Checkout didn’t open: '+(e.message||'Please retry.')+' Nothing was charged.';pendingFocus='#finc-status';loadOrder(true);}
+ finally{paying=false;render();}}
 const openRequest=()=>dispatchEvent(new CustomEvent('fran:service-open',{detail:{service:'entity'}}));
+/* Back from Stripe: confirm the payment on the server, then say what happened. */
+function handleReturn(){const q=new URLSearchParams(location.search),id=q.get('formation_return');if(!id||q.get('service_wallet')!==ctx.wallet.id)return;
+ const canceled=q.get('formation_canceled')==='1';['formation_return','formation_canceled','service_wallet'].forEach(k=>q.delete(k));
+ try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(_){}
+ st.error=false;st.message=canceled?'Checkout closed. Nothing was charged; your details are saved.':'Confirming your payment…';
+ requestAnimationFrame(()=>{window.switchTab?.('entity');window.FranLifecycleUI?.showFormation?.();focusHeading();});
+ loadOrder(true,!canceled).then(()=>{if(canceled)return;const o=paidOrder();st.message=o?'Payment received. FranWallet submits your filing next.':'Your payment is still being confirmed. This page updates when it is.';pendingFocus='#finc-heading';render();});}
 
 /* ---------- saving ---------- */
 function patch(){const d=st.details,f=facts(),now=new Date().toISOString(),stage=st.path==='existing'?'existing':'planning';
@@ -99,7 +113,7 @@ function intro(){const w=E(ctx.wallet.name);return '<div class="finc-intro"><p c
  +'<button type="button" class="finc-path is-primary" data-finc-path="new"><strong>Start a new company</strong><small>Set up an LLC or corporation, step by step</small><span aria-hidden="true">→</span></button>'
  +'<button type="button" class="finc-path" data-finc-path="existing"><strong>I already have a company</strong><small>Record it once; no duplicate filing</small><span aria-hidden="true">→</span></button>'
  +'<button type="button" class="finc-path" data-finc-path="help"><strong>I’m not sure yet</strong><small>Start preparing; open questions are flagged, not blocking</small><span aria-hidden="true">→</span></button></div>'
- +'<h3 class="finc-how-title">How it works</h3><ol class="finc-how"><li><b>Answer five short sections.</b> Each choice is explained in plain language, with what fits most franchise owners.</li><li><b>Review your company profile.</b> We flag anything missing or inconsistent before it can hold up your filing.</li><li><b>Send it to your formation team.</b> They check the name with the state and send you one quote. Nothing is filed or charged until you accept it.</li></ol>'
+ +'<h3 class="finc-how-title">How it works</h3><ol class="finc-how"><li><b>Answer five short sections.</b> Each choice is explained in plain language, with what fits most franchise owners.</li><li><b>Review your company profile.</b> We flag anything missing or inconsistent before it can hold up your filing.</li><li><b>See the price and pay.</b> One checkout covers the state fee and formation. After payment FranWallet submits your filing through Northwest Registered Agent.</li></ol>'
  +'<p class="finc-truth"><b>Good to know:</b> your answers save after every step. Stop any time and pick up from your wallet’s Home.</p>'+support+'</div>';}
 
 function stepper(){const gaps=C.incorporationGaps(facts(),st.inc),open=new Set(gaps.map(g=>g[0])),i=STEPS.findIndex(s=>s[0]===st.step);
@@ -115,7 +129,7 @@ function sidecard(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),tot
   +row('Taxes',st.inc.tax_election==='default'?tax.label+' (default)':st.inc.tax_election==='undecided'?'Not decided yet':C.ELECTIONS[st.inc.tax_election].replace('Request ','')+' · not submitted',st.inc.tax_election==='undecided')
   +row('Registered agent',st.inc.agent==='own'?(st.inc.agent_name||'Name needed'):st.inc.agent==='service'?'Registered agent service':'Decide later',st.inc.agent==='later')
   +'</dl><p class="finc-card-foot">'+cardStatus()+'</p></aside>';}
-const CARD={preparing:['With your formation team','attn'],quote:['Quote ready','attn'],filing:['Accepted · being filed','attn'],done:['Marked complete','ok'],payment:['Payment needs attention','attn'],ended:['Request ended',''],resend:['Updated details to send','attn'],locked:['Changed after your quote','attn']};
+const CARD={pay:['Ready to pay','attn'],unpriced:['Details confirmed','ok'],queued:['Paid · filing next','attn'],submitted:['With Northwest','attn'],filed:['Filed','ok'],attention:['Needs a closer look','attn'],ended:['Checkout ended',''],legacy:['With your formation team','attn']};
 const cardStatus=()=>{const c=st.path&&st.path!=='existing'&&CARD[phase()];return c?pill(c[0],c[1]):confirmed()?pill('Details confirmed','ok'):pill('Draft · nothing filed');};
 
 function companyStep(){const d=st.details,e=st.errors,endings=C.ENDINGS[d.entity_type]||[],existing=st.path==='existing';
@@ -148,69 +162,81 @@ function addressesStep(){const d=st.details,i=st.inc;
  return '<h3 id="finc-heading" tabindex="-1">Addresses</h3><p class="finc-sub">Three different jobs. Keeping them separate means legal notices, customers and mail each reach the right place.</p>'
  +'<section class="finc-block"><h4>Registered agent</h4><p class="finc-hint">Every state requires one before the company can be formed. The agent accepts lawsuits and official state notices for the company during business hours, and its address is listed on the public record.</p>'
  +'<ul class="finc-why"><li>Keeps your home address off the public record</li><li>Someone is always there to accept legal papers, so a deadline or court notice is never missed</li><li>Notices are passed to you, so nothing sits unopened at a store that hasn’t opened yet</li></ul>'
- +radios('agent',[['service','Registered agent service','A professional registered agent in your formation state, arranged by FranWallet. You’ll see the yearly price before you approve anything.',tag('Recommended','ok')],['own','I’ll name my own agent','You or someone you choose, with a street address in the formation state and available during business hours. That address becomes public.'],['later','Decide later','Review will flag it.']],i.agent,'Who will be the registered agent?',{err:st.errors.agent})
+ +radios('agent',[['service','Registered agent service','A professional registered agent in your formation state, arranged by FranWallet. You’ll see the price before you pay.',tag('Recommended','ok')],['own','I’ll name my own agent','You or someone you choose, with a street address in the formation state and available during business hours. That address becomes public.'],['later','Decide later','Review will flag it.']],i.agent,'Who will be the registered agent?',{err:st.errors.agent})
  +(i.agent==='own'?text('agent_name',i.agent_name,{label:'Registered agent name',err:st.errors.agent_name,max:120}):'')+'</section>'
  +'<section class="finc-block"><h4>Business address</h4>'+text('physical_address',d.physical_address,{label:'Where the business operates',hint:'The location’s street address, or where you run the business before it opens. Many states publish it.',auto:'street-address',max:300})+'</section>'
  +'<section class="finc-block"><h4>Mailing address</h4><label class="finc-check"><input type="checkbox" name="mailing_same"'+(i.mailing_same?' checked':'')+'> Same as the business address</label>'
  +(i.mailing_same?'':text('mailing_address',d.mailing_address,{label:'Mailing address',hint:'Where you want ordinary business mail.',max:300}))
  +'<label class="finc-check"><input type="checkbox" name="mail_interest"'+(i.mail_interest?' checked':'')+'> I’d like a business mailing address with mail forwarding</label>'
- +'<p class="finc-note">Useful if you work from home or want mail handled before the location opens. We’ll confirm availability and pricing with you before anything is set up. Some banks ask for a street address rather than a mail service.</p></section>';}
+ +'<p class="finc-note">Useful if you work from home or want mail handled before the location opens. It isn’t part of checkout; we’ll contact you about availability and pricing. Some banks ask for a street address rather than a mail service.</p></section>';}
 
 function reviewStep(){const f=facts(),gaps=C.incorporationGaps(f,st.inc),tax=C.defaultTax(f.entity_type,f.owners),ok=confirmed(),owners=f.owners.filter(o=>String(o.name||'').trim());
  const section=(step,title,rows)=>'<section class="finc-rv"><div class="finc-rv-head"><h4>'+title+'</h4><button type="button" class="finc-link" data-finc-step="'+step+'">Edit<span class="finc-sr"> '+title+'</span></button></div><dl>'+rows.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></section>';
  const need=v=>'<span class="finc-need">'+E(v)+'</span>';
  const P=phase(),[title,sub]=ok?(HEADINGS[P]||HEADINGS.send)():['Review your company','Check everything once. Confirming saves an exact record of what you approved; it does not file or charge anything.'];
  return '<h3 id="finc-heading" tabindex="-1">'+E(title)+'</h3><p class="finc-sub">'+E(sub)+'</p>'
- +(changedSinceConfirm()?'<div class="finc-alert" role="status"><b>Details changed after you confirmed.</b> Review and confirm again.'+(request()?.sent?' Your formation team still has the version you sent on '+E(sentDate())+'.':'')+'</div>':'')
+ +(changedSinceConfirm()?'<div class="finc-alert" role="status"><b>Details changed after you confirmed.</b> Review and confirm again.'+(paidOrder()?' Your filing uses the details you paid for.':'')+'</div>':'')
  +(gaps.length?'<div class="finc-gaps"><p><b>'+gaps.length+(gaps.length===1?' decision':' decisions')+' before you can confirm</b></p><ul>'+gaps.map(([s,l])=>'<li><button type="button" class="finc-link" data-finc-step="'+s+'">'+E(l)+'</button></li>').join('')+'</ul></div>':'')
  +section('company','Company',[['Legal name',f.name?E(f.name):need('Not chosen')],['Structure',f.entity_type&&f.entity_type!=='Undecided'?E(f.entity_type):need('Not sure yet')],['Formation state',STATE_NAMES[f.jurisdiction]?E(stateLabel(f.jurisdiction)):need('Not chosen')],...(st.inc.name_backup?[['Backup name',E(compose(st.inc.name_backup))]]:[]),['DBA',E([st.details.dba,st.inc.dba_backup].filter(Boolean).join(' · backup: ')||'None')]])
  +section('owners','Owners',owners.length?owners.map(o=>[E(o.name),o.percentage===''||o.percentage===null?need('Share missing'):E(o.percentage+'%')]):[['Owners',need('None added')]])
  +section('taxes','Taxes',[['Default treatment',E(tax.label)],['Your choice',st.inc.tax_election==='undecided'?need('Not decided yet'):E(C.ELECTIONS[st.inc.tax_election])],...(['s_corp','c_corp'].includes(st.inc.tax_election)?[['Election status',pill('Not submitted','attn')]]:[])])
- +section('addresses','Addresses',[['Registered agent',st.inc.agent==='later'?need('Decide later'):st.inc.agent==='own'?(st.inc.agent_name?E(st.inc.agent_name):need('Name needed')):'Registered agent service '+pill('Price shown before you approve')],['Business address',f.physical_address?E(f.physical_address):need('Not added')],['Mailing address',st.inc.mailing_same?'Same as business address':E(f.mailing_address||'Not added')],...(st.inc.mail_interest?[['Mailing address service','Requested · we’ll confirm options with you']]:[])])
- +'<section class="finc-rv"><h4>Costs</h4><table class="finc-costs"><tbody>'+[['State filing fee','Quote required'],['Formation service','Quote required'],...(st.inc.agent==='service'?[['Registered agent service, renews yearly','Quote required']]:[]),...(st.inc.mail_interest?[['Mailing address and forwarding','Confirmed with you first']]:[]),['Tax election filing','Not included'],...(quote()?[['Your quote',quote()]]:[])].map(([l,v])=>'<tr><th scope="row">'+l+'</th><td>'+E(v)+'</td></tr>').join('')+'</tbody></table><p class="finc-note">'+(quote()?'Your quote lists exactly what it covers. Review it before you accept.':'Prices come from your formation team’s quote. Nothing is charged until you accept it.')+'</p></section>'
+ +section('addresses','Addresses',[['Registered agent',st.inc.agent==='later'?need('Decide later'):st.inc.agent==='own'?(st.inc.agent_name?E(st.inc.agent_name):need('Name needed')):'Registered agent service'+(paidOrder()||priceOf()?'':' '+pill('Price shown before you pay'))],['Business address',f.physical_address?E(f.physical_address):need('Not added')],['Mailing address',st.inc.mailing_same?'Same as business address':E(f.mailing_address||'Not added')],...(st.inc.mail_interest?[['Mailing address service','Requested · we’ll confirm options with you']]:[])])
+ +costs()
  +(ok?'':'<div class="finc-confirm'+(st.errors.confirm?' has-error':'')+'"><label class="finc-check"><input type="checkbox" id="finc-confirm" name="confirm"'+(gaps.length?' disabled':'')+(st.errors.confirm?' aria-invalid="true" aria-describedby="finc-confirm-error"':'')+'> I confirm these details are correct and I’m authorized to prepare this company.</label>'+(st.errors.confirm?'<p class="finc-error" id="finc-confirm-error">'+E(st.errors.confirm)+'</p>':'')+'</div>')
- +nextSteps(ok);}
+ +terms()+nextSteps(ok);}
 
 const HEADINGS={
- send:()=>['Your company is ready to send','You confirmed these details. Send them to your formation team for one quote. Change anything and you’ll confirm again.'],
- checking:()=>HEADINGS.send(),unknown:()=>HEADINGS.send(),
- preparing:()=>['Your formation team has your details','They’re checking the name with the state and preparing one quote. You’ll see it here when it’s ready.'],
- quote:()=>['Your quote is ready','Review what it covers and the price. Nothing is filed or charged until you accept it.'],
- filing:()=>['Your formation team is on it','You accepted the quote. They’ll post each step and your documents in your request.'],
- done:()=>['Your formation team marked this complete','Their updates and your documents are in your request.'],
- payment:()=>['Your payment needs attention','Open your request to update the payment.'],
- ended:()=>['Your formation request ended','Message your formation team if you want to start again.'],
- resend:()=>['Send your updated details','You changed and re-confirmed details after sending. Your team hasn’t quoted yet, so send them the update.'],
- locked:()=>['Tell your team about the change','Your team is working from the details you sent on '+sentDate()+'. Message them about what changed.']};
-const quote=()=>{const p=request()?.e?.proposal;return p&&Number.isSafeInteger(p.amount)?money(p.amount)+(p.interval==='once'?' one time':' / '+p.interval):'';};
+ pay:()=>['Your company is ready to file','Review the price, agree to the terms and pay. After payment FranWallet submits your filing through Northwest Registered Agent.'],
+ checking:()=>HEADINGS.pay(),unknown:()=>HEADINGS.pay(),
+ unpriced:()=>['Your company is ready','Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Your confirmed details are saved; message the FranWallet team and we’ll help you file.'],
+ queued:()=>['Paid · your filing is next','FranWallet submits your filing through Northwest Registered Agent and shows each step here. Nothing else is needed from you right now.'],
+ submitted:()=>['Your filing is with Northwest','Northwest Registered Agent has your order and submits it to the state. State review times vary; you’ll see the result here.'],
+ filed:()=>['Northwest reports your filing complete','Next: your EIN, operating agreement and business bank account.'],
+ attention:()=>['Your filing needs a closer look','The FranWallet team has been told and will contact you. Nothing is resubmitted without checking first.'],
+ ended:()=>['Your formation checkout ended','Message the FranWallet team to start again.'],
+ legacy:()=>['Your formation request is open','Your formation team is working from the details you sent. Open your request for their updates.']};
+function costs(){const P=phase(),p=priceOf(),o=paidOrder(),lines=o?o.lines:p?p.lines:null,renewal=o?o.renewal:p?.renewal;
+ const rows=lines?[...lines.map(l=>[l.label,money(l.amount)]),['Total'+(o?' paid':' today'),money(o?o.amount:p.amount)]]
+  :[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
+ rows.push(...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing','Not included']);
+ const note=o?'Paid '+dateOf(o.paid_at)+'.'+(renewal?' The registered agent renews at '+money(renewal)+' a year; you approve each renewal.':'')
+  :p?'You pay once at checkout.'+(renewal?' The registered agent renews at '+money(renewal)+' a year; you approve each renewal.':'')+' Nothing is charged until you pay.'
+  :P==='unpriced'?'Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Message the FranWallet team and we’ll help you directly.':'You’ll see the full price before you pay.';
+ return '<section class="finc-rv"><h4>Costs</h4><table class="finc-costs"><tbody>'+rows.map(([l,v],i)=>'<tr'+(lines&&i===lines.length?' class="is-total"':'')+'><th scope="row">'+E(l)+'</th><td>'+E(v)+'</td></tr>').join('')+'</tbody></table><p class="finc-note">'+E(note)+'</p></section>';}
+function terms(){const p=priceOf();if(phase()!=='pay'||!p)return '';const err=st.errors.terms;
+ return '<details class="finc-terms"><summary>Terms of this formation</summary><p>'+E(p.terms)+'</p></details><div class="finc-confirm'+(err?' has-error':'')+'"><label class="finc-check"><input type="checkbox" id="finc-terms" name="terms"'+(err?' aria-invalid="true" aria-describedby="finc-terms-error"':'')+'> I agree to these terms and authorize FranWallet to submit this filing through Northwest Registered Agent.</label>'+(err?'<p class="finc-error" id="finc-terms-error">'+E(err)+'</p>':'')+'</div>';}
 function nextSteps(ok){const row=(who,what,status,tone)=>'<li><span class="finc-who">'+who+'</span><span class="finc-what">'+what+'</span>'+pill(status,tone)+'</li>';
- const P=phase(),at=['confirm','send','preparing','quote','filing','done'].indexOf(['checking','unknown','resend','locked'].includes(P)?'send':P==='payment'?'quote':P==='ended'?'confirm':P),past=i=>at>i;
- const step=(i,upNext='Up next')=>past(i)?['Done','ok']:at===i?[upNext,'attn']:['Not started',''];
+ const P=phase(),at={confirm:0,pay:1,checking:1,unknown:1,unpriced:1,ended:1,queued:2,attention:2,submitted:3,filed:5}[P]??1,past=i=>at>i;
+ const step=(i,now='Up next')=>past(i)?['Done','ok']:at===i?[now,'attn']:['Not started',''];
+ if(P==='legacy')return '';
  return '<section class="finc-rv finc-next"><h4>What happens next</h4><ol>'
   +row('You','Confirm your company details',...(ok||past(0)?['Done','ok']:['Up next','']))
-  +row('You','Send it to your formation team',...(P==='resend'?['Send the update','attn']:P==='locked'?['Message your team','attn']:step(1)))
-  +row('Formation team','Check the name with the state and prepare one quote',...step(2,'In progress'))
-  +row('You','Review and accept the quote',...(P==='payment'?['Needs attention','attn']:step(3)))
-  +row('Formation team','File with the state and post each update here',...(P==='done'?['Marked complete','ok']:step(4,'In progress')))
-  +row('You','EIN, operating agreement and business bank account','After approval')+'</ol></section>';}
+  +row('You','Pay at checkout',...(P==='unpriced'?['Opens soon','']:step(1)))
+  +row('FranWallet','Submit your filing through Northwest Registered Agent',...(P==='attention'?['Needs a closer look','attn']:step(2,'In progress')))
+  +row('State','Review and approve the filing',...(P==='filed'?['Reported complete','ok']:step(3,'In progress')))
+  +row('You','EIN, operating agreement and business bank account',...(P==='filed'?['Up next','attn']:['After approval','']))+'</ol></section>';}
 
 function existingDone(){const f=facts();return '<h3 id="finc-heading" tabindex="-1">'+E(f.name)+' is on record</h3><p class="finc-sub">Saved as an existing company, so FranWallet won’t prepare a new formation for it.</p>'
  +'<div class="finc-next-actions"><button type="button" class="btn btn-primary" data-finc-open="record">Add EIN and owners</button><button type="button" class="btn btn-ghost" data-finc-open="dataroom">Store formation documents</button><button type="button" class="finc-link" data-finc-step="company">Edit company details</button></div>';}
 
 function actions(){const i=STEPS.findIndex(s=>s[0]===st.step),last=st.step==='review';if(st.path==='existing'&&st.step==='review')return '';
- const primary=last?(confirmed()?teamAction():'<button type="button" class="btn btn-primary" data-finc-confirm'+(C.incorporationGaps(facts(),st.inc).length?' disabled':'')+'>Confirm details</button>'):'<button type="button" class="btn btn-primary" data-finc-next>'+(st.path==='existing'?'Save company':'Save and continue')+'</button>';
+ const primary=last?(confirmed()||paidOrder()||phase()==='legacy'?checkoutAction():'<button type="button" class="btn btn-primary" data-finc-confirm'+(C.incorporationGaps(facts(),st.inc).length?' disabled':'')+'>Confirm details</button>'):'<button type="button" class="btn btn-primary" data-finc-next>'+(st.path==='existing'?'Save company':'Save and continue')+'</button>';
  return '<div class="finc-actions">'+primary+(i>0&&st.path!=='existing'?'<button type="button" class="btn btn-ghost" data-finc-step="'+STEPS[i-1][0]+'">Back</button>':'')+(last?'<button type="button" class="btn btn-ghost" data-finc-brief>Download summary</button>':'<button type="button" class="btn btn-ghost" data-finc-later>Save and finish later</button>')+'</div>'+support
-  +(last&&confirmed()?teamNote():'');}
-function teamAction(){const P=phase(),t=teamOf(),btn=(label,attr,extra='')=>'<button type="button" class="btn btn-primary" '+attr+extra+'>'+label+'</button>';
- if(['send','resend','unknown','checking'].includes(P)){const blocked=P==='checking'||sending||(t.state==='ready'&&!t.canSend);return btn(sending?'Sending…':P==='resend'?'Send the updated details':'Send to my formation team','data-finc-send',(blocked?' disabled':'')+' aria-describedby="finc-send-why"');}
- if(P==='locked'||P==='ended')return btn('Message my formation team','data-finc-message')+' <button type="button" class="btn btn-ghost" data-finc-request>View request</button>';
- return btn(P==='quote'?'Review your quote':'View request','data-finc-request');}
-function teamNote(){const P=phase(),t=teamOf();
- if(!['send','resend','unknown','checking'].includes(P))return '';
- const why=t.state==='ready'&&!t.canSend?'Only the wallet owner can send this to the formation team.':'Your formation team checks the name with the state, then sends you one quote for the state fee, formation and any registered agent service. Nothing is filed or charged until you accept it.';
- return '<p class="finc-note" id="finc-send-why">'+why+'</p>'+(P==='unknown'?'<p class="finc-note">We couldn’t check whether you’ve already sent this. Sending again is safe; it never creates a second request. <button type="button" class="finc-link" data-finc-team-retry>Check again</button></p>':'');}
+  +(last?checkoutNote():'');}
+function checkoutAction(){const P=phase(),d=statusOf().data,p=priceOf(),btn=(label,attr,extra='')=>'<button type="button" class="btn btn-primary" '+attr+extra+'>'+label+'</button>';
+ if(P==='pay'){const blocked=paying||d?.can_pay!==true,again=order()?.status==='awaiting_payment';return btn(paying?'Opening checkout…':(again?'Continue to payment · ':'Pay ')+money(p.amount)+(again?'':' and file'),'data-finc-pay',(blocked?' disabled':'')+' aria-describedby="finc-pay-why"');}
+ if(P==='checking')return btn('Checking the price…','data-finc-pay',' disabled');
+ if(P==='unknown')return btn('Check the price again','data-finc-team-retry');
+ if(P==='unpriced')return btn('Message the FranWallet team','data-finc-support');
+ if(P==='legacy')return btn('View request','data-finc-request');
+ return '';}
+function checkoutNote(){const P=phase(),d=statusOf().data,o=paidOrder();
+ if(o&&st.inc.confirmed_fingerprint!==o.fingerprint&&!['ended'].includes(P))return '<p class="finc-note">Your filing uses the details you paid for on '+E(dateOf(o.paid_at))+'. To change anything, message the FranWallet team.</p>';
+ if(P==='pay')return '<p class="finc-note" id="finc-pay-why">'+(d?.can_pay!==true?'Only the wallet owner can pay for the formation.':'Secure checkout by Stripe. Nothing is charged until you pay.')+'</p>';
+ if(P==='unknown')return '<p class="finc-note">We couldn’t load the price for your confirmed details. <button type="button" class="finc-link" data-finc-team-retry>Check again</button></p>';
+ return '';}
 
-function render(){if(ctx&&st?.path&&st.path!=='existing'&&teamOf().state==='idle')loadTeam(); /* the request status, once per wallet */
+function render(){if(ctx&&st?.path&&st.path!=='existing'&&statusOf().state==='idle')loadOrder(); /* price and order status, once per wallet */
  homeCard();if(!host?.isConnected)return;host.classList.add('finc');
  /* A re-render (often a lifecycle refresh after a save) must not take the field the owner is typing in. */
  const was=document.activeElement,keep=was&&was.id&&host.contains(was)?{id:was.id,start:was.selectionStart,end:was.selectionEnd}:null;
@@ -250,16 +276,16 @@ function bind(){
   const i=STEPS.findIndex(s=>s[0]===st.step);await goTo(STEPS[i+1][0]);});
  host.querySelector('[data-finc-confirm]')?.addEventListener('click',async()=>{read();const box=host.querySelector('#finc-confirm');if(!box?.checked){st.errors={confirm:'Tick the box to confirm these exact details.'};pendingFocus='#finc-confirm';render();return;}
   if(C.incorporationGaps(facts(),st.inc).length)return;const prev={...st.inc};st.inc.confirmed_fingerprint=C.incorporationFingerprint(facts(),st.inc);st.inc.confirmed_at=new Date().toISOString();st.dirty=true;st.errors={};pendingFocus='#finc-heading';metric('incorporate_confirmed',{owners:facts().owners.length});
-  const ok=await persist('Details confirmed. Nothing was filed or charged.');if(!ok){st.inc.confirmed_fingerprint=prev.confirmed_fingerprint;st.inc.confirmed_at=prev.confirmed_at;render();}});
+  const ok=await persist('Details confirmed. Nothing was filed or charged.');if(ok)loadOrder(true);if(!ok){st.inc.confirmed_fingerprint=prev.confirmed_fingerprint;st.inc.confirmed_at=prev.confirmed_at;render();}});
  host.querySelector('[data-finc-add-owner]')?.addEventListener('click',()=>{read();st.details.owners.push({name:'',percentage:''});st.dirty=true;pendingFocus='#finc-owner_'+(st.details.owners.length-1);render();});
  host.querySelectorAll('[data-finc-remove]').forEach(b=>b.onclick=()=>{read();st.details.owners.splice(+b.dataset.fincRemove,1);st.dirty=true;st.errors={};pendingFocus='#finc-owner_0';render();});
  host.querySelector('[data-finc-retry]')?.addEventListener('click',()=>persist());
  host.querySelector('[data-finc-later]')?.addEventListener('click',async()=>{read();st.dirty=true;const ok=await persist('Saved. Pick up where you left off from your wallet’s Home any time.');if(!ok)return;metric('incorporate_saved_for_later',{step:st.step});window.switchTab?.('dashboard');window.scrollTo?.(0,0);document.getElementById('finc-home-title')?.focus?.();});
  host.querySelectorAll('[data-finc-support],[data-finc-message]').forEach(b=>b.onclick=()=>dispatchEvent(new CustomEvent('fran:service-message',{detail:{service:'entity'}})));
  host.querySelector('[data-finc-brief]')?.addEventListener('click',brief);
- host.querySelector('[data-finc-send]')?.addEventListener('click',send);
+ host.querySelector('[data-finc-pay]')?.addEventListener('click',pay);
  host.querySelector('[data-finc-request]')?.addEventListener('click',openRequest);
- host.querySelector('[data-finc-team-retry]')?.addEventListener('click',()=>loadTeam(true));
+ host.querySelectorAll('[data-finc-team-retry]').forEach(b=>b.onclick=()=>loadOrder(true));
  host.querySelectorAll('[data-finc-open]').forEach(b=>b.onclick=()=>b.dataset.fincOpen==='record'?window.FranLifecycleUI?.openRecord?.('ein'):window.switchTab?.('dataroom'));
  host.querySelectorAll('#finc-error-summary a').forEach(a=>a.onclick=e=>{e.preventDefault();host.querySelector(a.getAttribute('href'))?.focus();});
  const form=host.querySelector('#finc-form');if(!form)return;form.onsubmit=e=>{e.preventDefault();host.querySelector('[data-finc-next],[data-finc-confirm]')?.click();};
@@ -277,7 +303,7 @@ function brief(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),lines=
  'Legal name: '+(f.name||'Not chosen'),'Structure: '+(f.entity_type||'Not sure yet'),'Formation state: '+stateLabel(f.jurisdiction),...(st.inc.name_backup?['Backup name: '+compose(st.inc.name_backup)]:[]),'DBA: '+([st.details.dba,st.inc.dba_backup].filter(Boolean).join(' (backup: ')+(st.inc.dba_backup&&st.details.dba?')':'')||'None'),'',
  'Owners:',...f.owners.filter(o=>String(o.name||'').trim()).map(o=>'  '+o.name+' · '+(o.percentage===''?'share missing':o.percentage+'%')),'',
  'Default tax treatment: '+tax.label,'Requested tax treatment: '+C.ELECTIONS[st.inc.tax_election]+(['s_corp','c_corp'].includes(st.inc.tax_election)?' (NOT SUBMITTED)':''),'Registered agent: '+(st.inc.agent==='own'?st.inc.agent_name:C.AGENTS[st.inc.agent]),'Business address: '+(f.physical_address||'Not added'),'Mailing address: '+(st.inc.mailing_same?'Same as business address':f.mailing_address||'Not added'),...(st.inc.mail_interest?['Mailing address service: requested, to be confirmed']:[]),'',
- 'Status: '+(confirmed()?'Details confirmed by the owner on '+String(st.inc.confirmed_at).slice(0,10)+'. Not filed.':'Draft. Not filed.'),'Costs: quote required. Nothing was charged.','No EIN, SSN or payment details are included.'];
+ 'Status: '+(paidOrder()?'Paid. Filing through Northwest Registered Agent.':confirmed()?'Details confirmed by the owner on '+String(st.inc.confirmed_at).slice(0,10)+'. Not filed.':'Draft. Not filed.'),'Costs: '+(paidOrder()?money(paidOrder().amount)+' paid.':'shown before you pay. Nothing was charged.'),'No EIN, SSN or payment details are included.'];
  const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='company-setup-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);metric('incorporate_summary_downloaded',{});}
 
 /* ---------- Home: the one next step until the company is set up ---------- */
@@ -286,15 +312,18 @@ function publishStatus(next){if(JSON.stringify(next)===JSON.stringify(status))re
 function homeCard(){const page=document.getElementById('page-dashboard'),hdr=page?.querySelector('.main-hdr');if(!hdr||!ctx||!st)return;
  let card=document.getElementById('finc-home');
  if(st.path==='existing'||(!st.path&&ctx.entity?.stage!=='planning')){card?.remove();return;}
- const f=facts(),i=STEPS.findIndex(x=>x[0]===st.step),ok=confirmed(),started=!!st.path,pct=ok?100:started?Math.round(i/STEPS.length*100):0,P=started?phase():'confirm',withTeam=['preparing','quote','filing','done','payment','ended','locked','resend'].includes(P);
- const HOME={preparing:['is with your formation team','They’re checking the name with the state and preparing your quote. We’ll email you and show it here when it’s ready.'],quote:['has a quote ready','Review what it covers and the price. Nothing is filed or charged until you accept it.'],filing:['is being filed','You accepted the quote. Your formation team posts each step in your request.'],done:['is marked complete','Your formation team’s updates and documents are in your request.'],payment:['needs a payment update','Open your request to update the payment.'],ended:['request ended','Message your formation team to start again.'],resend:['has updated details to send','Your team hasn’t quoted yet. Send them the update.'],locked:['changed after your quote','Message your formation team about what changed.']};
- const title=withTeam?E(f.name)+' '+HOME[P][0]:ok?E(f.name)+' is ready to send':started?'Continue setting up '+E(f.name||'your company'):'Your first step: set up the company behind '+E(ctx.wallet.name);
- const sub=withTeam?HOME[P][1]:ok?'Send your confirmed details to your formation team for one quote. Nothing is filed or charged until you accept it.':started?'Step '+(i+1)+' of '+STEPS.length+' · '+STEPS[i][1]+'. Your answers are saved; pick up right where you left off.':'Name, owners, taxes and addresses, checked for gaps. About 5 minutes. Nothing is filed or charged.';
- /* Home's setup card reads this, so the owner's next step waits on the formation request instead of skipping past it. */
- publishStatus({walletId:ctx.wallet.id,phase:P,withTeam,title:withTeam?(f.name||'Your company')+' '+HOME[P][0]:'',sub:withTeam?HOME[P][1]:'',action:P==='quote'?'Review your quote':'View company request'});
+ const f=facts(),i=STEPS.findIndex(x=>x[0]===st.step),ok=confirmed(),started=!!st.path,pct=ok?100:started?Math.round(i/STEPS.length*100):0,P=started?phase():'confirm',after=['queued','submitted','filed','attention','ended','legacy'].includes(P);
+ const HOME={pay:['is ready to file','Review the price and pay. After payment FranWallet submits your filing through Northwest Registered Agent.','Review and pay'],unpriced:['is ready','Checkout for your state isn’t open yet. Message the FranWallet team and we’ll help you file.','View company'],
+  queued:['is paid · filing next','FranWallet submits your filing through Northwest Registered Agent and shows each step on your company page.','View progress'],submitted:['is with Northwest','Northwest Registered Agent submits it to the state. You’ll see the result here.','View progress'],
+  filed:['is reported filed','Next: your EIN, operating agreement and business bank account.','View company'],attention:['needs a closer look','The FranWallet team has been told and will contact you.','View company'],ended:['checkout ended','Message the FranWallet team to start again.','View company'],legacy:['is with your formation team','Open your request for their updates.','View company']};
+ const h=HOME[P]||(ok?HOME.pay:null);
+ const title=h&&(after||ok)?E(f.name)+' '+h[0]:started?'Continue setting up '+E(f.name||'your company'):'Your first step: set up the company behind '+E(ctx.wallet.name);
+ const sub=h&&(after||ok)?h[1]:started?'Step '+(i+1)+' of '+STEPS.length+' · '+STEPS[i][1]+'. Your answers are saved; pick up right where you left off.':'Name, owners, taxes and addresses, checked for gaps. About 5 minutes. Nothing is filed or charged.';
+ /* Home's setup card reads this, so the owner's next step waits on the paid filing instead of skipping past it. */
+ publishStatus({walletId:ctx.wallet.id,phase:P,withTeam:after&&P!=='filed',title:after?(f.name||'Your company')+' '+h[0]:'',sub:after?h[1]:'',action:after?h[2]:''});
  if(!card){card=document.createElement('section');card.id='finc-home';card.className='finc-home';card.setAttribute('aria-labelledby','finc-home-title');hdr.after(card);}
- card.innerHTML='<div class="finc-home-copy"><p class="finc-home-eyebrow">'+(withTeam?'Company setup · with your formation team':'Your next step')+'</p><h2 id="finc-home-title">'+title+'</h2><p>'+sub+'</p><div class="finc-home-bar" role="progressbar" aria-label="Company setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'
-  +'<button type="button" class="finc-home-go" data-finc-home>'+(P==='quote'?'Review your quote':withTeam?'View company':ok?'Send for a quote':started?'Continue':'Start company setup')+' <span aria-hidden="true">→</span></button>';
+ card.innerHTML='<div class="finc-home-copy"><p class="finc-home-eyebrow">'+(after?'Company setup · filing':'Your next step')+'</p><h2 id="finc-home-title">'+title+'</h2><p>'+sub+'</p><div class="finc-home-bar" role="progressbar" aria-label="Company setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'
+  +'<button type="button" class="finc-home-go" data-finc-home>'+(h&&(after||ok)?h[2]:started?'Continue':'Start company setup')+' <span aria-hidden="true">→</span></button>';
  card.querySelector('[data-finc-home]').onclick=()=>open({path:started?'':'new'});}
 window.addEventListener('fran:location',e=>{if(!e.detail||e.detail.wallet?.id!==ctx?.wallet?.id)document.getElementById('finc-home')?.remove();});
 
@@ -305,20 +334,24 @@ function mount(el,c){host=el;ctx=c;if(!host)return;const id=c.wallet.id,mem=memo
  if(mem&&(mem.dirty||(mem.serverAt>=fresh.serverAt&&mem.serverSig===fresh.serverSig)))st=mem;else{st=fresh;const draft=readDraft(id);if(draft&&draft.at>st.serverAt){st.path=draft.path||st.path;st.step=draft.step||st.step;st.inc={...st.inc,...C.normalizeIncorporation(draft.inc)};st.details={...st.details,...draft.details};st.dirty=true;st.message='Restored answers you hadn’t saved yet on this device.';}}
  if(st.path&&st.step!=='company')st.visited=Object.fromEntries(STEPS.slice(0,STEPS.findIndex(s=>s[0]===st.step)).map(s=>[s[0],true]));
  const queued=pendingOpen?.walletId===id?pendingOpen:null;if(queued){pendingOpen=null;choose(queued.path);}
- memory.set(id,st);render();if(queued)requestAnimationFrame(focusHeading);}
+ memory.set(id,st);handleReturn();handleStart();render();if(queued)requestAnimationFrame(focusHeading);}
+/* Partner links (for example ?ref=franchise-sidekick&start=company) open company setup once, after sign-in. */
+function handleStart(){const q=new URLSearchParams(location.search);if(q.get('start')!=='company')return;q.delete('start');
+ try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(_){}
+ metric('incorporate_partner_link',{});requestAnimationFrame(()=>open({path:st.path?'':'new'}));}
 /* Anywhere in the app: open the company setup and move focus to it. */
 /* A path chosen before this wallet's setup has mounted waits for that wallet, never another one. */
 let pendingOpen=null;
 const currentWallet=()=>typeof WALLET_ID!=='undefined'?WALLET_ID:ctx?.wallet?.id;
 function choose(path){if(!path||st.path)return;st.path=path;st.step='company';st.dirty=true;if(!st.details.entity_type)st.details.entity_type='Undecided';}
 function focusHeading(){const h=document.getElementById('finc-heading');(host?.isConnected?host:h)?.scrollIntoView({block:'start'});h?.focus({preventScroll:true});}
-function open({path}={}){if(ctx&&request())loadTeam(true);window.switchTab?.('entity');window.FranLifecycleUI?.showFormation?.();metric('incorporate_opened',{});
+function open({path}={}){if(ctx&&statusOf().state!=='idle')loadOrder(true);window.switchTab?.('entity');window.FranLifecycleUI?.showFormation?.();metric('incorporate_opened',{});
  if(!st||ctx?.wallet?.id!==currentWallet()){pendingOpen={walletId:currentWallet(),path:path||''};return;}
  requestAnimationFrame(()=>{choose(path);render();focusHeading();});}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-formation-open]'))return;e.preventDefault();open();});
 window.addEventListener('fran:incorporate-open',e=>open(e.detail||{}));
-/* The request changes elsewhere (the quote dialog, the team): refresh its status when it does or when the owner returns. */
-window.addEventListener('fran:service-changed',e=>{if(e.detail?.service==='entity'&&ctx)loadTeam(true);});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctx&&request())loadTeam(true);});
+/* The order moves on the server (payment, Northwest): refresh when the owner comes back to the page. */
+window.addEventListener('fran:service-changed',e=>{if(e.detail?.service==='entity'&&ctx)loadOrder(true);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctx&&statusOf().state!=='idle')loadOrder(true);});
 window.FranFormation={mount,open,status:()=>status,_reset:()=>memory.clear()};
 })();

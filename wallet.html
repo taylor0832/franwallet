@@ -620,6 +620,7 @@ footer a{color:var(--g500)}
 </style>
 <link rel="stylesheet" href="fran-public.css?v=20261005-s1">
 <script src="fran-analytics-privacy.js?v=20261002-1"></script>
+<script src="/fran-acquisition.js?v=20261223-1"></script>
 <link rel="stylesheet" href="fran-entry.css?v=20261106-cards-1"><script src="fran-entry.js?v=20261125-audit-1"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261128-layered"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261128-layered"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261128-layered"><link rel="manifest" href="/site.webmanifest?v=20261128-layered"><link rel="stylesheet" href="/fran-brand.css?v=20261128-layered"></head>
 <body>
@@ -638,7 +639,7 @@ footer a{color:var(--g500)}
         <form id="signin-form">
           <div class="field"><label for="signin-email">Work email</label><input id="signin-email" autocomplete="email" type="email" placeholder="you@yourcompany.com" required aria-label="Email address"></div>
           <button type="submit" class="btn-modal coral" id="signin-btn">Email me a sign-in link →</button>
-          <div class="su-toolkit">No password or card required. We’ll email you a secure sign-in link.</div>
+          <div class="su-toolkit">No password or card required. We’ll email you a secure sign-in link. <a href="/privacy">Privacy</a>. If you arrived through a Fran assessment, we record its category and source label with your new account; your assessment figures stay private.</div>
         </form>
         <div id="signin-ok" class="notice ok" role="status"><span class="wl-confirm"><span class="wlc-tick">✓</span> Check your email</span><p>Open the email sent to <strong id="signin-address"></strong>. The link works once and expires in one hour. Your wallet will open at your saved progress.</p><p>Check spam if it has not arrived. Use the newest link if you request another.</p><form id="signin-code-form"><div class="field"><label for="signin-code">Or enter the 8-digit code from the email</label><input id="signin-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required aria-label="8-digit sign-in code"></div><button class="btn-modal coral" id="signin-verify" type="submit">Open my wallet</button><p id="signin-code-status" role="status"></p></form><button type="button" id="signin-change" class="btn-modal">Change email or request a new link</button></div>
         <div id="signin-err" class="notice err" role="alert"></div>
@@ -1200,6 +1201,7 @@ $('signin-form').addEventListener('submit', async (e)=>{
     // The referral code and starting choice ride on the sign-up itself (saved on the new account), so they
     // survive the owner opening the emailed link on another device. Supabase keeps them only for new accounts.
     const signupData = {};
+    try { const attribution = window.FranAcquisition?.signupAttribution(location.search, document.referrer); if(attribution) signupData.fran_acquisition_v1 = attribution; } catch(_){}
     try { const r = cleanRef(localStorage.getItem('fran_ref')); if(r) signupData.fran_ref = r; } catch(_){}
     try { const i = window.FranEntry?.pending?.()?.intent; if(['new','existing','unsure'].includes(i)) signupData.fran_intent = i; } catch(_){}
     const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo:'https://franwallet.com/wallet.html', data: signupData } });

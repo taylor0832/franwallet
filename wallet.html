@@ -620,7 +620,7 @@ footer a{color:var(--g500)}
 </style>
 <link rel="stylesheet" href="fran-public.css?v=20261005-s1">
 <script src="fran-analytics-privacy.js?v=20261002-1"></script>
-<link rel="stylesheet" href="fran-entry.css?v=20261106-cards-1"><script src="fran-entry.js?v=20261125-audit-1"></script>
+<link rel="stylesheet" href="fran-entry.css?v=20261106-cards-1"><script src="fran-entry.js?v=20261223-signup-2"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261128-layered"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261128-layered"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261128-layered"><link rel="manifest" href="/site.webmanifest?v=20261128-layered"><link rel="stylesheet" href="/fran-brand.css?v=20261128-layered"></head>
 <body>
 <!-- ============ SIGNED-OUT — demo signup screen ============ -->
@@ -633,17 +633,17 @@ footer a{color:var(--g500)}
     <div class="signup-card"><div class="signin-entry">
       <div class="signin-main">
         <div class="live-chip"><span class="live-dot"></span> Free account · open now</div>
-        <h1>Open one location. See what matters next.</h1>
-        <p class="sc-sub">Start with your email. Fran will help you name the location, choose an outcome and add one trusted source—without making you finish everything first.</p>
+        <h1>One free account for your franchise business.</h1>
+        <p class="sc-sub">Start your company, get your launch assessment or plan your labor. New here or coming back, begin with your email.</p>
         <form id="signin-form">
-          <div class="field"><label for="signin-email">Work email</label><input id="signin-email" autocomplete="email" type="email" placeholder="you@yourcompany.com" required aria-label="Email address"></div>
-          <button type="submit" class="btn-modal coral" id="signin-btn">Email me a sign-in link →</button>
-          <div class="su-toolkit">No password or card required. We’ll email you a secure sign-in link.</div>
+          <div class="field"><label for="signin-email">Email</label><input id="signin-email" autocomplete="email" type="email" placeholder="you@example.com" required aria-label="Email address"></div>
+          <button type="submit" class="btn-modal coral" id="signin-btn">Continue with email →</button>
+          <div class="su-toolkit">No password or card needed. We’ll email you a secure link and an 8-digit code.</div>
         </form>
         <div id="signin-ok" class="notice ok" role="status"><span class="wl-confirm"><span class="wlc-tick">✓</span> Check your email</span><p>Open the email sent to <strong id="signin-address"></strong>. The link works once and expires in one hour. Your wallet will open at your saved progress.</p><p>Check spam if it has not arrived. Use the newest link if you request another.</p><form id="signin-code-form"><div class="field"><label for="signin-code">Or enter the 8-digit code from the email</label><input id="signin-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required aria-label="8-digit sign-in code"></div><button class="btn-modal coral" id="signin-verify" type="submit">Open my wallet</button><p id="signin-code-status" role="status"></p></form><button type="button" id="signin-change" class="btn-modal">Change email or request a new link</button></div>
         <div id="signin-err" class="notice err" role="alert"></div>
       </div>
-      <aside class="signin-next" aria-label="What happens after sign in"><small>Your first session</small><h2>From blank account to a useful picture.</h2><p>Fran keeps the setup small and explains every connection before you authorize it.</p><ol><li><strong>Name the location</strong>Choose the operating stage and the outcome you care about.</li><li><strong>Add one source</strong>Use QuickBooks, a bank, payroll, a loan record or a private file.</li><li><strong>See the next action</strong>Review what Fran knows, its source date and what still needs attention.</li></ol><div class="signin-trust">Your records stay private. Connections are read-only where supported, and Fran explains what it can and cannot use before you continue.</div></aside>
+      <aside class="signin-next" aria-label="What happens after sign in"><small>Your first session</small><h2>From blank account to a useful picture.</h2><p>Fran keeps the setup small and explains every connection before you authorize it.</p><ol><li><strong>Create your wallet</strong>Choose the operating stage and the outcome you care about.</li><li><strong>Add one source</strong>Use QuickBooks, a bank, payroll, a loan record or a private file.</li><li><strong>See the next action</strong>Review what Fran knows, its source date and what still needs attention.</li></ol><div class="signin-trust">Your records stay private. Connections are read-only where supported, and Fran explains what it can and cannot use before you continue.</div></aside>
     </div></div>
   </div>
   <div class="signup-footer">Private account · You control shared records · FranWallet © 2026</div>
@@ -662,7 +662,7 @@ footer a{color:var(--g500)}
     <header><h2 id="wallet-modal-title">Set up a location</h2><p id="wallet-modal-body"></p><ol class="wallet-progress" id="wallet-progress" aria-label="Setup progress"></ol></header>
     <form id="wallet-form" novalidate><input type="hidden" name="entity_intent"><input type="hidden" name="creation_flow_id">
       <section class="wallet-step" data-wallet-step="0"><span class="agent-avatar" aria-hidden="true"></span><h3>What would you like to name this wallet?</h3><p>This is your location’s home for money, records and the people who help you run it. A store name or nickname is perfect. We can add the legal entity later.</p><div class="wallet-form-grid">
-        <label class="full">Wallet name<input id="wallet-name-input" name="wallet_name" maxlength="120" autocomplete="organization" placeholder="For example, Austin, TX Jersey Mike’s" required></label>
+        <label class="full">Wallet name<input id="wallet-name-input" name="wallet_name" maxlength="120" autocomplete="organization" placeholder="For example, Smith Enterprises" required></label>
         <label>What’s its status today?<select name="operating_status" required><option value="">Choose status</option><option value="operating">Operating</option><option value="preopening">Getting ready to open</option><option value="temporarily_closed">Temporarily closed</option><option value="sold">Sold</option><option value="closed">Closed</option></select></label>
         <label class="wallet-state-label">Where will this store earn revenue?<input id="wallet-state-input" name="state" maxlength="2" autocomplete="address-level1" placeholder="CA" aria-describedby="wallet-state-help" required></label>
         </div><details class="wallet-state-help"><summary>Which state should I use?</summary><p id="wallet-state-help">Use the state where this location primarily operates and earns revenue, which may differ from its incorporation state. A brick-and-mortar store in California uses CA, even if its LLC was formed elsewhere.</p></details><details><summary>Add the brand and physical address (optional)</summary><div class="wallet-form-grid"><label class="full">Which brand is this location part of?<input id="wallet-brand-input" name="brand" maxlength="120" placeholder="For example, Crumbl"></label><label class="full">Physical street address<input name="physical_street" maxlength="180" autocomplete="street-address" placeholder="123 Main Street"></label>
@@ -724,7 +724,7 @@ footer a{color:var(--g500)}
     <button type="button" class="nav-item" data-page="payroll"><span>💼</span> Payroll</button>
     <button type="button" class="nav-item" data-page="banking"><span>🏦</span> Banking</button>
     <button type="button" class="nav-item" data-page="readiness"><span>✓</span> Exit & finance readiness</button>
-    <button type="button" class="nav-item" data-page="entity"><span>▤</span> Entity & deadlines</button>
+    <button type="button" class="nav-item" data-page="entity"><span>▤</span> Company & deadlines</button>
     <button type="button" class="nav-item" data-page="debt"><span>↗</span> Debt schedule</button>
     <button type="button" class="nav-item" data-page="value"><span>◇</span> Location value</button>
     <button type="button" class="nav-item" data-page="dataroom"><span>▤</span> Data room</button>
@@ -914,7 +914,7 @@ footer a{color:var(--g500)}
     </div>
 
     <div class="page fw" id="page-readiness"><div class="main-hdr"><h1>Exit & finance readiness</h1></div><div id="fw-readiness-plan"></div></div>
-    <div class="page fw" id="page-entity"><div class="main-hdr"><h1>Entity & deadlines</h1></div><div id="fw-entity"></div></div>
+    <div class="page fw" id="page-entity"><div class="main-hdr"><h1>Company & deadlines</h1></div><div id="fw-entity"></div></div>
     <div class="page fw" id="page-debt"><div class="main-hdr"><h1>Debt schedule</h1></div><div id="fw-debt"></div></div>
     <div class="page fw" id="page-value"><div class="main-hdr"><h1>Location value</h1></div><div id="fw-value"></div></div>
     <div class="page fw" id="page-dataroom"><div class="main-hdr"><h1>Data room</h1></div><div id="fw-room"></div></div>
@@ -1202,6 +1202,7 @@ $('signin-form').addEventListener('submit', async (e)=>{
     const signupData = {};
     try { const r = cleanRef(localStorage.getItem('fran_ref')); if(r) signupData.fran_ref = r; } catch(_){}
     try { const i = window.FranEntry?.pending?.()?.intent; if(['new','existing','unsure'].includes(i)) signupData.fran_intent = i; } catch(_){}
+    try { const t = window.FranEntry?.tool?.(); if(t) signupData.fran_start = t; } catch(_){}
     const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo:'https://franwallet.com/wallet.html', data: signupData } });
     if(error) throw error;
     $('signin-address').textContent=email;
@@ -1215,7 +1216,7 @@ $('signin-form').addEventListener('submit', async (e)=>{
     $('signin-err').classList.add('show');
   } finally {
     $('signin-btn').disabled = false;
-    $('signin-btn').textContent = 'Email me a sign-in link →';
+    $('signin-btn').textContent = 'Continue with email →';
   }
 });
 
@@ -1239,6 +1240,8 @@ async function loadMember(user){
     if(refCode) fresh.referred_by = refCode;
     // Restore the starting choice ("Start a new entity" and so on) when sign-in finished on a different device.
     try { const i = user.user_metadata?.fran_intent; if(i && window.FranEntry && !window.FranEntry.pending()) window.FranEntry.choose(i); } catch(_){}
+    // Same for a free tool they asked for; FranEntry ignores anything that is not on its list.
+    try { if(user.user_metadata?.fran_start) window.FranEntry?.rememberTool?.(user.user_metadata.fran_start); } catch(_){}
     const { data: created, error } = await sb.from('members').insert(fresh).select().single();
     if(error && error.code === '23505'){
       // Another tab finished signing in at the same moment and created the row first.
@@ -3625,20 +3628,20 @@ if(FRAN_LABOR_DEMO){
 <link rel="stylesheet" href="fran-room-presentation.css?v=20261010-1"><script src="fran-record-viewer.js?v=3f08f2cb51d6"></script><script src="fran-room-presentation.js?v=20261010-1"></script><script src="fran-room-builder.js?v=20261010-1"></script>
 <link rel="stylesheet" href="fran-room-builder.css?v=e9aef3725b36">
 <script src="fran-financing-core.js?v=6eac1373770e"></script>
-<link rel="stylesheet" href="fran-incorporate.css?v=20261223-checkout-3"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20261223-checkout-2"></script><script src="fran-lifecycle.js?v=20261125-audit-1"></script>
+<link rel="stylesheet" href="fran-incorporate.css?v=20261223-signup-2"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20261223-signup-2"></script><script src="fran-lifecycle.js?v=20261223-signup-2"></script>
 <script src="fran-workspace.js?v=20261125-brand-1"></script>
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
 <script src="fran-billing.js?v=f51bb55e5066"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6"></script>
-<script src="fran-concierge.js?v=20261125-audit-1"></script>
+<script src="fran-concierge.js?v=20261223-signup-2"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261125-audit-1"></script>
-<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261125-audit-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261125-audit-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261125-brand-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261125-audit-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=55b61b1f0110"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-wallet-experience.js?v=20261223-checkout-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261125-audit-1"><script src="fran-service-commerce.js?v=20261223-checkout-1"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=9e618e412235"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=3240bd134205"><link rel="stylesheet" href="fran-health.css?v=20261006-demo-1"><script src="fran-health.js?v=20261006-demo-1"></script>
+<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261223-signup-2"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261125-audit-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261223-signup-2"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261223-signup-2"></script><link rel="stylesheet" href="fran-ecosystem.css?v=55b61b1f0110"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-wallet-experience.js?v=20261223-checkout-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261125-audit-1"><script src="fran-service-commerce.js?v=20261223-checkout-1"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=9e618e412235"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=3240bd134205"><link rel="stylesheet" href="fran-health.css?v=20261006-demo-1"><script src="fran-health.js?v=20261006-demo-1"></script>
 <link rel="stylesheet" href="fran-portfolio.css?v=20261010-3"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20261125-brand-1"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-2"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="fran-labor-agent.css?v=20261023-readiness-1"><link rel="stylesheet" href="fran-labor-guide.css?v=20261009-done-2"><script src="fran-labor-agent-core.js?v=20261023-inspection-2"></script><script>/* The labor demo fixture loads only on its demo link (wallet.html?demo=1&labor=1). */if(typeof FRAN_LABOR_DEMO!=='undefined'&&FRAN_LABOR_DEMO)document.write('<script src="fran-labor-agent-demo.js?v=20261009-done-2"><\/script>');</script><script src="fran-labor-guide.js?v=20261009-done-2"></script><script src="fran-labor-agent.js?v=20261023-inspection-2"></script>
 <link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-1"><script src="fran-onboarding.js?v=20261125-brand-1"></script>
-<script src="fran-public.js?v=20261125-audit-1"></script>
+<script src="fran-public.js?v=20261223-signup-1"></script>
 <script src="fran-setup.js?v=20261125-brand-1"></script>
 <link rel="stylesheet" href="fran-setup.css?v=20261002-5">
 <link rel="stylesheet" href="fran-ask.css?v=20261002-outcomes-1"><script src="fran-ask.js?v=20261125-brand-1"></script>
@@ -3646,9 +3649,9 @@ if(FRAN_LABOR_DEMO){
 <link rel="stylesheet" href="fran-hub.css?v=20261010-1"><script src="fran-hub.js?v=20261125-brand-1"></script>
 <link rel="stylesheet" href="fran-bizplan.css?v=20261005-journeys-1"><script src="fran-bizplan-core.js?v=20261005-journeys-1"></script><script src="fran-bizplan.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="fran-details.css?v=20261010-3"><script src="fran-extract.js?v=20261004-b2"></script><script src="fran-details.js?v=20261125-audit-1"></script>
-<link rel="stylesheet" href="fran-journey.css?v=20261125-home-1"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
+<link rel="stylesheet" href="fran-journey.css?v=20261223-signup-2"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
 <link rel="stylesheet" href="fran-routines.css?v=20261010-1"><script src="fran-routines.js?v=20261125-audit-1"></script>
-<script src="fran-journey.js?v=20261125-audit-1"></script>
+<script src="fran-brands.js?v=20261223-signup-2"></script><script src="fran-journey.js?v=20261223-signup-2"></script>
 <script src="fran-bloomfield-pilot.js?v=20261021-1"></script>
 <script src="fran-rehearsal-core.js?v=20261028-rehearsal-1"></script><script>if(new URLSearchParams(location.search).get('rehearsal')==='1')document.write('<script src="fran-formation-rehearsal.js?v=20261106-after-inc-1"><\/script>');</script>
 </body>

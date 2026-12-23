@@ -19,6 +19,7 @@ const ICON={
  banking:'<path d="M3 9 12 4l9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
  accounting:'<path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12"/><path d="M8 8h6M8 12h6"/>',
  payroll:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.7-3.4 3-5 6-5s5.3 1.6 6 5"/><path d="M16 4.5a3 3 0 0 1 0 6M18 15c1.8.6 2.8 2.2 3 5"/>',
+ van:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
  insurance:'<path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6l-7-3Z"/>',
  check:'<path d="m5 12 4 4 10-10"/>',drive:'<path d="M8 4h8l6 10-4 6H6l-4-6 6-10Z"/><path d="m8 4 6 10H2M16 4l-6 10M22 14H10"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',people:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.7-3.4 3-5 6-5s5.3 1.6 6 5M17 11v6M14 14h6"/>'}
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(ICON[n]||'')+'</svg>'
@@ -39,6 +40,7 @@ const CANON=['entity','lease','banking','accounting','payroll','insurance']
 const HUBKEY={entity:'company',lease:'lease',banking:'banking',accounting:'books',payroll:'payroll',insurance:'insurance'}
 const ORDERS={
  preopening:['entity','banking','lease','insurance','accounting','payroll'],
+ mobile:['entity','banking','insurance','accounting','payroll','lease'],
  maintain:['entity','accounting','banking','payroll','insurance','lease'],
  financing:['entity','accounting','banking','lease','insurance','payroll'],
  exit:['entity','lease','accounting','banking','insurance','payroll']}
@@ -100,12 +102,14 @@ function recorded(slot){const R=loc?.records||[]
  if(slot==='insurance'&&R.some(r=>r.kind==='insurance'))return true
  if(slot==='entity'&&(life?.records||[]).some(r=>r.kind==='entity'&&(r.data?.legal_name||r.data?.name||r.data?.ein)))return true
  return docs().some(EVIDENCE[slot]||(()=>false))}
-function saved(slot){if(slot==='lease'?leaseSaved():!!journeyApi()?.catalog?.().find(x=>x.id===SLOTS[slot].topic)?.saved)return true;return recorded(slot)}
+/* Company setup that was started but not yet paid for or filed. */
+function companyOpen(){const fs=window.FranFormation?.status?.();return !!(fs&&loc&&fs.walletId===loc.wallet.id&&fs.unfinished)}
+function saved(slot){if(slot==='entity'&&companyOpen())return false;if(slot==='lease'?leaseSaved():!!journeyApi()?.catalog?.().find(x=>x.id===SLOTS[slot].topic)?.saved)return true;return recorded(slot)}
 function profile(){return actions()?.profile?.()||null}
 function stage(){const s=store();return s.stage||((life?.records||[]).find(r=>r.kind==='entity')?.data?.operating_status==='preopening'?'preopening':profile()?.stage)||'operating'}
 /* The company always comes first: every other part (bank, books, payroll) asks for it. */
 function order(){const s=store(),o=s.order||(stage()==='preopening'?ORDERS.preopening:ORDERS[profile()?.goal]||ORDERS.maintain);return ['entity',...o.filter(x=>x!=='entity')]}
-function status(slot){if(saved(slot))return 'saved';if(requestSaved(slot))return 'requested';const v=store().slots?.[slot]||'empty';return v==='requested'?'exploring':v}
+function status(slot){if(saved(slot))return 'saved';if(slot==='entity'&&companyOpen())return 'started';if(requestSaved(slot))return 'requested';const v=store().slots?.[slot]||'empty';return v==='requested'?'exploring':v}
 const LABEL={saved:'Saved',started:'In progress',invited:'Invite created',requested:'Help requested',exploring:'Exploring options',drafted:'Draft prepared',later:'Later',empty:'Not started',diy:'On your list'}
 function readyCount(){return Object.keys(SLOTS).filter(saved).length}
 /* Invited, requested, explored, drafted and do-it-yourself parts already have a path; they wait on the list rather than being asked again. */
@@ -121,7 +125,7 @@ dialog=document.createElement('dialog');dialog.id='fran-journey';dialog.classNam
 dialog.innerHTML='<div class="fj-top"><span class="fj-brand"><b></b> Set up with Fran</span><span class="fj-phase" data-fj-phase></span><button type="button" class="fj-exit" data-fj-exit>Save & exit</button></div><div class="fj-main"><section class="fj-chat"><div class="fj-log" role="log" aria-live="polite" aria-label="Setup conversation"></div><div class="fj-turn" data-fj-turn></div></section><aside class="fj-wallet" aria-label="Your Wallet, as it comes together"></aside></div>'
 dialog.addEventListener('cancel',e=>{if(phase==='create'&&busy)e.preventDefault()})
 dialog.addEventListener('close',()=>{if(phase==='create')window.FranEntry?.pause(memberId());showPill();renderHome();metric('journey_closed',{phase,ready:loc?readyCount():0})})
-dialog.querySelector('[data-fj-exit]').onclick=()=>{if(phase==='create'&&!loc?.wallet){if(!confirm('Leave setup? Your location hasn’t been created yet.'))return}dialog.close()}
+dialog.querySelector('[data-fj-exit]').onclick=()=>{if(phase==='create'&&!loc?.wallet){if(!confirm('Leave setup? Your wallet hasn’t been created yet.'))return}dialog.close()}
 document.body.append(dialog);return dialog}
 const log=()=>dialog.querySelector('.fj-log'),turn=()=>dialog.querySelector('[data-fj-turn]')
 function setPhase(t){dialog.querySelector('[data-fj-phase]').textContent=t}
@@ -147,14 +151,14 @@ function ask({choices=[],input=null,skip=null,note=''}){return new Promise(resol
 
 /* ---------- the Wallet card ---------- */
 function renderWallet(){if(!dialog)return
-const w=dialog.querySelector('.fj-wallet'),name=loc?.wallet?.name||draft.name||'Your location',brand=draft.brand||loc?.wallet?.brand||(draft.candidates?.length?'Comparing '+draft.candidates.join(', '):Object.prototype.hasOwnProperty.call(draft||{},'brand')||loc?'Brand not decided yet':''),sub=[brand,loc?.wallet?.state||draft.state].filter(Boolean).join(' · ')
+const w=dialog.querySelector('.fj-wallet'),name=loc?.wallet?.name||draft.name||'Your wallet',brand=draft.brand||loc?.wallet?.brand||(draft.candidates?.length?'Comparing '+draft.candidates.join(', '):Object.prototype.hasOwnProperty.call(draft||{},'brand')||loc?'Brand not decided yet':''),sub=[brand,loc?.wallet?.state||draft.state].filter(Boolean).join(' · ')
 const o=CANON
 const rows=o.map(s=>{const st=loc?status(s):(s==='entity'&&draft.legal?'pending':'empty'),cur=s===stepKey
  return '<li class="fj-slot" data-state="'+st+'"'+(cur?' aria-current="step"':'')+'><span class="fj-slot-icon">'+svg(st==='saved'?'check':s)+'</span><span class="fj-slot-name">'+E(SLOTS[s].name)+'</span><span class="fj-slot-state">'+E(cur&&st==='empty'?'Up next':st==='pending'?'Ready to save':LABEL[st]||'')+'</span></li>'}).join('')
 const have=s=>loc&&(s==='any'?Object.keys(SLOTS).some(saved):saved(s))
 const unlocks=UNLOCKS.map(u=>{const on=u.any?u.needs.some(have):u.needs.every(have);return '<span class="fj-unlock'+(on?' on':'')+'">'+(on?'✓ ':'')+E(u.name)+'</span>'}).join('')
 const n=loc?readyCount():0
-w.innerHTML='<div class="fj-card'+(draft.name||loc?' named':'')+'"><div class="fj-card-head"><span class="fj-card-mark">FRANWALLET</span><span class="fj-card-count">'+n+' of 6</span></div><h2>'+E(name)+'</h2><p>'+E(sub||'Name your location to begin')+'</p><div class="fj-meter" aria-hidden="true"><i style="width:'+Math.round(n/6*100)+'%"></i></div><ol class="fj-slots">'+rows+'</ol></div><div class="fj-unlocks"><small>WHAT YOUR WALLET UNLOCKS</small><div>'+unlocks+'</div></div><p class="fj-trust">Private to this location. Connections are read-only. Nothing is sent or shared without your say-so.</p>'}
+w.innerHTML='<div class="fj-card'+(draft.name||loc?' named':'')+'"><div class="fj-card-head"><span class="fj-card-mark">FRANWALLET</span><span class="fj-card-count">'+n+' of 6</span></div><h2>'+E(name)+'</h2><p>'+E(sub||'Private workspace for your franchise business')+'</p><div class="fj-meter" aria-hidden="true"><i style="width:'+Math.round(n/6*100)+'%"></i></div><ol class="fj-slots">'+rows+'</ol></div><div class="fj-unlocks"><small>WHAT YOUR WALLET UNLOCKS</small><div>'+unlocks+'</div></div><p class="fj-trust">Private to this wallet. Connections are read-only. Nothing is sent or shared without your say-so.</p>'}
 
 /* ---------- phase A: create the location in conversation ----------
    Answers given before the Wallet exists are kept on this device for up to 30 days, so an owner can stop and pick up
@@ -162,64 +166,90 @@ w.innerHTML='<div class="fj-card'+(draft.name||loc?' named':'')+'"><div class="f
 const draftKey=()=>'fran_journey_draft:'+(memberId()||'signed-out')
 const DRAFT_DAYS=30
 function keepDraft(){try{localStorage.setItem(draftKey(),JSON.stringify({...draft,saved_at:Date.now()}))}catch(_){}}
-function priorDraft(){try{const d=JSON.parse(localStorage.getItem(draftKey())||sessionStorage.getItem(draftKey())||'null');if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.name!=='string'||!d.name.trim())return null;if(d.saved_at&&Date.now()-d.saved_at>DRAFT_DAYS*864e5){dropDraft();return null}delete d.saved_at;return d}catch(_){return null}}
+function priorDraft(){try{const d=JSON.parse(localStorage.getItem(draftKey())||sessionStorage.getItem(draftKey())||'null');if(!d||typeof d!=='object'||Array.isArray(d)||!['name','brand'].some(k=>typeof d[k]==='string')||'name' in d&&(typeof d.name!=='string'||!d.name.trim()))return null;if(d.saved_at&&Date.now()-d.saved_at>DRAFT_DAYS*864e5){dropDraft();return null}delete d.saved_at;return d}catch(_){return null}}
 function dropDraft(){try{localStorage.removeItem(draftKey());sessionStorage.removeItem(draftKey())}catch(_){}}
-async function create(){if(busy||dialog?.open&&phase==='create')return;phase='create';shell();log().innerHTML='';clearTurn();draft={};stepKey=null;setPhase('Launch your business · Your starting point');renderWallet();if(!dialog.open)dialog.showModal()
+/* The path to opening, in four stages. Everything is visible: the current stage lists its steps, later ones get one line. */
+function roadmap(d){const have=d.formed==='yes',place={lease:['Secure your space','lease','Choose the site with your franchisor, sign the lease, then permits and build-out.'],mobile:['Get your setup ready','van','Vehicle, equipment or home office, local licenses, and your service area.']}[d.venue]||['Decide where you’ll operate','lease','Storefront, mobile or home-based. You only need a lease if you need a space.']
+ const stages=[have?['Add your company','entity',['Legal name, EIN and owners','Formation papers']]:['Set up your company','entity',['Name and structure','State filing','EIN, the federal tax ID','Ownership in writing']],
+  ['Get your money in order','banking','Business bank account, funding if you need it, and your books.'],place,
+  ['Get ready to open','insurance','Insurance, your team and payroll, and your franchisor’s training.']]
+ return '<ol class="fj-route">'+stages.map(([t,i,what],n)=>'<li'+(n?'':' class="is-now"')+'><span class="fj-route-ic" aria-hidden="true">'+svg(i)+'</span><div><small>'+(n?'Stage '+(n+1):'Stage 1 · You start here')+'</small><strong>'+E(t)+'</strong>'+(Array.isArray(what)?'<ul>'+what.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>':'<p>'+E(what)+'</p>')+'</div></li>').join('')+'</ol>'}
+async function create(){if(busy||dialog?.open&&phase==='create')return;phase='create';shell();log().innerHTML='';clearTurn();draft={};stepKey=null;setPhase('Step 1 of 2 · Create your free wallet');renderWallet();if(!dialog.open)dialog.showModal()
 metric('journey_started',{phase:'create'})
 let entry;try{entry=await window.FranEntry.claim(memberId());window.FRAN_ENTRY_FLOW=entry;}catch(e){await say(E(e.message));return}
 const savedDraft=priorDraft(),prior=savedDraft?.flowId===entry.id?savedDraft:null;
 await say('<strong>Welcome to FranWallet.</strong> I’m Fran. Your wallet keeps your company, its records and the people who help you in one private place, from first idea to opening day and beyond.',{lead:true})
-await say('A few quick questions to set it up, then '+(entry.intent==='existing'?'we’ll record your company so everything else builds on it.':'we’ll start on the most important job: setting up your company.')+' Creating a wallet does not form a company or notify the person who referred you.')
-if(prior){await say('Welcome back. I kept the answers you gave earlier on this device for <strong>'+E(prior.name)+'</strong>. '+(entry.phase==='creating'?'Creation may have saved records already; we will recover the same wallet.':'Nothing has been created yet.'))
+await say('<strong>First, we’ll create your free wallet.</strong> It takes about a minute. Then '+(entry.intent==='existing'?'you’ll add your company inside it.':entry.intent?'you’ll set up your company inside it.':'you choose what to do inside it.')+' Creating a wallet does not form a company or notify the person who referred you.')
+if(prior){await say('Welcome back. I kept the answers you gave earlier on this device'+(prior.name?' for <strong>'+E(prior.name)+'</strong>':'')+'. '+(entry.phase==='creating'?'Creation may have saved records already; we will recover the same wallet.':'Nothing has been created yet.'))
  const c=await ask({choices:[{label:'Continue where I left off',value:'keep',primary:true},{label:'Start over',value:'reset'}]})
  if(c==='keep'){draft=prior;renderWallet()}else dropDraft()}
 const has=k=>Object.prototype.hasOwnProperty.call(draft,k)
 draft.flowId=entry.id;if(entry.intent)draft.formed={new:'no',existing:'yes',unsure:'unsure'}[entry.intent];
 if(entry.phase==='creating'){const created=typeof WALLETS!=='undefined'&&WALLETS.find(w=>w.id===entry.walletId);if(created&&!draft.name){draft.name=created.name;draft.state=created.state||'';}await say('An interrupted setup is waiting. We will recover the same wallet and preserve anything already saved.');}
-if(!has('formed')){await say('Where are you starting with the legal entity?')
- const formed=await ask({choices:[{label:'Start a new entity',value:'no',sub:'Plan it first; nothing is filed'},{label:'I already have an entity',value:'yes',sub:'Confirm and organize its records'},{label:'I’m not sure yet',value:'unsure',sub:'Check what exists before deciding'}]})
+if(!has('formed')){const first=typeof WALLETS==='undefined'||!WALLETS.length
+ await say(first?'What would you like to do first?':'Where are you starting with your company?')
+ const formed=await ask({choices:[{label:'Set up a new company',value:'no',sub:'Plan it first; nothing is filed'},{label:'I already have a company',value:'yes',sub:'Confirm and organize its records'},{label:'I’m not sure yet',value:'unsure',sub:'Check what exists before deciding'},...(first?[{label:'Get my free launch assessment',value:'tool:assessment',sub:'A few questions, then your next steps'},{label:'Plan my labor budget',value:'tool:labor',sub:'Affordable hours for your first week'}]:[])]})
+ metric('journey_first_choice',{choice:formed});if(formed.startsWith('tool:')){window.FranEntry.openTool(formed.slice(5));return}
  draft.formed=formed;entry=await window.FranEntry.setIntent(memberId(),entry.id,{no:'new',yes:'existing',unsure:'unsure'}[formed]);keepDraft()}
-if(!has('name')){await say('First, what do you call this location?')
- const name=await ask({input:{placeholder:'For example, Austin, TX Jersey Mike’s',button:'Continue',hint:'A nickname you’ll recognize, like city and brand. It is not your company’s legal name, and you can change it later.',live:v=>{draft.name=v;renderWallet()}},skip:{label:'Name it later',value:'New business'}});draft.name=name;keepDraft();renderWallet()}
+/* Brand comes before the name: an owner still talking to a broker can say so first, and nothing about the name depends on it. */
 /* Brand defaults to Not decided yet (saved as blank, never a guessed brand). Candidate brands are kept in this
    device's draft only: there is no durable brand catalog yet. */
-if(!has('brand')){await say('Have you chosen a franchise brand? Not decided yet is fine. Many owners start here while comparing options.')
- const b=await ask({choices:[{label:'Not decided yet',sub:'Keep exploring; you can add a brand later',value:'none',primary:true},{label:'I know the brand',sub:'Add it to this wallet',value:'known'},{label:'I’m comparing a few',sub:'Note the brands you’re considering',value:'compare'}]})
+if(!has('brand')){await say(draft.formed==='yes'?'Which franchise brand is it?':'Have you chosen a franchise brand? Not decided yet is fine. Many owners start here while comparing options.')
+ const b=await ask({choices:[{label:'Not decided yet',sub:'Keep exploring; you can add a brand later',value:'none',primary:true},{label:'I know the brand',sub:'Add it to this wallet',value:'known'},{label:'I’m comparing a few',sub:'Pick up to five from the list',value:'compare'}]})
  draft.brand='';draft.candidates=[]
- if(b==='known')draft.brand=String(await ask({input:{placeholder:'Brand name',required:false,button:'Continue'},skip:{label:'Not decided yet',value:''}})||'').trim().slice(0,80)
- if(b==='compare')draft.candidates=candidateBrands(await ask({input:{placeholder:'Brand names, separated by commas',required:false,max:420,button:'Continue',hint:'Up to five. These are notes for you, not a brand selection.'},skip:{label:'Not decided yet',value:''}}))
+ if(b==='known')draft.brand=(await pickBrands())[0]||''
+ if(b==='compare')draft.candidates=await pickBrands(5)
  keepDraft();renderWallet()}
+if(!has('name')){await say('What should we call your wallet?')
+ const name=await ask({input:{label:'Wallet name',placeholder:'For example, Smith Enterprises',button:'Continue',hint:'Just a label for your private workspace, so use anything you’ll recognize. It isn’t your company’s legal name, a DBA or a location. You can change it anytime.',live:v=>{draft.name=v;renderWallet()}},skip:{label:'Name it later',value:'My wallet'}});draft.name=name;keepDraft();renderWallet()}
 if(!has('stage')&&draft.formed==='no'){draft.stage='preopening';keepDraft()}
-if(!has('stage')){await say('Where is '+E(draft.name)+' today?')
+if(!has('stage')){await say('Where is the business today?')
  draft.stage=await ask({choices:[{label:'Getting ready to open',sub:'Signing, building out or hiring',value:'preopening',icon:'lease'},{label:'Open and operating',sub:'Already serving customers',value:'operating',icon:'accounting'}]});keepDraft();renderWallet()}
+if(!has('venue')&&draft.stage==='preopening'){await say('Where will you run the business?')
+ draft.venue=await ask({choices:[{label:'A storefront or leased space',value:'lease',icon:'lease'},{label:'Mobile or from home',sub:'No lease needed to start',value:'mobile',icon:'van'},{label:'Not decided yet',sub:'It often depends on the brand',value:''}]});keepDraft()}
 if(!has('state')){await say('Which state will it operate in?')
  draft.state=await ask({input:{options:STATES(),placeholder:'Choose a state',button:'Continue'},skip:{label:'Operating state not decided yet',value:''}});keepDraft();renderWallet()}
 if(draft.formed==='yes'&&!has('legal')){await say('What’s the legal name?');draft.legal=await ask({input:{placeholder:'For example, Eastlake Cookies LLC',required:false,button:'Save name'},skip:{label:'I’ll add it later',value:''}});keepDraft()}
 draft.entityType='';renderWallet()
 if(!has('goal')&&draft.stage==='preopening'&&draft.formed!=='yes'){draft.goal='maintain';keepDraft()}
-if(!has('goal')){await say('Last question. What’s the next big milestone for '+E(draft.name)+'? I’ll put the right things first.')
+if(!has('goal')){await say('Last question. What’s the next big milestone for the business? I’ll put the right things first.')
  draft.goal=await ask({choices:draft.stage==='preopening'?[{label:'Opening day',sub:'Get every piece in place to open',value:'maintain',primary:true},{label:'Financing the build-out',sub:'Organized for lenders from the start',value:'financing'}]:[{label:'Clearer monthly numbers',sub:'Know cash, profit and labor',value:'maintain',primary:true},{label:'Financing or refinancing',sub:'Records organized for lender review',value:'financing'},{label:'Selling someday',sub:'Records organized for a buyer’s review',value:'exit'}]});keepDraft();renderWallet()}
-const plan=draft.stage==='preopening'?ORDERS.preopening:ORDERS[draft.goal]||ORDERS.maintain,why=WHY[draft.stage==='preopening'?'preopening':'operating']
-const steps='<ol class="fj-plan">'+plan.map(s=>'<li><strong>'+E(SLOTS[s].name)+'</strong><span>'+E(why[s])+'</span></li>').join('')+'</ol>'
-if(draft.formed==='no')await say('Here’s the order new franchise owners follow, and why each step waits for the one before it:'+steps+'<strong>You’re starting at step one, and you won’t do it alone.</strong> FranWallet walks you through setting up your company: what each choice means, which one fits most franchise owners, and what’s still open. You review and approve everything before anything is filed. Questions at any point? Message the FranWallet team from inside your wallet.')
-else await say('Here’s your plan. Most owners do it in this order:'+steps+'This is a starting sequence, not your brand’s official opening checklist. We’ll adjust it as your site, funding and provider requirements become clear. You can add what you have, invite a helper or leave a step for later.')
-const go=await ask({choices:[{label:'Create '+draft.name+'’s Wallet',value:'go',primary:true,commit:true,echo:false}],note:draft.formed==='yes'?'Free to start. Nothing connects, uploads or sends without your OK.':'Free to start. Next: set up your company in about 5 minutes. Nothing is filed or charged.'})
+const pre=draft.stage==='preopening',plan=pre?(draft.venue==='mobile'?ORDERS.mobile:ORDERS.preopening):ORDERS[draft.goal]||ORDERS.maintain
+if(pre)await say('<strong>Here’s your path to opening day.</strong> Four stages, and you’re at the first one.'+roadmap(draft)+'<small class="fj-why">Some of this overlaps, and your franchisor’s own opening checklist comes first. Haven’t signed your franchise agreement yet? Ask your franchisor and attorney whether your company should exist before you sign.</small>')
+else await say('Here’s your plan. Most owners do it in this order:<ol class="fj-plan">'+plan.map(x=>'<li><strong>'+E(SLOTS[x].name)+'</strong><span>'+E(WHY.operating[x])+'</span></li>').join('')+'</ol>You can add what you have, invite a helper or leave a step for later.')
+const go=await ask({choices:[{label:'Create my wallet',sub:draft.name,value:'go',primary:true,commit:true,echo:false}],note:draft.formed==='yes'?'Free to start. Nothing connects, uploads or sends without your OK.':'Free. Next, set up your company in about 5 minutes. Nothing is filed or charged yet.'})
 if(go!=='go')return
 await createWallet(plan)}
-const candidateBrands=v=>[...new Set(String(v||'').split(',').map(x=>x.trim().slice(0,80)).filter(Boolean))].slice(0,5)
+/* Brand search: type a few letters, close is fine, or browse by type. Anything not listed can be added as typed. */
+function pickBrands(max=1){return new Promise(resolve=>{const B=window.FranBrands,many=max>1,t=turn(),picked=[];let type=''
+ t.innerHTML='<div class="fj-brands"><label for="fj-in">'+(many?'Search for the brands you’re comparing':'Search for your brand')+'</label><ul class="fj-picked" aria-label="Brands you picked"></ul><input id="fj-in" type="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Start typing a brand" aria-describedby="fj-in-hint"><small id="fj-in-hint">A few letters are enough, and close spelling is fine.'+(many?' Pick up to '+max+'.':'')+'</small><div class="fj-types" role="group" aria-label="Browse by type"></div><div class="fj-results" role="group" aria-label="Matching brands"></div><p class="fj-brands-status" role="status"></p>'+(many?'<button type="button" class="fj-go" data-done disabled>Continue</button>':'')+'<button type="button" class="fj-skip" data-none>Not decided yet</button></div>'
+ const q=s=>t.querySelector(s),input=q('#fj-in'),status=q('.fj-brands-status'),clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,80)
+ const finish=v=>{you(v.length?v.join(', '):'Not decided yet');clearTurn();resolve(v)}
+ const add=(name,custom)=>{const known=B?.exact(name);name=known?known.name:clean(name);if(!name)return;metric('journey_brand_picked',{listed:!!known,comparing:many});if(!many)return finish([name])
+  if(!picked.some(x=>x.toLowerCase()===name.toLowerCase())&&picked.length<max)picked.push(name);input.value='';type='';draw();status.textContent=name+' added.'+(picked.length>=max?' That’s '+max+', the most you can compare here.':'');(input.disabled?q('[data-done]'):input).focus()}
+ const button=(label,tag,run,cls='')=>{const b=document.createElement('button');b.type='button';b.className='fj-brand-hit'+cls;b.innerHTML='<strong>'+E(label)+'</strong>'+(tag?'<small>'+E(tag)+'</small>':'');b.onclick=run;return b}
+ function draw(){const text=clean(input.value),full=many&&picked.length>=max,hits=full?[]:text?B?.search(text)||[]:type?B.ofType(type):[];input.disabled=full
+  if(many){const ul=q('.fj-picked');ul.replaceChildren(...picked.map(n=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.innerHTML=E(n)+' <span aria-hidden="true">×</span>';b.setAttribute('aria-label','Remove '+n);b.onclick=()=>{picked.splice(picked.indexOf(n),1);status.textContent=n+' removed.';draw();input.focus()};li.append(b);return li}));q('[data-done]').disabled=!picked.length}
+  const types=q('.fj-types');types.hidden=!!text||full||!B;if(B)types.replaceChildren(...Object.entries(B.TYPES).map(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',String(k===type));b.onclick=()=>{type=type===k?'':k;draw();q('.fj-types [aria-pressed=true]')?.focus()};return b}))
+  const list=hits.filter(b=>!picked.includes(b.name)).map(b=>button(b.name,B.TYPES[b.type],()=>add(b.name)))
+  if(text&&!full&&!B?.exact(text))list.push(button('Add “'+text+'”',hits.length?'Not the one you mean? Use what you typed':'We don’t have this one yet. Add it as you typed it',()=>add(text),' is-add'))
+  q('.fj-results').replaceChildren(...list);q('.fj-results').classList.toggle('is-browse',!text&&!!type)
+  if(text)status.textContent=hits.length?hits.length+(hits.length===1?' match':' matches'):'No match in our list.'}
+ input.oninput=draw;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(clean(input.value))q('.fj-results button')?.focus()}else if(e.key==='ArrowDown'){e.preventDefault();q('.fj-results button')?.focus()}}
+ q('[data-none]').onclick=()=>finish([]);if(many)q('[data-done]').onclick=()=>finish([...picked]);draw();requestAnimationFrame(()=>input.focus({preventScroll:true}));scroll()})}
 function STATES(){const codes=typeof STATE_CODES!=='undefined'?STATE_CODES:[];return codes.map(c=>[c,c])}
 const entryFlowId=()=>window.FRAN_ENTRY_FLOW?.id||draft.flowId||'';
-async function createWallet(plan){if(busy)return;busy=true;setPhase('Creating your Wallet');const t=turn();t.innerHTML='<ul class="fj-building" aria-live="polite"><li data-b="1">Creating '+E(draft.name)+'</li><li data-b="2">Saving the company profile</li><li data-b="3">Building your plan</li></ul>'
+async function createWallet(plan){if(busy)return;busy=true;setPhase('Creating your Wallet');const t=turn();t.innerHTML='<ul class="fj-building" aria-live="polite"><li data-b="1">Creating your wallet, '+E(draft.name)+'</li><li data-b="2">Saving the company profile</li><li data-b="3">Building your plan</li></ul>'
 const form=$('wallet-form');dialog.querySelector('[data-fj-exit]').disabled=true;try{window.FRAN_JOURNEY_ORIGINAL_OPEN?.('create');$('wallet-modal').classList.add('hidden')
  form.elements.wallet_name.value=draft.name;form.elements.state.value=draft.state;form.elements.operating_status.value=draft.stage;if(form.elements.brand)form.elements.brand.value=draft.brand||''
  form.elements.entity_intent.value={no:'new',yes:'existing',unsure:'unsure'}[draft.formed];form.elements.creation_flow_id.value=entryFlowId();window.FRAN_ENTRY_PLAN=plan;
  if(form.elements.legal_name)form.elements.legal_name.value=draft.legal||'';if(form.elements.entity_type&&draft.entityType)form.elements.entity_type.value=draft.entityType
  const radio=form.querySelector('[name=onboarding_goal][value="'+draft.goal+'"]');if(radio)radio.checked=true
  window.FRAN_ENTRY_CREATED=null;WMODE='create';WSTEP=3
- t.querySelector('[data-b="1"]').classList.add('on');pendingPlan={plan,stage:draft.stage,formed:draft.formed}
+ t.querySelector('[data-b="1"]').classList.add('on');pendingPlan={plan,stage:draft.stage,formed:draft.formed,venue:draft.venue||''}
  await submitWalletModal()
  $('wallet-modal').classList.add('hidden')
- if(!window.FRAN_ENTRY_CREATED?.wallet||window.FRAN_ENTRY_CREATED.wallet.id!==window.FranEntry.get(memberId())?.walletId||!WALLETS.some(w=>w.id===window.FRAN_ENTRY_CREATED.wallet.id)){throw new Error($('wallet-modal-error')?.textContent||'We couldn’t create the location.')}
+ if(!window.FRAN_ENTRY_CREATED?.wallet||window.FRAN_ENTRY_CREATED.wallet.id!==window.FranEntry.get(memberId())?.walletId||!WALLETS.some(w=>w.id===window.FRAN_ENTRY_CREATED.wallet.id)){throw new Error($('wallet-modal-error')?.textContent||'We couldn’t create the wallet.')}
  dropDraft();t.querySelectorAll('li').forEach(li=>li.classList.add('on','done'))
 }catch(e){busy=false;dialog.querySelector('[data-fj-exit]').disabled=false;pendingPlan=null;t.innerHTML='';await say('That didn’t save: '+E(e.message||'please try again')+' Your answers are still here.');const r=await ask({choices:[{label:'Try again',value:'retry',primary:true}]});if(r==='retry')return createWallet(plan);return}
 busy=false;dialog.querySelector('[data-fj-exit]').disabled=false}
@@ -228,8 +258,9 @@ let pendingPlan=null
 /* ---------- phase B: the six parts, one at a time ---------- */
 async function afterCreate(){const p=pendingPlan;pendingPlan=null;if(!p)return
 const recovered=window.FRAN_ENTRY_CREATED?.setup;if(recovered){server={data:recovered};pending=null;try{localStorage.setItem(key(),JSON.stringify(fromServer(recovered)))}catch(_){}}
-phase='slots';document.querySelectorAll('#view-wallet .main>.notice.ok').forEach(n=>n.remove());renderWallet();setPhase(p.stage==='preopening'?'Launch your business · Your first next step':'Step 2 of 2 · Fill your Wallet')
+phase='slots';document.querySelectorAll('#view-wallet .main>.notice.ok').forEach(n=>n.remove());renderWallet();setPhase(p.stage==='preopening'&&p.formed!=='yes'?'Step 2 of 2 · Set up your company':'Step 2 of 2 · Fill your Wallet')
 await say('<strong>'+E(loc.wallet.name)+' is live.</strong> '+(saved('entity')?'Your company name is already in. ':'')+'Let’s fill it in, one piece at a time. You can do most of it right here.')
+if(p.venue==='mobile'&&!saved('lease'))mark('lease','later')
 metric('journey_wallet_created',{stage:p.stage})
 await runSlots()}
 async function resume(trigger='button'){if(!owned())return false
@@ -550,8 +581,8 @@ if(!h){h=document.createElement('section');h.id='fj-home';h.className='fj-home';
 const anchor=dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const n=readyCount(),next=n<6?order().find(x=>!saved(x)&&due(x))||null:null,pre=stage()==='preopening',why=WHY[pre?'preopening':'operating']
 document.body.classList.add('fj-home-on');h.dataset.complete=String(n===6)
-/* While the company is with the formation team (quote, filing, an update to send), that is the owner's next step: the bank account, lease and EIN all wait on it. */
-const fs=window.FranFormation?.status?.(),forming=!!(fs&&fs.walletId===loc.wallet.id&&fs.withTeam&&fs.phase!=='done')
+/* While the company is being set up or is with the formation team (quote, filing, an update to send), that is the owner's next step: the bank account, lease and EIN all wait on it. */
+const fs=window.FranFormation?.status?.(),forming=!!(fs&&fs.walletId===loc.wallet.id&&(fs.withTeam||fs.unfinished)&&fs.phase!=='done')
 const title=forming?E(fs.title)+'.':n===6?E(loc.wallet.name)+' is fully set up.':next?'Next: '+E(next==='accounting'?'your books':'your '+SLOTS[next].noun)+'.':'Pick up what’s left for '+E(loc.wallet.name)+'.'
 /* With no next step, say exactly where each remaining part stands; never imply a request that wasn't sent. */
 const rest=CANON.filter(x=>!saved(x)).map(status),count=k=>rest.filter(x=>x===k).length

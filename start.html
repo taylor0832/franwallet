@@ -153,7 +153,7 @@
       <h2>How forming your company works</h2>
       <p class="sub">Forming a company costs $297 plus your state’s filing fee, with the first year of registered agent service included. Opening a Wallet is free and files nothing.</p>
       <div class="how">
-        <div class="step"><div class="k">Step 1</div><h3>Sign in with your email</h3><p>We email you a sign-in code, so there's no password to make. "Start a new entity" is already picked for you.</p></div>
+        <div class="step"><div class="k">Step 1</div><h3>Sign in with your email</h3><p>We email you a sign-in code, so there's no password to make. "Set up a new company" is already picked for you.</p></div>
         <div class="step"><div class="k">Step 2</div><h3>Tell us about the company</h3><p>Your state, the name you want and who owns it. It takes a few minutes.</p></div>
         <div class="step"><div class="k">Step 3</div><h3>Check your details and pay</h3><p>Online checkout is open for LLCs in ten states and corporations in six. You see the full price before you pay, and Northwest Registered Agent files with the state. In another state, our team can tell you what is available.</p></div>
       </div>
@@ -190,7 +190,7 @@
     try { if (ref) localStorage.setItem('fran_ref', ref); else ref = (localStorage.getItem('fran_ref') || '').toLowerCase(); } catch (e) {}
     if (!/^[a-z0-9-]{1,32}$/.test(ref)) ref = '';
 
-    // Start buttons open sign-in with "Start a new entity" already picked (intent=new).
+    // Start buttons open sign-in with "Set up a new company" already picked (intent=new).
     var q = new URLSearchParams({ intent: 'new' });
     if (ref) q.set('ref', ref);
     document.querySelectorAll('.js-start').forEach(function (a) { a.href = '/wallet?' + q.toString(); });

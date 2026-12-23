@@ -94,7 +94,7 @@ function inviteOwners(host,owners){return new Promise(resolve=>{const me=String(
  host.querySelectorAll('.fd-invite-row').forEach(row=>{const f=row.querySelector('form'),st=row.querySelector('.fd-invite-status')
   f.onsubmit=async e=>{e.preventDefault();const email=f.querySelector('input').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){st.textContent='Enter a valid email.';return}if(email===me){st.textContent='That’s you. You already have access.';return}
    f.querySelector('button').disabled=true;st.textContent='Adding…'
-   try{await api('location','grant_team',{email});const url='https://franwallet.com/wallet.html?team_wallet='+encodeURIComponent(loc.wallet.id);metric('owner_invited',{source:'document'})
+   try{await api('location','grant_team',{email});const url='https://franwallet.com/wallet?team_wallet='+encodeURIComponent(loc.wallet.id);metric('owner_invited',{source:'document'})
     f.outerHTML='<div class="fd-invite-done"><button type="button" data-copy>Copy invite link</button><button type="button" data-send>Email the invitation</button></div>';st.textContent=email+' is added. They get access when they sign in with that email.'
     row.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(url);st.textContent='Link copied. Send it however you like.'}catch(_){st.textContent=url}}
     row.querySelector('[data-send]').onclick=async b=>{b.target.disabled=true;try{await api('location','send_team_invite',{email,invite_id:crypto.randomUUID()});st.textContent='Invitation email sent to '+email+'.'}catch(x){st.textContent=x.message;b.target.disabled=false}}}

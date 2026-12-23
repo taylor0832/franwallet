@@ -21,3 +21,8 @@ test('sale distinguished from dissolution',()=>assert.ok(exitPlan({...exit,scope
 test('unknown private tool is not callable',()=>assert.throws(()=>callPublicTool('get_wallet_summary',{})));
 test('prototype properties cannot invoke tools',()=>assert.throws(()=>callPublicTool('constructor',{})));
 test('save URLs disclose no inputs',()=>{assert.ok(!launchPlan(launch).optional_save_url.includes('UT'));assert.ok(!operatingCheck(op).optional_save_url.includes('50000'));});
+
+
+test('launch guidance adapts to buyer phase and entity status',()=>{const exploring=launchPlan({...launch,business_stage:'exploring'});assert.match(exploring.next_actions[0],/working capital/);assert.ok(exploring.recommended_services.some(s=>s.includes('formation')));const expansion=launchPlan({...launch,business_stage:'operating',entity_status:'existing',locations:2});assert.match(expansion.next_actions[0],/duplicate entity/);assert.ok(expansion.review.some(s=>s.includes('each location')));assert.ok(!expansion.recommended_services.some(s=>s.includes('formation')));});
+test('launch stage optional, unknown state rejected and no PII in URLs',()=>{assert.equal(launchPlan(launch).business_stage,'unsure');assert.throws(()=>launchPlan({...launch,business_stage:'invalid'}));assert.ok(!launchPlan({...launch,business_stage:'pre_opening'}).optional_save_url.includes('pre_opening'));});
+test('new launch tool retains four required inputs',()=>{const d=definitions.find(d=>d.name==='franchise_launch_plan');assert.equal(d.inputSchema.required.length,4);assert.ok(d.inputSchema.properties.business_stage);});

@@ -63,6 +63,8 @@ const priceOf=()=>{const d=statusOf().data;return d?.price?.available&&d.setup?.
 const menu=()=>statusOf().data?.menu||null;
 const quoteFor=(state,type)=>menu()?.[st.inc.agent==='own'?'own':'service']?.[state]?.[type]||null;
 const estimate=()=>quoteFor(st.details.jurisdiction,st.details.entity_type);
+/* Whether the EIN is part of what the owner pays for. The server's price line says so; the page never assumes it. */
+const einIncluded=()=>!!(paidOrder()||priceOf()||estimate())?.lines?.some(l=>/\bEIN\b/.test(l.label));
 function priceNote(){const d=st.details,m=menu(),name=STATE_NAMES[d.jurisdiction];if(!m||st.path==='existing')return '';
  const wrap=(html,tone='')=>'<div class="finc-price'+tone+'" id="finc-price" role="status">'+html+'</div>';
  if(!name)return wrap('<b>Choose a state to see your price.</b> Checkout is open in '+E(openStates())+'.');
@@ -213,16 +215,16 @@ const HEADINGS={
  pay:()=>['Your company is ready to file','Review the price, agree to the terms and pay. After payment FranWallet submits your filing through Northwest Registered Agent.'],
  checking:()=>HEADINGS.pay(),unknown:()=>HEADINGS.pay(),
  unpriced:()=>['Your company is ready','Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Your confirmed details are saved; message the FranWallet team and we’ll help you file.'],
- queued:()=>['Paid · your filing is next','Your formation team places your filing with Northwest Registered Agent. They’ll contact you first if the filing needs anything else, such as an owner’s address or who manages the company. We email you when it’s placed and again when it’s complete.'],
+ queued:()=>['Paid · your filing is next','Your formation team places your filing with Northwest Registered Agent. They’ll contact you first if the filing needs anything else, such as an owner’s address or who manages the company. We email you when it’s placed and again when it’s complete.'+(einIncluded()?' To issue your EIN, the IRS needs one owner’s Social Security number or ITIN. Your formation team will tell you how to share it securely; please don’t send it by email or message.':'')],
  submitted:()=>['Your filing is with Northwest','Northwest Registered Agent has your order and submits it to the state. Review times vary by state, so we can’t promise a date. We email you when the filing is complete, and it shows here too.'],
- filed:()=>['Your filing is complete','Next: your EIN, operating agreement and business bank account.'],
+ filed:()=>['Your filing is complete',einIncluded()?'Next: your formation team requests your EIN. You can start your operating agreement now and open a business bank account once the EIN arrives.':'Next: your EIN, operating agreement and business bank account.'],
  attention:()=>['Your filing needs a closer look','The FranWallet team has been told and will contact you. Nothing is resubmitted without checking first.'],
  ended:()=>['Your formation checkout ended','Message the FranWallet team to start again.'],
  legacy:()=>['Your formation request is open','Your formation team is working from the details you sent. Open your request for their updates.']};
 function costs(){const P=phase(),p=priceOf(),o=paidOrder(),q=o||p?null:estimate(),lines=o?o.lines:p?p.lines:q?q.lines:null,renewal=o?o.renewal:p?p.renewal:q&&st.inc.agent==='service'?menu().renewal:null;
  const rows=lines?[...lines.map(l=>[l.label,money(l.amount)]),['Total'+(o?' paid':' today'),money((o||p||q).amount)]]
   :[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
- rows.push(...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing','Not included']);
+ rows.push(...(lines&&!einIncluded()?[['EIN','Not included']]:[]),...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing','Not included']);
  const note=o?'Paid '+dateOf(o.paid_at)+'.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
   :p?'You pay once at checkout.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')+' Nothing is charged until you pay.'
   :q?'You pay once, after you confirm these details.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
@@ -239,7 +241,8 @@ function nextSteps(ok){const row=(who,what,status,tone)=>'<li><span class="finc-
   +row('You','Pay at checkout',...(P==='unpriced'?['Opens soon','']:step(1)))
   +row('FranWallet','Place your filing with Northwest Registered Agent, and ask you for anything still missing',...(P==='attention'?['Needs a closer look','attn']:step(2,'In progress')))
   +row('State','Review and approve the filing. Times vary by state',...(P==='filed'?['Complete','ok']:step(3,'In progress')))
-  +row('You','EIN, operating agreement and business bank account',...(P==='filed'?['Up next','attn']:['After approval','']))+'</ol></section>';}
+  +(einIncluded()?row('FranWallet','Request your EIN from the IRS, once the state approves',P==='filed'?'In progress':'After approval',P==='filed'?'attn':''):'')
+  +row('You',(einIncluded()?'Operating':'EIN, operating')+' agreement and business bank account',...(P==='filed'?['Up next','attn']:['After approval','']))+'</ol></section>';}
 
 function existingDone(){const f=facts();return '<h3 id="finc-heading" tabindex="-1">'+E(f.name)+' is on record</h3><p class="finc-sub">Saved as an existing company, so FranWallet won’t prepare a new formation for it.</p>'
  +'<div class="finc-next-actions"><button type="button" class="btn btn-primary" data-finc-open="record">Add EIN and owners</button><button type="button" class="btn btn-ghost" data-finc-open="dataroom">Store formation documents</button><button type="button" class="finc-link" data-finc-step="company">Edit company details</button></div>';}

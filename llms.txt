@@ -42,7 +42,7 @@ FranWallet is a CoverPanda product. CoverPanda provides bookkeeping and payroll 
 ## Product and service pages
 
 - [What is FranWallet?](https://franwallet.com/what-is-franwallet/): FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.
-- [Launch your franchise business with the right entity setup](https://franwallet.com/franchise-entity-setup/): Prepare to form an LLC or corporation, organize ownership and formation records, and request separately scoped incorporation and registered-agent support for your new franchise.
+- [Launch your franchise business with the right entity setup](https://franwallet.com/franchise-entity-setup/): Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.
 - [Understand the books behind each location](https://franwallet.com/franchise-accounting/): Review franchise accounting reports in FranWallet and explore separately scoped CoverPanda bookkeeping services for your franchise locations.
 - [AI-enabled services for every stage of your franchise](https://franwallet.com/franchise-services/): Start your franchise with entity setup and incorporation support, then organize payroll, bookkeeping, labor planning and business records in a low-cost location wallet.
 - [From franchise research to an organized business](https://franwallet.com/franchising/): Franchising resources for people buying, setting up and operating a franchise: disclosure documents, entity setup, accounting, payroll and financial records.

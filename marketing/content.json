@@ -72,17 +72,17 @@
     },
     {
       "slug": "franchise-entity-setup",
-      "title": "Franchise LLC Formation & Incorporation Services | FranWallet",
+      "title": "Franchise LLC Formation: $297 Plus State Fee | FranWallet",
       "h1": "Launch your franchise business with the right entity setup",
-      "description": "Prepare to form an LLC or corporation, organize ownership and formation records, and request separately scoped incorporation and registered-agent support for your new franchise.",
+      "description": "Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.",
       "sections": [
         {
-          "heading": "What does franchise entity setup involve?",
-          "html": "<p>Entity setup connects the business you plan to operate with its legal name, ownership, tax identification, banking and operating records. For a franchise owner, the company information also needs to line up with the franchise agreement, lease, lender requirements and service accounts.</p><p>FranWallet gives the location a place to keep those details and the next steps together. Creating a Wallet is free to start; it does not create a legal entity or submit a state filing.</p>"
+          "heading": "What does it cost to form a franchise LLC or corporation?",
+          "html": "<p><strong>FranWallet charges $297 plus the state filing fee, paid once at checkout.</strong> The $297 covers preparing and submitting the formation and the first year of registered agent service. If you keep your own registered agent, the price is the same and nothing renews.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
         },
         {
-          "heading": "Launch with FranWallet, from formation through opening",
-          "html": "<p>Start free with an opening assessment. Organize the entity details, ownership and location, then request a review of formation or registered-agent services. A provider can quote and perform authorized work where available; we help coordinate the next steps. State approval and provider availability must be confirmed before you treat the entity as formed.</p><p><a href=\"/franchise-services/\">Explore business launch services</a> or <a href=\"/insights/franchise-opening-checklist/\">read the opening checklist</a>.</p>"
+          "heading": "How does it work?",
+          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>We place the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
         },
         {
           "heading": "Start with the decisions that affect the paperwork",
@@ -90,11 +90,11 @@
         },
         {
           "heading": "LLC formation and incorporation are different choices",
-          "html": "<p>An LLC and a corporation are state-law entity structures. Incorporation ordinarily refers to creating a corporation; forming an LLC is a different filing. A federal tax election is another decision. FranWallet helps organize the information, while your attorney or tax advisor helps you choose the structure for your circumstances.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare incorporation and LLC formation</a> before requesting a filing quote.</p>"
+          "html": "<p>An LLC and a corporation are state-law entity structures. Incorporation ordinarily refers to creating a corporation; forming an LLC is a different filing. A federal tax election is another decision. FranWallet helps organize the information, while your attorney or tax advisor helps you choose the structure for your circumstances.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare incorporation and LLC formation</a> before you choose.</p>"
         },
         {
-          "heading": "How FranWallet helps",
-          "html": "<ul><li>Name a location and record the stage of your company setup.</li><li>Keep entity details, formation documents and related business records together.</li><li>Organize what is known, what is missing and the next action.</li><li>Use the existing formation-help path to discuss provider support when needed.</li></ul><p>Formation assistance, filing work, state fees, registered-agent services and professional advice are separate from free software access. Confirm the current service scope and quote before authorizing anything.</p>"
+          "heading": "What is not included?",
+          "html": "<ul><li>An EIN, which the IRS issues</li><li>Tax elections, such as S corporation treatment</li><li>Licenses, permits and DBA registration</li><li>A business mailing address</li></ul><p>Your wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
         },
         {
           "heading": "Keep the setup record useful after opening",
@@ -108,8 +108,8 @@
         "insights/franchise-opening-checklist"
       ],
       "cta": {
-        "label": "Start your free launch assessment",
-        "href": "/assess/?journey=launch"
+        "label": "Start your company",
+        "href": "/wallet?intent=new&start=company"
       },
       "kind": "product",
       "sources": [
@@ -130,11 +130,19 @@
       "faqs": [
         [
           "Does opening a FranWallet form my LLC?",
-          "No. A Wallet organizes your company information and setup tasks. State filing requires a separate service process and your authorization."
+          "No. Opening a wallet is free and files nothing. Your company is filed only after you confirm the details, agree to the terms and pay."
         ],
         [
-          "Can I organize a corporation instead of an LLC?",
-          "You can prepare company information for discussion with your advisors and provider. Confirm that the requested entity type, state and service are supported before accepting a quote."
+          "How much does it cost to form an LLC for a franchise?",
+          "$297 plus your state’s filing fee. For example, a Utah LLC is $356 in total and a Texas LLC is $597. The first year of registered agent service is included."
+        ],
+        [
+          "Can I form a corporation instead of an LLC?",
+          "Yes. Online checkout for corporations is open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming."
+        ],
+        [
+          "Can I use my own registered agent?",
+          "Yes. You can name your own agent during setup. The price is the same, and there is no yearly registered agent renewal from FranWallet."
         ],
         [
           "Is the EIN the same as incorporation?",
@@ -142,7 +150,14 @@
         ]
       ],
       "image": null,
-      "updated": "2026-11-27"
+      "updated": "2026-12-23",
+      "meta": "$297 plus state filing fee. Nothing is charged until you review and pay.",
+      "next": {
+        "heading": "See your price in one step.",
+        "text": "Open a free wallet, choose your state and structure, and see the full price before you pay.",
+        "href": "/wallet?intent=new&start=company",
+        "label": "Start company setup"
+      }
     },
     {
       "slug": "franchise-accounting",

@@ -113,6 +113,10 @@
 .finc-confirm{padding:14px 16px;margin:16px 0 0;border:1px solid var(--finc-field);border-radius:10px}
 .finc-confirm.has-error{border-color:var(--finc-error)}
 .finc-confirm .finc-check{margin:0}
+.finc-costs tr.is-total :is(th,td){font-weight:650;color:inherit;border-bottom:0}
+.finc-terms{margin:16px 0 0;font-size:13px}
+.finc-terms summary{cursor:pointer;font-weight:600}
+.finc-terms p{margin:8px 0 0;color:var(--finc-muted);white-space:pre-line}
 .finc-check:has(input:disabled){opacity:.6;cursor:not-allowed}
 .finc-next ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .finc-next li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center}

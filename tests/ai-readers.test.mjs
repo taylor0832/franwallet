@@ -15,11 +15,12 @@ test('prices agree between the facts page, llms.txt, structured data and home pa
 test('question markup matches the questions shown on each page',()=>{
  for(const p of data.pages){const faq=type(p.slug+'/index.html','FAQPage');assert.equal(faq?.mainEntity.length||0,p.faqs.length,p.slug);if(faq)assert.deepEqual(faq.mainEntity.map(q=>[q.name,q.acceptedAnswer.text]),p.faqs,p.slug);}
 });
-test('Claude page gives the working connector address and claims only read access',()=>{
+test('Claude page gives the working connector address and says the tools only read',()=>{
  const s=read('claude/index.html');
  assert.ok(s.includes('https://api.franwallet.com/functions/v1/fran-mcp'));
  for(const f of ['claude/index.html','llms.txt'])assert.ok(!/mcp\.franwallet\.com|from the directory/.test(read(f)),f);
- assert.ok(s.includes('read-only'));
+ assert.ok(s.includes('FranWallet’s tools for Claude only read'));
+ for(const f of ['claude/index.html','what-is-franwallet/index.html','llms.txt'])assert.ok(!/connection is read-only/i.test(read(f)),f);
  assert.ok(read('claude.html').includes('url=/claude/')&&read('claude.html').includes('noindex'));
 });
 test('llms.txt lists every public page and no markup',()=>{

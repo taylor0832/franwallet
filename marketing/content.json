@@ -24,7 +24,7 @@
         },
         {
           "heading": "Using FranWallet with Claude or ChatGPT",
-          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection only reads; it cannot move money or change a record. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
+          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The tools FranWallet gives Claude only read; none of them moves money or changes a record. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
         },
         {
           "heading": "Who makes FranWallet",
@@ -523,11 +523,11 @@
       "slug": "claude",
       "title": "Connect FranWallet to Claude | Franchise Records",
       "h1": "Ask Claude about your franchise records.",
-      "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.",
+      "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. FranWallet’s tools for Claude only read, and you use your own FranWallet sign-in.",
       "sections": [
         {
           "heading": "Connect FranWallet to Claude",
-          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. Claude can only read what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. FranWallet’s tools read what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
         },
         {
           "heading": "Questions you can ask",
@@ -565,8 +565,8 @@
       "eyebrow": "FranWallet and Claude",
       "faqs": [
         [
-          "Is the Claude connection read-only?",
-          "Yes. Claude can read records your FranWallet account can open. It cannot change them or move money."
+          "Can Claude change my records or move money?",
+          "Not with the tools FranWallet provides. They read records your FranWallet account can open. None of them changes a record or moves money."
         ],
         [
           "Do I need a FranWallet account?",
@@ -579,7 +579,7 @@
       ],
       "image": null,
       "updated": "2026-12-23",
-      "meta": "Read-only connection. You sign in with your own FranWallet account."
+      "meta": "Tools that only read. You sign in with your own FranWallet account."
     },
     {
       "slug": "insights/incorporation-vs-llc-for-franchise-owners",

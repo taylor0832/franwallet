@@ -3,13 +3,13 @@
 <head>
 <script>/* A provider sign-in that ran in a popup lands here: hand the result to the conversation that opened it, then close. */
 (function(){try{if(!window.opener||window.name!=='fran_oauth')return;var q=new URLSearchParams(location.search),p=q.get('qbo')?'qbo':q.get('gusto')?'gusto':'';if(!p)return;window.opener.postMessage({type:'fran-oauth',provider:p,result:q.get(p),from:q.get('from')||''},location.origin);window.close();document.documentElement.innerHTML='<body style="font:16px system-ui;padding:32px;color:#173b32">Done. You can close this window.</body>'}catch(_){}})();</script>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/fran-clean-url.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FranWallet</title>
 <meta name="description" content="Sign in to your FranWallet: payroll, labor plans, books, bank and documents for every location.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FranWallet">
-<meta property="og:url" content="https://franwallet.com/wallet.html">
+<meta property="og:url" content="https://franwallet.com/wallet">
 <meta property="og:title" content="FranWallet · Your wallet">
 <meta property="og:description" content="Sign in to your FranWallet: payroll, labor plans, books, bank and documents for every location.">
 <meta property="og:image" content="https://franwallet.com/og-wallet.png?v=20261128-layered">
@@ -62,7 +62,7 @@ button{cursor:pointer;font-family:var(--sans)}
 /* ===== SIGNED-OUT — demo signup-screen, 1:1 ===== */
 #view-signin{display:flex;flex-direction:column;background:linear-gradient(180deg,#0A3D3D 0%,#062828 100%);min-height:100vh;color:var(--white);align-items:stretch;padding:0}
 #view-signin .st-tag{color:rgba(255,255,255,.72)}
-#view-signin a[href="index.html"]{color:#ffb69e}
+#view-signin a[href="/"]{color:#ffb69e}
 .signup-top{display:flex;align-items:center;justify-content:space-between;padding:22px 40px;border-bottom:1px solid rgba(255,255,255,.08)}
 .signup-top .st-logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:20px;font-weight:700;color:var(--white)}
 .signup-top .st-logo .dot{width:36px;height:36px;border-radius:9px;background:var(--fran-mark) center/contain no-repeat;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.3)}
@@ -627,7 +627,7 @@ footer a{color:var(--g500)}
 <section id="view-signin">
   <div class="signup-top">
     <div class="st-logo"><div class="dot"></div><span>FranWallet</span></div>
-    <div class="st-help"><a href="index.html">← Back to franwallet.com</a></div>
+    <div class="st-help"><a href="/">← Back to franwallet.com</a></div>
   </div>
   <div class="signup-body">
     <div class="signup-card"><div class="signin-entry">
@@ -844,7 +844,7 @@ footer a{color:var(--g500)}
           <a class="btn btn-primary" href="https://cal.com/taylor-coverpanda/franwallet" target="_blank" rel="noopener" id="book-call">Book your 30-min onboarding →</a>
         </div>
       </div>
-      <footer>Need help? <a href="mailto:taylor@coverpanda.co?subject=FranWallet%20support">taylor@coverpanda.co</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+      <footer>Need help? <a href="mailto:taylor@coverpanda.co?subject=FranWallet%20support">taylor@coverpanda.co</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
     </div>
 
     <div class="page" id="page-billing"><div class="main-hdr"><h1>Plan &amp; billing</h1></div><div id="fw-billing" class="fw"></div></div>
@@ -1066,19 +1066,19 @@ footer a{color:var(--g500)}
         <h2>Your free toolkit</h2>
         <p class="sub">Every skill and template in the library, yours to download. New drops land here first.</p>
         <ul class="checklist" id="toolkit-list"></ul>
-        <div class="row"><a class="btn btn-ghost" href="skills.html">Browse the full library →</a></div>
+        <div class="row"><a class="btn btn-ghost" href="/skills">Browse the full library →</a></div>
       </div>
       <div class="card">
         <h2>Guides</h2>
         <p class="sub">Plain-English reads on the stuff every operator has to figure out. Free, shareable, no gate.</p>
         <ul class="checklist" id="guides-list">
-          <li><div class="item-label"><b>What is an FDD?</b><span>All 23 items, and the three that decide whether you sign</span></div><a class="item-cta" data-guide="what-is-an-fdd" href="guides.html?g=what-is-an-fdd" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>LLC vs. S-Corp</b><span>The legal wrapper vs. the tax election</span></div><a class="item-cta" data-guide="llc-vs-s-corp" href="guides.html?g=llc-vs-s-corp" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>How to Read Your P&amp;L</b><span>The 10-minute monthly routine</span></div><a class="item-cta" data-guide="how-to-read-your-pl" href="guides.html?g=how-to-read-your-pl" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>Understanding Royalties</b><span>Fixed vs. percentage, the ad fund, your P&amp;L</span></div><a class="item-cta" data-guide="understanding-royalties" href="guides.html?g=understanding-royalties" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>SBA vs. ROBS vs. Conventional</b><span>The three ways to fund a franchise</span></div><a class="item-cta" data-guide="sba-vs-robs-vs-conventional" href="guides.html?g=sba-vs-robs-vs-conventional" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>The Registration States</b><span>Why CA/NY/IL change the buying process</span></div><a class="item-cta" data-guide="the-14-registration-states" href="guides.html?g=the-14-registration-states" target="_blank" rel="noopener">Read →</a></li>
-          <li><div class="item-label"><b>Franchise Unit Economics</b><span>The five numbers that decide everything</span></div><a class="item-cta" data-guide="franchise-unit-economics" href="guides.html?g=franchise-unit-economics" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>What is an FDD?</b><span>All 23 items, and the three that decide whether you sign</span></div><a class="item-cta" data-guide="what-is-an-fdd" href="/guides?g=what-is-an-fdd" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>LLC vs. S-Corp</b><span>The legal wrapper vs. the tax election</span></div><a class="item-cta" data-guide="llc-vs-s-corp" href="/guides?g=llc-vs-s-corp" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>How to Read Your P&amp;L</b><span>The 10-minute monthly routine</span></div><a class="item-cta" data-guide="how-to-read-your-pl" href="/guides?g=how-to-read-your-pl" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>Understanding Royalties</b><span>Fixed vs. percentage, the ad fund, your P&amp;L</span></div><a class="item-cta" data-guide="understanding-royalties" href="/guides?g=understanding-royalties" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>SBA vs. ROBS vs. Conventional</b><span>The three ways to fund a franchise</span></div><a class="item-cta" data-guide="sba-vs-robs-vs-conventional" href="/guides?g=sba-vs-robs-vs-conventional" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>The Registration States</b><span>Why CA/NY/IL change the buying process</span></div><a class="item-cta" data-guide="the-14-registration-states" href="/guides?g=the-14-registration-states" target="_blank" rel="noopener">Read →</a></li>
+          <li><div class="item-label"><b>Franchise Unit Economics</b><span>The five numbers that decide everything</span></div><a class="item-cta" data-guide="franchise-unit-economics" href="/guides?g=franchise-unit-economics" target="_blank" rel="noopener">Read →</a></li>
         </ul>
       </div>
     </div>
@@ -2913,7 +2913,7 @@ document.querySelectorAll('[data-guide]').forEach(a=>a.addEventListener('click',
 }));
 function renderReferral(){
   if(!ME.ref_code){ return; } // migration not run yet; card just shows an empty link
-  const link = 'https://franwallet.com/skills.html?ref=' + ME.ref_code;
+  const link = 'https://franwallet.com/skills?ref=' + ME.ref_code;
   $('ref-link').value = link;
   const n = ME.referral_count || 0;
   $('ref-count').textContent = n;

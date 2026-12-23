@@ -2047,7 +2047,7 @@ body.demo-active .main{padding-top:104px}
 <script src="fran-analytics-privacy.js?v=20261002-1"></script>
 <link rel="stylesheet" href="fran-entry.css?v=20261106-cards-1"><script src="fran-entry.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="/fran-marketing.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://franwallet.com/#organization","name":"FranWallet","url":"https://franwallet.com/","logo":"https://franwallet.com/android-chrome-512x512.png","parentOrganization":{"@type":"Organization","name":"CoverPanda","url":"https://coverpanda.co/"}},{"@type":"WebSite","@id":"https://franwallet.com/#website","name":"FranWallet","url":"https://franwallet.com/","publisher":{"@id":"https://franwallet.com/#organization"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://franwallet.com/#organization","name":"FranWallet","alternateName":["Fran Wallet","Franwallet"],"description":"Software for franchise owners that keeps each location’s cash, books, payroll, debt and documents in one place. Not a cryptocurrency wallet.","url":"https://franwallet.com/","logo":"https://franwallet.com/android-chrome-512x512.png","parentOrganization":{"@type":"Organization","name":"CoverPanda","url":"https://coverpanda.co/"}},{"@type":"WebSite","@id":"https://franwallet.com/#website","url":"https://franwallet.com/","name":"FranWallet","publisher":{"@id":"https://franwallet.com/#organization"}},{"@type":"SoftwareApplication","@id":"https://franwallet.com/#app","name":"FranWallet","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://franwallet.com/","description":"Software for franchise owners that keeps each location’s cash, books, payroll, debt and documents in one place. Not a cryptocurrency wallet.","audience":{"@type":"BusinessAudience","audienceType":"Franchise owners and operators"},"publisher":{"@id":"https://franwallet.com/#organization"},"offers":[{"@type":"Offer","name":"Free Wallet","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Location Pro","price":"49","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"49","priceCurrency":"USD","unitText":"location per month"}},{"@type":"Offer","name":"Founding membership","price":"299","priceCurrency":"USD","description":"One-time payment"}]},{"@type":"Service","@id":"https://franwallet.com/franchise-entity-setup/#service","name":"Franchise company formation","serviceType":"LLC and corporation formation","url":"https://franwallet.com/franchise-entity-setup/","provider":{"@id":"https://franwallet.com/#organization"},"areaServed":[{"@type":"State","name":"Arizona"},{"@type":"State","name":"California"},{"@type":"State","name":"Delaware"},{"@type":"State","name":"Florida"},{"@type":"State","name":"Georgia"},{"@type":"State","name":"North Carolina"},{"@type":"State","name":"Tennessee"},{"@type":"State","name":"Texas"},{"@type":"State","name":"Utah"},{"@type":"State","name":"Wyoming"}],"offers":{"@type":"Offer","price":"297","priceCurrency":"USD","description":"Plus the state filing fee. Includes requesting the EIN and the first year of registered agent service when FranWallet arranges the agent. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming."}}]}</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261128-layered"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261128-layered"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261128-layered"><link rel="manifest" href="/site.webmanifest?v=20261128-layered"><link rel="stylesheet" href="/fran-brand.css?v=20261128-layered"></head>
 <body>
 
@@ -2074,7 +2074,7 @@ body.demo-active .main{padding-top:104px}
       <a href="#land-pricing" onclick="document.getElementById('land-pricing').scrollIntoView({behavior:'smooth'})">Pricing</a>
     </div>
     <div class="land-nav-cta">
-      <button class="land-signin" onclick="location.href='wallet.html'">Sign in</button>
+      <button class="land-signin" onclick="location.href='/wallet'">Sign in</button>
       <button class="land-getstarted" onclick="go('s-signup')">Open Fran — free</button>
     </div>
   </nav>
@@ -2231,10 +2231,10 @@ body.demo-active .main{padding-top:104px}
     <h2 class="ls-h2">Useful before you connect anything.</h2>
     <p class="ls-sub">Nine free operator skills and templates. Start with a task you need to finish this week.</p>
     <div class="land-perks-grid">
-      <a class="land-perk" href="skills.html"><div class="lpk-name">Weekly cash position</div><div class="lpk-val">Know what is available</div></a>
-      <a class="land-perk" href="skills.html"><div class="lpk-name">Read your P&amp;L</div><div class="lpk-val">Understand the numbers</div></a>
-      <a class="land-perk" href="skills.html"><div class="lpk-name">New location checklist</div><div class="lpk-val">Organize the opening</div></a>
-      <a class="land-perk" href="skills.html"><div class="lpk-name">Manager 1:1 template</div><div class="lpk-val">Make the meeting useful</div></a>
+      <a class="land-perk" href="/skills"><div class="lpk-name">Weekly cash position</div><div class="lpk-val">Know what is available</div></a>
+      <a class="land-perk" href="/skills"><div class="lpk-name">Read your P&amp;L</div><div class="lpk-val">Understand the numbers</div></a>
+      <a class="land-perk" href="/skills"><div class="lpk-name">New location checklist</div><div class="lpk-val">Organize the opening</div></a>
+      <a class="land-perk" href="/skills"><div class="lpk-name">Manager 1:1 template</div><div class="lpk-val">Make the meeting useful</div></a>
     </div>
   </section>
 
@@ -2271,7 +2271,7 @@ body.demo-active .main{padding-top:104px}
         <h3>Location Pro</h3><p class="launch-price">$49 <span>/ location / month</span></p>
         <p>Everything in Free, plus expiring buyer/lender rooms and scheduled monthly debt-payment reviews. Cancel renewal in your Wallet.</p>
         <p style="margin-top:12px">$29/month with a verified $20 credit from an eligible active CoverPanda payroll or bookkeeping agreement. Service fees are separate.</p>
-        <a class="land-cta-primary" style="display:block;text-align:center;margin-top:18px" href="wallet.html?billing=plans">Choose your location →</a>
+        <a class="land-cta-primary" style="display:block;text-align:center;margin-top:18px" href="/wallet?billing=plans">Choose your location →</a>
       </div>
       <div class="feature-card" style="text-align:left">
         <h3>Founding membership</h3><p class="launch-price">$299 <span>one time</span></p>
@@ -2279,7 +2279,7 @@ body.demo-active .main{padding-top:104px}
         <button class="land-cta-primary" style="width:100%;margin-top:18px" onclick="openFoundingCheckout()">Become a founding member →</button>
       </div>
     </div>
-    <p class="ls-sub" style="font-size:14px;margin-top:24px">Prices are USD before applicable tax shown at checkout. First software purchase: a 14-day refund window. Monthly plans renew until canceled; service credits end prospectively when eligibility ends. Founding lifetime remains a one-time purchase. Use the same email for founding checkout and your Wallet. Third-party subscriptions and professional services are separate. <a href="terms.html">Read the terms</a>.</p>
+    <p class="ls-sub" style="font-size:14px;margin-top:24px">Prices are USD before applicable tax shown at checkout. First software purchase: a 14-day refund window. Monthly plans renew until canceled; service credits end prospectively when eligibility ends. Founding lifetime remains a one-time purchase. Use the same email for founding checkout and your Wallet. Third-party subscriptions and professional services are separate. <a href="/terms">Read the terms</a>.</p>
   </section>
 
   <section class="land-section light" id="land-value-room">
@@ -2305,7 +2305,7 @@ body.demo-active .main{padding-top:104px}
   <div class="land-footer">
     <div>© 2026 FranWallet · <span style="opacity:.6">a CoverPanda product</span></div>
     <div class="land-footer-links">
-      <a href="/skills.html">Free skills &amp; templates</a><a href="/wallet.html">Member sign-in</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/privacy.html#security">Security</a><a href="mailto:taylor@coverpanda.co?subject=Fran%20partnership%20%E2%80%94%20attorney%2FFSO">For attorneys &amp; FSOs</a><a href="mailto:taylor@coverpanda.co?subject=Fran%20partnership%20%E2%80%94%20franchise%20brand">For franchise brands</a>
+      <a href="/what-is-franwallet/">What is FranWallet?</a><a href="/claude/">FranWallet for Claude</a><a href="/skills">Free skills &amp; templates</a><a href="/wallet">Member sign-in</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/privacy#security">Security</a><a href="mailto:taylor@coverpanda.co?subject=Fran%20partnership%20%E2%80%94%20attorney%2FFSO">For attorneys &amp; FSOs</a><a href="mailto:taylor@coverpanda.co?subject=Fran%20partnership%20%E2%80%94%20franchise%20brand">For franchise brands</a>
     </div>
   </div>
 </div>
@@ -6724,7 +6724,7 @@ function showFoundingThankYou(){
       <h2 style="font-family:'Fraunces',serif;font-size:26px;color:var(--g900);margin:0 0 8px">Welcome back from checkout.</h2>
       <p style="font-size:14px;color:var(--g600);line-height:1.55;margin:0 0 8px">If your payment completed, your founding membership will be applied to the email you used at checkout.</p>
       <p style="font-size:13px;color:var(--g500);line-height:1.5;margin:0 0 22px">Open your Wallet using that same email. Your Stripe receipt confirms payment; you can also book your 30-minute setup call below.</p>
-      <a href="wallet.html?founding=success" class="btn-modal coral" style="display:block;margin-bottom:12px;text-decoration:none">Open your Wallet →</a>
+      <a href="/wallet?founding=success" class="btn-modal coral" style="display:block;margin-bottom:12px;text-decoration:none">Open your Wallet →</a>
       ${calBtn}
       <div style="margin-top:14px"><button onclick="document.getElementById('founding-thankyou').remove()" style="background:none;border:none;color:var(--g500);font-size:13px;cursor:pointer;font-family:inherit">I'll book it from my email →</button></div>
     </div>`;

@@ -1,0 +1,77 @@
+# FranWallet
+
+> FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.
+
+## Who FranWallet is for
+
+FranWallet is for people who own and run franchise locations, from a first store to a group of stores. It is also useful to someone who has signed a franchise agreement and still needs a company, a bank account and a place for the paperwork.
+Despite the name, FranWallet is not a cryptocurrency wallet or a payment app. It is not a bank, a franchisor or a directory of franchises for sale.
+
+## What it does
+
+- Locations: a separate record for each store, with its company details and documents.
+- Cash and books: saved bank balances and accounting reports, shown with their dates.
+- Payroll and labor: payroll records and labor planning by location.
+- Debt: loan balances, payments and the statements behind them.
+- Documents: files organized for an accountant, lender or buyer.
+- Company setup: LLC and corporation formation in supported states.
+What you see depends on the accounts you connect and the records you add.
+
+## What FranWallet costs
+
+- Free Wallet: $0.
+- Location Pro: $49 per location per month. It is $29 with a verified $20 credit from an eligible active CoverPanda payroll or bookkeeping agreement.
+- Founding membership: $299 one time.
+- Company formation: $297 plus the state filing fee.
+CoverPanda bookkeeping, payroll and other professional services are quoted separately.
+
+## Company formation through FranWallet
+
+FranWallet charges $297 plus the state filing fee at cost to form a company. That includes requesting your EIN and the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, without the EIN and with no renewal. Northwest Registered Agent files the formation with the state.
+Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.
+See what company setup covers. FranWallet is not a law firm and does not give legal or tax advice.
+
+## Using FranWallet with Claude or ChatGPT
+
+Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection only reads; it cannot move money or change a record. Connect FranWallet to Claude or read about ChatGPT access.
+
+## Who makes FranWallet
+
+FranWallet is a CoverPanda product. CoverPanda provides bookkeeping and payroll services to franchise owners. For help, use the support page.
+
+## Product and service pages
+
+- [What is FranWallet?](https://franwallet.com/what-is-franwallet/): FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.
+- [Launch your franchise business with the right entity setup](https://franwallet.com/franchise-entity-setup/): Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. Your EIN and the first year of registered agent service are included. Answer a few questions, see your total and pay online.
+- [Understand the books behind each location](https://franwallet.com/franchise-accounting/): Review franchise accounting reports in FranWallet and explore separately scoped CoverPanda bookkeeping services for your franchise locations.
+- [AI-enabled services for every stage of your franchise](https://franwallet.com/franchise-services/): Start your franchise with entity setup and incorporation support, then organize payroll, bookkeeping, labor planning and business records in a low-cost location wallet.
+- [From franchise research to an organized business](https://franwallet.com/franchising/): Franchising resources for people buying, setting up and operating a franchise: disclosure documents, entity setup, accounting, payroll and financial records.
+- [Keep each franchise loan with its location](https://franwallet.com/franchise-debt-tracking/): Organize franchise debt schedules, recorded loan balances, payment amounts, statement dates and supporting documents by location in FranWallet.
+- [Bring the right records to the next conversation](https://franwallet.com/franchise-data-room/): Organize franchise financial statements, loan records, leases and agreements for buyer, lender and accountant conversations using FranWallet.
+- [Use FranWallet context in ChatGPT](https://franwallet.com/chatgpt/): Learn how the FranWallet ChatGPT integration reviews existing location records, what access requires, and how FranGPT relates to FranWallet.
+- [Ask Claude about your franchise records](https://franwallet.com/claude/): Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.
+- [Help your franchise buyers take the next step](https://franwallet.com/franchise-partners/): Offer franchise buyers free practical opening tools and a location wallet, with optional formation, accounting and payroll support. Explore a broker or advisor distribution pilot.
+
+## Guides for franchise owners
+
+- [Incorporation or LLC formation: understand the decision](https://franwallet.com/insights/incorporation-vs-llc-for-franchise-owners/): Understand how incorporation, LLC formation and tax elections differ when setting up a franchise, and which questions to bring to your advisors.
+- [A franchise entity setup checklist you can work through](https://franwallet.com/insights/franchise-entity-setup-checklist/): Prepare a franchise company setup checklist covering structure, state formation, EIN, banking, lease details, accounting and payroll records.
+- [Prepare a useful monthly bookkeeping review](https://franwallet.com/insights/franchise-bookkeeping-checklist/): A franchise bookkeeping checklist for source records, reconciliation questions, royalties, payroll, financial reports and location-specific follow-up.
+- [See the next cash question before it becomes urgent](https://franwallet.com/insights/weekly-cash-position/): Build a weekly franchise cash position from dated balances, expected receipts, payroll, royalties, rent, taxes and debt payments, with a simple calculator.
+- [Review the payment, statement and recorded balance together](https://franwallet.com/insights/monthly-franchise-debt-review/): A worked monthly franchise debt-review example covering lender statements, principal, interest, recorded balances, payment activity and source dates.
+- [Read your franchise P&L with the right context](https://franwallet.com/insights/how-to-read-your-pl/): Understand a franchise profit-and-loss statement, compare periods, review royalties and labor, and distinguish accounting profit from cash.
+- [An LLC and an S election answer different questions](https://franwallet.com/insights/llc-vs-s-corp/): Understand the difference between an LLC and S corporation tax treatment for a franchise, without blanket profit thresholds or tax-saving promises.
+- [Read the FDD as a set of questions to investigate](https://franwallet.com/insights/what-is-an-fdd/): Understand the Franchise Disclosure Document, fees, financial representations, agreements and questions to review before buying a franchise.
+- [Understand the sales base behind the fee](https://franwallet.com/insights/understanding-royalties/): Review franchise royalties and advertising contributions using your agreement, reported sales, charge periods and supporting statements.
+- [Compare financing structures before committing](https://franwallet.com/insights/sba-vs-robs-vs-conventional/): Prepare questions about SBA, conventional financing and ROBS for a franchise purchase, with current sources and no approval or borrowing promises.
+- [Check the state rule for the actual transaction](https://franwallet.com/insights/the-14-registration-states/): Understand why state franchise registration and disclosure requirements need current verification, with a practical checklist for franchise buyers.
+- [Make the assumptions visible in your unit economics](https://franwallet.com/insights/franchise-unit-economics/): Understand franchise revenue, prime cost, occupancy, royalties, break-even and cash assumptions with a transparent worked example.
+- [How to close a franchise location without overlooking obligations](https://franwallet.com/insights/closing-a-franchise-location/): A practical checklist for closing a franchise location, reviewing leases, debt, franchise agreements, final payroll, records and possible entity dissolution.
+- [Calculate franchise labor cost as a percentage of net sales](https://franwallet.com/insights/franchise-labor-cost/): Estimate first-week labor costs and affordable hours using your own net sales, wage cost, fixed labor and minimum coverage assumptions. Free calculator, no account required.
+- [What to organize before opening your franchise location](https://franwallet.com/insights/franchise-opening-checklist/): A franchise opening checklist covering entity setup, franchise agreement, lease, banking, insurance, payroll, accounting and permits.
+
+## Policies and help
+
+- [Support](https://franwallet.com/support)
+- [Privacy](https://franwallet.com/privacy)
+- [Terms](https://franwallet.com/terms)

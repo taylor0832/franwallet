@@ -47,7 +47,7 @@ td.neg{color:var(--red)}
 <body>
 <div class="top"><div class="top-in">
   <a class="fran-brand-link brand" href="https://franwallet.com"><img class="fran-brand-inline" src="/assets/brand/franwallet-icon.svg" width="36" height="36" alt="">FranWallet</a>
-  <a class="cta" href="https://franwallet.com/wallet.html">Open your free wallet →</a>
+  <a class="cta" href="https://franwallet.com/wallet">Open your free wallet →</a>
 </div></div>
 <div class="wrap" id="app"><div class="err">Loading report…</div></div>
 <script>
@@ -79,7 +79,7 @@ const esc = (s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
         }).join('') + '</tr>';
       }).join('') + `</table>`;
     });
-    html += `<div class="foot"><div><h3>Made with FranWallet</h3><p>Books, payroll, banking and reports for franchise operators. Free account.</p></div><a href="https://franwallet.com/wallet.html">Open your free wallet →</a></div>`;
+    html += `<div class="foot"><div><h3>Made with FranWallet</h3><p>Books, payroll, banking and reports for franchise operators. Free account.</p></div><a href="https://franwallet.com/wallet">Open your free wallet →</a></div>`;
     app.innerHTML = html;
   }catch(e){
     app.innerHTML = '<div class="err">Could not load this report. Check your connection and refresh.</div>';

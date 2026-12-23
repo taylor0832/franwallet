@@ -1,6 +1,76 @@
 {
   "pages": [
     {
+      "slug": "what-is-franwallet",
+      "title": "What Is FranWallet? Features, Pricing & Limits",
+      "h1": "What is FranWallet?",
+      "description": "FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.",
+      "sections": [
+        {
+          "heading": "Who FranWallet is for",
+          "html": "<p>FranWallet is for people who own and run franchise locations, from a first store to a group of stores. It is also useful to someone who has signed a franchise agreement and still needs a company, a bank account and a place for the paperwork.</p><p>Despite the name, FranWallet is not a cryptocurrency wallet or a payment app. It is not a bank, a franchisor or a directory of franchises for sale.</p>"
+        },
+        {
+          "heading": "What it does",
+          "html": "<ul><li><strong>Locations:</strong> a separate record for each store, with its company details and documents.</li><li><strong>Cash and books:</strong> saved bank balances and accounting reports, shown with their dates.</li><li><strong>Payroll and labor:</strong> payroll records and labor planning by location.</li><li><strong>Debt:</strong> loan balances, payments and the statements behind them.</li><li><strong>Documents:</strong> files organized for an accountant, lender or buyer.</li><li><strong>Company setup:</strong> LLC and corporation formation in supported states.</li></ul><p>What you see depends on the accounts you connect and the records you add.</p>"
+        },
+        {
+          "heading": "What FranWallet costs",
+          "html": "<ul><li><strong>Free Wallet:</strong> $0.</li><li><strong>Location Pro:</strong> $49 per location per month. It is $29 with a verified $20 credit from an eligible active CoverPanda payroll or bookkeeping agreement.</li><li><strong>Founding membership:</strong> $299 one time.</li><li><strong>Company formation:</strong> $297 plus the state filing fee.</li></ul><p>CoverPanda bookkeeping, payroll and other professional services are quoted separately.</p>"
+        },
+        {
+          "heading": "Company formation through FranWallet",
+          "html": "<p>FranWallet charges $297 plus the state filing fee at cost to form a company. That includes requesting your EIN and the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, without the EIN and with no renewal. Northwest Registered Agent files the formation with the state.</p><p>Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.</p><p><a href=\"/franchise-entity-setup/\">See what company setup covers</a>. FranWallet is not a law firm and does not give legal or tax advice.</p>"
+        },
+        {
+          "heading": "Using FranWallet with Claude or ChatGPT",
+          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection only reads; it cannot move money or change a record. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
+        },
+        {
+          "heading": "Who makes FranWallet",
+          "html": "<p>FranWallet is a <a href=\"https://coverpanda.co/\">CoverPanda</a> product. CoverPanda provides bookkeeping and payroll services to franchise owners. For help, use the <a href=\"/support\">support page</a>.</p>"
+        }
+      ],
+      "related": [
+        "franchise-services",
+        "franchise-entity-setup",
+        "claude"
+      ],
+      "cta": {
+        "label": "Open your free Wallet",
+        "href": "/wallet"
+      },
+      "kind": "product",
+      "sources": [
+        [
+          "CoverPanda",
+          "https://coverpanda.co/"
+        ]
+      ],
+      "eyebrow": "About FranWallet",
+      "faqs": [
+        [
+          "Is FranWallet a crypto wallet?",
+          "No. FranWallet organizes business records for franchise owners. It does not hold cryptocurrency."
+        ],
+        [
+          "Is FranWallet free?",
+          "Opening a Wallet is free. Location Pro is $49 per location per month. Company formation and professional services cost extra."
+        ],
+        [
+          "Does FranWallet hold or move my money?",
+          "No. FranWallet is not a bank. It shows saved balances and records from the accounts you connect."
+        ],
+        [
+          "Does FranWallet work with more than one location?",
+          "Yes. Each location has its own records, and you can review them from one account."
+        ]
+      ],
+      "image": null,
+      "updated": "2026-12-23",
+      "meta": "Free to start. Prices are listed below."
+    },
+    {
       "slug": "franchise-entity-setup",
       "title": "Franchise LLC Formation: $297 Plus State Fee | FranWallet",
       "h1": "Launch your franchise business with the right entity setup",
@@ -39,7 +109,7 @@
       ],
       "cta": {
         "label": "Start your company",
-        "href": "/wallet.html?intent=new&start=company"
+        "href": "/wallet?intent=new&start=company"
       },
       "kind": "product",
       "sources": [
@@ -85,7 +155,7 @@
       "next": {
         "heading": "See your price in one step.",
         "text": "Open a free wallet, choose your state and structure, and see the full price before you pay.",
-        "href": "/wallet.html?intent=new&start=company",
+        "href": "/wallet?intent=new&start=company",
         "label": "Start company setup"
       }
     },
@@ -124,7 +194,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [
@@ -170,11 +240,11 @@
         },
         {
           "heading": "Free planning, paid help when you need it",
-          "html": "<p>Use the free opening assessment, first-week labor calculator and business guides before you connect an account. Start a free location wallet to organize your information. Optional formation, registered-agent, payroll and bookkeeping services have their own scopes, providers and fees. You choose whether to engage them.</p><p><a href=\"/insights/franchise-labor-cost/\">Calculate your first-week labor budget</a> or <a href=\"/support.html\">ask about launch or operating services</a>.</p>"
+          "html": "<p>Use the free opening assessment, first-week labor calculator and business guides before you connect an account. Start a free location wallet to organize your information. Optional formation, registered-agent, payroll and bookkeeping services have their own scopes, providers and fees. You choose whether to engage them.</p><p><a href=\"/insights/franchise-labor-cost/\">Calculate your first-week labor budget</a> or <a href=\"/support\">ask about launch or operating services</a>.</p>"
         },
         {
           "heading": "Entity setup and incorporation support",
-          "html": "<p>Prepare ownership, state and proposed company information, organize formation records and track the steps that follow. Discuss LLC formation or incorporation with an appropriate advisor, then review provider availability, state fees and service terms.</p><p><a href=\"/franchise-entity-setup/\">Explore franchise entity setup</a>.</p>"
+          "html": "<p>Form an LLC or corporation through FranWallet for $297 plus the state filing fee. Your EIN and the first year of registered agent service are included when FranWallet arranges the agent. Online checkout for LLCs is open in ten states, and corporations in six of them. Discuss the right structure with your own advisor first.</p><p><a href=\"/franchise-entity-setup/\">Explore franchise entity setup</a>.</p>"
         },
         {
           "heading": "Franchise accounting and bookkeeping",
@@ -223,7 +293,7 @@
       "faqs": [
         [
           "Are all franchise services included in FranWallet?",
-          "No. The Wallet is software. Professional services, filing support and third-party subscriptions have separate terms and fees."
+          "No. The Wallet is software. Company formation is $297 plus the state filing fee. Bookkeeping, payroll and third-party subscriptions have separate terms and fees."
         ],
         [
           "Does FranWallet sell franchise opportunities?",
@@ -231,7 +301,8 @@
         ]
       ],
       "image": null,
-      "updated": "2026-11-27"
+      "updated": "2026-12-23",
+      "meta": "Free software to start. Formation is $297 plus the state fee. Other services are quoted separately."
     },
     {
       "slug": "franchising",
@@ -273,7 +344,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "hub",
       "sources": [
@@ -322,7 +393,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [
@@ -382,7 +453,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "product",
       "sources": [],
@@ -408,7 +479,7 @@
       "sections": [
         {
           "heading": "FranWallet, FranGPT and the existing integration",
-          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support.html\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
+          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
         },
         {
           "heading": "Start with an existing Wallet",
@@ -434,7 +505,7 @@
       ],
       "cta": {
         "label": "Open your free Wallet",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "integration",
       "sources": [
@@ -447,6 +518,68 @@
       "faqs": [],
       "image": null,
       "updated": "2026-11-27"
+    },
+    {
+      "slug": "claude",
+      "title": "Connect FranWallet to Claude | Franchise Records",
+      "h1": "Ask Claude about your franchise records.",
+      "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.",
+      "sections": [
+        {
+          "heading": "Connect FranWallet to Claude",
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. Claude can only read what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
+        },
+        {
+          "heading": "Questions you can ask",
+          "html": "<ul><li>Which of my locations needs attention before month-end?</li><li>What are the latest saved bank balances, and how old are they?</li><li>Do my saved balances cover the next payroll?</li><li>What loans are recorded for this location, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which documents are missing?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
+        },
+        {
+          "heading": "What Claude can and cannot do",
+          "html": "<p>Claude can read your locations, wallet summary, saved bank balances, accounting reports, payroll and labor records, recorded debt and documents. It sees only the locations your FranWallet account can open.</p><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change or delete a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+        },
+        {
+          "heading": "What happens to your information",
+          "html": "<p>When you ask a question, Claude requests the records it needs from FranWallet, and the result becomes part of your Claude conversation. Anthropic’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p>To stop access, disconnect or remove FranWallet in Claude’s connector settings.</p>"
+        },
+        {
+          "heading": "Use Claude without connecting anything",
+          "html": "<p>Claude can also work from FranWallet’s public guides. Start with <a href=\"/insights/how-to-read-your-pl/\">how to read a franchise P&amp;L</a>, the <a href=\"/insights/weekly-cash-position/\">weekly cash worksheet</a> or the <a href=\"/skills\">free skills library</a>.</p>"
+        }
+      ],
+      "related": [
+        "what-is-franwallet",
+        "franchise-accounting",
+        "franchise-debt-tracking"
+      ],
+      "cta": {
+        "label": "Open your free Wallet",
+        "href": "/wallet"
+      },
+      "kind": "integration",
+      "sources": [
+        [
+          "Anthropic: custom connectors in Claude",
+          "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+        ]
+      ],
+      "eyebrow": "FranWallet and Claude",
+      "faqs": [
+        [
+          "Is the Claude connection read-only?",
+          "Yes. Claude can read records your FranWallet account can open. It cannot change them or move money."
+        ],
+        [
+          "Do I need a FranWallet account?",
+          "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."
+        ],
+        [
+          "Is Claude giving me financial or legal advice?",
+          "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."
+        ]
+      ],
+      "image": null,
+      "updated": "2026-12-23",
+      "meta": "Read-only connection. You sign in with your own FranWallet account."
     },
     {
       "slug": "insights/incorporation-vs-llc-for-franchise-owners",
@@ -482,7 +615,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -539,7 +672,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -592,7 +725,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -645,7 +778,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -694,7 +827,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -747,7 +880,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -796,7 +929,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -845,7 +978,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -894,7 +1027,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -947,7 +1080,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -996,7 +1129,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [
@@ -1045,7 +1178,7 @@
       ],
       "cta": {
         "label": "Organize your location",
-        "href": "/wallet.html"
+        "href": "/wallet"
       },
       "kind": "article",
       "sources": [

@@ -7,7 +7,7 @@ const state = v => {if(!STATES.has(v))throw new Error('Select a US state or DC')
 const obj = x => {if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('Invalid inputs');return x;};
 const keys = (x,allowed) => {for(const k of Object.keys(x))if(!allowed.includes(k))throw new Error('Unexpected input: '+k);};
 const round = x=>Math.round(x*100)/100;
-const start = 'https://franwallet.com/wallet.html';
+const start = 'https://franwallet.com/wallet';
 export function launchPlan(input){
  const x=obj(input);keys(x,['operating_state','entity_status','locations','ownership_status']);
  const jurisdiction=state(x.operating_state);

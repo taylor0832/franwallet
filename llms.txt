@@ -33,7 +33,7 @@ See what company setup covers. FranWallet is not a law firm and does not give le
 
 ## Using FranWallet with Claude or ChatGPT
 
-Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection only reads; it cannot move money or change a record. Connect FranWallet to Claude or read about ChatGPT access.
+Owners can connect their Wallet to Claude and ask questions about the records already saved there. The tools FranWallet gives Claude only read; none of them moves money or changes a record. Connect FranWallet to Claude or read about ChatGPT access.
 
 ## Who makes FranWallet
 
@@ -49,7 +49,7 @@ FranWallet is a CoverPanda product. CoverPanda provides bookkeeping and payroll 
 - [Keep each franchise loan with its location](https://franwallet.com/franchise-debt-tracking/): Organize franchise debt schedules, recorded loan balances, payment amounts, statement dates and supporting documents by location in FranWallet.
 - [Bring the right records to the next conversation](https://franwallet.com/franchise-data-room/): Organize franchise financial statements, loan records, leases and agreements for buyer, lender and accountant conversations using FranWallet.
 - [Use FranWallet context in ChatGPT](https://franwallet.com/chatgpt/): Learn how the FranWallet ChatGPT integration reviews existing location records, what access requires, and how FranGPT relates to FranWallet.
-- [Ask Claude about your franchise records](https://franwallet.com/claude/): Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.
+- [Ask Claude about your franchise records](https://franwallet.com/claude/): Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. FranWallet’s tools for Claude only read, and you use your own FranWallet sign-in.
 - [Help your franchise buyers take the next step](https://franwallet.com/franchise-partners/): Offer franchise buyers free practical opening tools and a location wallet, with optional formation, accounting and payroll support. Explore a broker or advisor distribution pilot.
 
 ## Guides for franchise owners

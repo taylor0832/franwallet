@@ -115,8 +115,8 @@
 .finc-confirm .finc-check{margin:0}
 .finc-costs tr.is-total :is(th,td){font-weight:650;color:inherit;border-bottom:0}
 .finc-terms{margin:16px 0 0;font-size:13px}
-.finc-terms summary{cursor:pointer;font-weight:600}
-.finc-terms p{margin:8px 0 0;color:var(--finc-muted);white-space:pre-line}
+.finc-terms h4{margin:0}
+.finc-terms p{margin:8px 0 0;color:var(--finc-muted);white-space:pre-line;max-width:68ch}
 .finc-check:has(input:disabled){opacity:.6;cursor:not-allowed}
 .finc-next ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .finc-next li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -212,6 +212,7 @@
 .finc-gaps li{margin:4px 0}.finc .finc-use{min-height:36px;padding:6px 12px;margin-left:8px;font-size:13px}
 .finc-fold>summary{cursor:pointer;font-size:15px;font-weight:600;min-height:32px}
 .finc-more{display:flex;flex-wrap:wrap;gap:4px 20px}
-/* Company setup sits inside a tab panel. Hide only what is beside it, never the panels or the tabs, so the page can't go blank. */
-#fw-entity.finc-focus>[data-workspace-panel=entity]>:not(.life-entity-section),#fw-entity.finc-focus .life-entity-section>:not(#life-formation){display:none}
+/* Company setup sits inside the Compliance & entity tab panel, so keep whichever children contain it and hide the rest. */
+#fw-entity.finc-focus>:not(:has(#life-formation)),#fw-entity.finc-focus :is([data-workspace-panel="entity"],.life-entity-section)>:not(#life-formation,:has(#life-formation)){display:none}
+#page-entity.finc-focus>:not(#fw-entity){display:none!important}
 @container (max-width:760px){.finc-layout.is-review .finc-card{display:none}.finc [data-finc-pay]{width:100%}.finc .finc-next li{gap:0 12px}.finc .finc-next ol{gap:10px}.finc .finc-who{font-size:11px;line-height:1.4}}

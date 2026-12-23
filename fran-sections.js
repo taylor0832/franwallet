@@ -55,8 +55,8 @@ window.addEventListener('fran:readiness',e=>{
  const children=[...host.children],overview=panel(host,'overview'),edit=panel(host,'entity');edit.hidden=true;
  for(const n of children){if(n.querySelector('#life-entity-form'))edit.append(n);else overview.append(n);}
  const entity=e.detail.life.records.find(r=>r.kind==='entity')?.data;
- const identity=document.createElement('header');identity.className='company-identity';identity.innerHTML='<h2>'+E(entity?.name||current.wallet.name)+'</h2><p>'+E([entity?.entity_type,entity?.jurisdiction,entity?.registration_reference].filter(Boolean).join(' · ')||'Entity details not yet recorded')+'</p>';overview.prepend(identity);
- const nav=workspace(host,'compliance',[['overview','Overview & deadlines'],['entity','Entity details & services']]);
+ const identity=document.createElement('header');identity.className='company-identity';identity.innerHTML='<h2>'+E(entity?.name||current.wallet.name)+'</h2><p>'+E([entity?.entity_type,entity?.jurisdiction,entity?.registration_reference].filter(Boolean).join(' · ')||'Company details not yet recorded')+'</p>';overview.prepend(identity);
+ const nav=workspace(host,'compliance',[['overview','Deadlines'],['entity','Company details']]);
  const strip=$('page-entity')?.querySelector('.partner-strip');if(strip)edit.append(strip);
 });
 })();

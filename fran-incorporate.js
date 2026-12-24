@@ -311,6 +311,7 @@ function moveCard(){const P=phase(),m=currentMove(),v=moveState(),fran='<span cl
    +'<ol class="finc-do"><li><p>Apply on IRS.gov with this exact name: <b>'+E(orderName())+'</b></p><a class="btn btn-primary" href="'+IRS+'" target="_blank" rel="noopener noreferrer">Open the IRS application<span class="finc-sr"> (new tab)</span></a></li>'
    +'<li><label for="finc-ein">Enter the EIN they give you</label><div class="finc-ein"><input id="finc-ein" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="12-3456789" value="'+E(st.einDraft||'')+'"'+(err?' aria-invalid="true" aria-describedby="finc-ein-error"':'')+'><button type="button" class="btn btn-ghost" data-finc-ein'+(busy?' disabled':'')+'>Save EIN</button></div>'+(err?'<p class="finc-error" id="finc-ein-error">'+E(err)+'</p>':'')+'</li></ol>'
    +'<p class="finc-note">The IRS asks for your Social Security number on its own site. Don’t enter it here or send it to us.</p><div class="finc-move-actions">'+skip+'</div>');}
+ if(m.invites&&String(v.team||'').startsWith('open:')){const k=v.team.slice(5),who=k==='entity'?'attorney':'accountant';return wrap(say,'Did the invitation go out?','<p>Create the link in the invitation window and send it to your '+who+' yourself. Mark this done once it’s sent.</p><div class="finc-move-actions">'+btn('I sent the invitation','data-finc-invited')+btn('Open the invitation again','data-finc-invite="'+E(k)+'"','btn-ghost')+'<button type="button" class="finc-link" data-finc-uninvite>Not now</button></div>');}
  if(m.invites)return wrap(say,m.title,'<p>'+E(m.why)+'</p><div class="finc-move-actions">'+m.invites.map(([k,l],i)=>btn(E(l),'data-finc-invite="'+k+'"',i?'btn-ghost':'btn-primary')).join('')+skip+'<button type="button" class="finc-link" data-finc-none="'+m.id+'">'+E(m.none)+'</button></div>');
  return wrap(say,m.title,'<p>'+E(m.why)+'</p><div class="finc-move-actions">'+btn(E(m.cta),'data-finc-go="'+m.id+'"')+(m.own?btn(E(m.own),'data-finc-have="'+m.id+'"','btn-ghost'):'')+skip+(m.none?'<button type="button" class="finc-link" data-finc-none="'+m.id+'">'+E(m.none)+'</button>':'')+'</div>');}
 const IRS='https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number';
@@ -332,7 +333,10 @@ function bindPaid(){const on=(sel,fn)=>host.querySelectorAll(sel).forEach(b=>b.o
  on('[data-finc-sent]',()=>{setMove('managers','sent');next();});
  on('[data-finc-move]',b=>{setMove(b.dataset.fincMove,'');st.move=b.dataset.fincMove;pendingFocus='#finc-move-title';render();});
  on('[data-finc-go]',b=>{const m=moves().now.find(x=>x.id===b.dataset.fincGo);metric('after_payment_move',{move:m?.id});m?.go();});
- on('[data-finc-invite]',b=>{metric('after_payment_invite',{scope:b.dataset.fincInvite});setMove('team','invited');dispatchEvent(new CustomEvent('fran:invite-provider',{detail:{scope:b.dataset.fincInvite}}));next();});
+ /* Opening the invitation is not sending it: the step is done only when the owner says the link went out. */
+ on('[data-finc-invite]',b=>{const k=b.dataset.fincInvite;metric('after_payment_invite',{scope:k});if(moveState().team!=='invited')setMove('team','open:'+k);st.move='team';pendingFocus='#finc-move-title';render();dispatchEvent(new CustomEvent('fran:invite-provider',{detail:{scope:k}}));});
+ on('[data-finc-invited]',()=>{setMove('team','invited');next();});
+ on('[data-finc-uninvite]',()=>{setMove('team','');st.move='team';pendingFocus='#finc-move-title';render();});
  on('[data-finc-share]',share);
  on('[data-finc-dash]',()=>{window.switchTab?.('dashboard');window.scrollTo?.(0,0);});
  on('[data-finc-record]',()=>window.FranLifecycleUI?.openRecord?.('ein'));

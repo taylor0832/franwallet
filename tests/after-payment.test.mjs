@@ -25,8 +25,14 @@ test('sharing the news includes the company name and a link, nothing else from t
   assert.doesNotMatch(share, /amount|owners|address|ein|wallet\.id/i);
 });
 
+test('inviting an accountant or attorney is done only once the owner says it was sent', () => {
+  const click = js.slice(js.indexOf("on('[data-finc-invite]'"), js.indexOf("on('[data-finc-invited]'"));
+  assert.doesNotMatch(click, /setMove\('team','invited'\)/, 'opening the invitation does not finish the step');
+  assert.match(js, /on\('\[data-finc-invited\]',\(\)=>\{setMove\('team','invited'\)/);
+});
+
 test('the wallet loads the new paid page', () => {
   const html = fs.readFileSync('wallet.html', 'utf8');
-  assert.match(html, /fran-incorporate\.css\?v=20261224-paid-1/);
-  assert.match(html, /fran-incorporate\.js\?v=20261224-paid-1/);
+  assert.match(html, /fran-incorporate\.css\?v=20261224-paid-2/);
+  assert.match(html, /fran-incorporate\.js\?v=20261224-paid-2/);
 });

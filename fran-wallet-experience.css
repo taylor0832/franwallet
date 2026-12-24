@@ -906,3 +906,5 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 @media(min-width:1500px){.wl-ahead-card .wl-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Company card: one quiet line for the state number, registered agent and parent company. */
 .ag-card .ag-note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--sx-muted,#566b63);overflow-wrap:anywhere}
+/* Last full week on Daily sales: three figures in one row on wide screens. */
+@media(min-width:900px){.wallet-weekly-sales .wallet-pulse-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

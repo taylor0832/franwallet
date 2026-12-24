@@ -107,8 +107,8 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     record('readiness_profile', 'profile', { goal: 'maintain', stage: 'operating', purpose: 'working_capital', premises: 'leased' }),
     record('entity', 'entity', { dba: 'Sample Cookie Co. Maple Street', ein: '00-0000000', name: 'Maple Street Cookies LLC', brand: 'Sample Cookie Co.', stage: 'operating', owners: [{ name: 'Sam Rivera', percentage: 100 }], consent: false,
       provider: 'owner_reported', entity_type: 'LLC', confirmed_at: iso(now - 90 * 864e5), jurisdiction: 'UT', effective_date: '2023-04-12', mailing_address: '100 Maple Street, Springfield, UT 84000', onboarding_draft: false,
-      operating_status: 'operating', ownership_status: 'owner_confirmed', physical_address: '100 Maple Street, Springfield, UT 84000', entity_docs_status: 'ready', registration_reference: '00000000-0160' }),
-  ], northwest: { connected: false, company_bound: false, formation_submission: false, reason: 'preview' }, drive: null, lender_network_connected: false };
+      operating_status: 'operating', ownership_status: 'owner_confirmed', physical_address: '100 Maple Street, Springfield, UT 84000', entity_docs_status: 'ready', registration_reference: '00000000-0160', registered_agent: 'Sample Registered Agents LLC', registered_agent_source: 'the company information sheet', parent_company: 'Sample Cookie Holdings Inc.', formation_address: '100 Maple Street, Springfield, UT 84000' }),
+  ], northwest: { connected: false, company_bound: false, formation_submission: false, reason: 'preview' }, drive: {}, lender_network_connected: false };
 
   const billing = { founding: false, pro: true, pilot_access: false, billing_product: 'franwallet_location_pro', ai_active: true, status: 'active', period_end: iso(now + 20 * 864e5), cancel_at_period_end: false, credit_active: false,
     eligible_services: [], statement_descriptor: 'FRANWALLET', monthly_amount: 49, ai_monthly_amount: 9, can_manage: true, checkout_ready: true, launch_pilot: false, can_subscribe_ai: false, can_subscribe: false };

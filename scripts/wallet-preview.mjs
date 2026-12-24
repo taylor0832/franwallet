@@ -3,7 +3,7 @@
 // It serves this folder locally, answers every backend call from scripts/wallet-preview-fixture.mjs,
 // and never contacts the real backend, so no real store's numbers can end up in a screenshot.
 //
-//   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full]
+//   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full] [--click '<selector>'] [--slow routines=6000]
 //   A view may carry a step after a colon: banking:accounts clicks the Finance "accounts" tab.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -17,7 +17,9 @@ const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); r
 const out = path.resolve(String(arg('out', path.join(root, '.preview-shots'))));
 const views = String(arg('views', 'dashboard,banking')).split(',').filter(Boolean);
 const width = Number(arg('width', 1280)), height = Number(arg('height', 900));
-const variant = String(arg('variant', 'operating')), full = process.argv.includes('--full'), tag = String(arg('tag', ''));
+const variant = String(arg('variant', 'operating')), full = process.argv.includes('--full'), tag = String(arg('tag', '')), click = arg('click', '');
+// --slow routines=6000 holds one backend function's answers back, to look at loading states.
+const [slowFn, slowMs] = String(arg('slow', '')).split('=');
 const BACKEND = 'nlshvthmcnwuygaeague.supabase.co';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.inc': 'text/html' };
 
@@ -56,6 +58,7 @@ await context.route('**/*', async (route) => {
     let body = null; try { body = JSON.parse(req.postData() || 'null'); } catch { /* not JSON */ }
     const answer = respond(fx, { method: req.method(), path: url.pathname, query: url.searchParams, body });
     if (answer && typeof answer === 'object' && !Array.isArray(answer) && !Object.keys(answer).length) unknown.add(req.method() + ' ' + url.pathname + (body?.action ? ' ' + body.action : ''));
+    if (slowFn && url.pathname.endsWith('/' + slowFn)) await new Promise((r) => setTimeout(r, slowMs));
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) });
   }
   // The supabase client and fonts load from their CDNs; analytics and everything else stay off.
@@ -72,9 +75,12 @@ for (const spec of views) {
   await page.goto(origin + '/wallet.html?view=' + view, { waitUntil: 'load' });
   await page.waitForSelector('#view-wallet:not(.hidden)', { timeout: 15000 }).catch(() => errors.push(view + ': wallet never appeared'));
   await page.waitForTimeout(2500);
+  // Ask your Wallet opens through its own launcher, not from the address.
+  if (view === 'ask') { await page.evaluate(() => window.openFranAskWorkspace?.()); await page.waitForTimeout(1500); }
   if (step) { const sel = '[data-fin-view="' + step + '"], [data-workspace="' + step + '"], [data-company-view="' + step + '"]';
     const hit = await page.evaluate((q) => { const el = [...document.querySelectorAll(q)].find((n) => n.offsetParent !== null); if (el) el.click(); return !!el; }, sel);
     if (!hit) errors.push(spec + ': step not found'); await page.waitForTimeout(1200); }
+  if (click) { await page.locator(click).first().click({ timeout: 4000 }).catch(() => errors.push(spec + ': nothing to click for ' + click)); await page.waitForTimeout(1500); }
   const file = path.join(out, (tag ? tag + '-' : '') + spec.replace(':', '-') + '.png');
   await page.screenshot({ path: file, fullPage: full });
   console.log('saved', file);

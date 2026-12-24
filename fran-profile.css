@@ -19,3 +19,5 @@
 .fp-quiet{border:1px solid #c9d8cf;background:#fff;color:#3e574b}.fp-primary{border:0;background:#b24a2b;color:#fff}.fp-primary:disabled{opacity:.6;cursor:default}
 @media(max-width:520px){.fp-row{flex-direction:column;align-items:flex-start}.fp-actions{flex-direction:column-reverse}.fp-actions button{width:100%}}
 dialog.fp-dialog{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px)}
+/* Phone: the name and email keep a full line; the wallet chip and Edit name sit under them. */
+@media(max-width:560px){.set-account>div{flex:1 1 calc(100% - 64px)}.set-account .fp-edit{margin-left:0;order:3}}

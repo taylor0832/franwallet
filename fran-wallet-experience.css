@@ -817,3 +817,10 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 /* Not useful before opening day; the page's own connect options stay. */
 body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening #page-payroll .main-hdr [data-pa-open]{display:none!important}
 .fh-empty .fh-top{display:none}
+/* Charts with no negative month use the full height: the zero line sits at the bottom instead of halfway up */
+#view-wallet .wallet-chart.all-up .wallet-bar-space:after{top:auto;bottom:0}
+#view-wallet .wallet-chart.all-up .wallet-bar-space i{bottom:0}
+/* Home: no clipped labels, and a short phrase in the side panel never breaks across two lines */
+#view-wallet .sx-card-label{white-space:normal;overflow:visible}
+#view-wallet .wallet-core-records small,#view-wallet .design-core-records small{white-space:normal!important;display:block;overflow:visible;overflow-wrap:anywhere;max-width:100%}
+#view-wallet .sx-strip>div:last-child:nth-child(odd){grid-column:1/-1}#view-wallet .sx-strip dd{line-height:1.15}

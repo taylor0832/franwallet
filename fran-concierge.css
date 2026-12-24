@@ -74,3 +74,32 @@
 .outcome-intake{margin:20px 0}.outcome-intake label{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:500}.outcome-intake select{width:100%;max-width:560px;padding:14px;font:inherit;font-size:16px;background:#fff;color:#243b32;border:1px solid #c6d2c8;border-radius:8px}.outcome-description{font-size:14px;color:#586561;line-height:1.6;margin:12px 0}.service-scope-note{font-size:12px!important;color:#586561;max-width:75ch}#fw-services>.fw-shell{border:0;background:transparent;padding:24px 0;box-shadow:none}#fw-services h2{font-size:24px;font-weight:500}#fw-service-form .fw-grid{grid-template-columns:1fr}#fw-service-form textarea{max-width:720px;min-height:100px}#fw-services .fw-service-update{box-shadow:none;border:1px solid #e1e5e2;border-radius:8px}#fw-service-form{max-width:760px}
 #view-wallet .sidebar .sb-user{border-top:1px solid #dbe2d9}#view-wallet .sidebar .u-email,#view-wallet .sidebar #signout{color:#43594e}#view-wallet .sidebar #signout:hover{color:#17392e}
 #daily-sales{border:0;background:transparent;padding:24px 0;border-bottom:1px solid #e1e5e2}#daily-sales:empty{display:none}#daily-sales h2{font-size:23px;font-weight:500}#daily-sales p{font-size:13px;line-height:1.65;max-width:80ch}#daily-sales summary{font-size:14px;padding:18px 0;cursor:pointer}#daily-sales small{color:#586561;line-height:1.6;font-size:12px}.sales-summary{display:flex;gap:48px;margin:24px 0}.sales-summary span,.sales-summary small{display:block}.sales-summary span{font-size:12px;color:#586561}.sales-summary strong{display:block;font-size:30px;font-weight:500;margin:10px 0;font-variant-numeric:tabular-nums}.sales-source-label{display:flex;flex-direction:column;gap:8px;font-size:13px;max-width:500px}.sales-source-label select,#sales-form input:not([type=checkbox]){font:inherit;padding:10px;border:1px solid #c6d2c8;border-radius:8px;background:white;box-sizing:border-box;width:100%}#sales-form{max-width:800px}#sales-form .fw-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}#sales-form .fw-grid label{display:flex;flex-direction:column;gap:8px;font-size:13px}#sales-status{font-size:13px;padding:12px 0;color:#245e52}@media(max-width:650px){#sales-form .fw-grid{grid-template-columns:1fr}.sales-summary{gap:24px;flex-wrap:wrap}.sales-summary strong{font-size:26px}}
+/* Daily sales: today, the week, the month and the trend. */
+.sales-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 16px}
+.sales-tile{padding:16px 18px;border:1px solid #dfe6e1;border-radius:14px;background:#fff}
+.sales-tile span{display:block;font-size:12px;color:#586561}
+.sales-tile strong{display:block;margin:8px 0 6px;font-size:26px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#173b32}
+#daily-sales .sales-delta{display:block;font-size:12px;color:#586561}#daily-sales .sales-delta.up{color:#1a6b5c}#daily-sales .sales-delta.down{color:#a94425}
+#daily-sales .sales-gap{display:block;margin-top:4px;font-size:11.5px;color:#8a5a12}
+.sales-chart{margin:0 0 16px;padding:18px 18px 12px;border:1px solid #dfe6e1;border-radius:14px;background:#fff}
+.sales-chart figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sales-chart figcaption strong{font-size:14px;color:#173b32}.sales-chart figcaption span{font-size:12px;color:#586561}
+.sales-bars{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:4px;height:170px;align-items:end;padding-bottom:20px}
+.sales-bar{position:relative;display:flex;align-items:flex-end;height:100%}
+.sales-bar i{display:block;width:100%;border-radius:4px 4px 0 0;background:#1a6b5c}
+.sales-bar.is-weekend i{background:#d08a2e}.sales-bar.is-missing i{background:repeating-linear-gradient(45deg,#d7ded9,#d7ded9 3px,#fff 3px,#fff 6px)}
+.sales-bar b{position:absolute;top:100%;left:0;margin-top:5px;font-size:10.5px;font-weight:400;color:#667a70;white-space:nowrap}
+.sales-legend{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 0;font-size:11.5px!important;color:#586561}
+.sales-legend span{display:inline-flex;align-items:center;gap:6px}.sales-legend i{width:10px;height:10px;border-radius:2px;background:#1a6b5c}.sales-legend i.is-weekend{background:#d08a2e}.sales-legend i.is-missing{background:#d7ded9}
+.sales-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;margin-bottom:14px}
+.sales-week,.sales-months{padding:18px;border:1px solid #dfe6e1;border-radius:14px;background:#fff;min-width:0}
+.sales-week h3,.sales-months h3{margin:0 0 4px;font-size:14px;font-weight:600;color:#173b32}
+#daily-sales .sales-week p,#daily-sales .sales-months p{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#586561}
+.sales-dow{display:grid;gap:8px}.sales-dow>div{display:grid;grid-template-columns:34px minmax(0,1fr) 64px;align-items:center;gap:10px;font-size:12.5px}
+.sales-dow span{color:#586561}.sales-dow i{height:10px;border-radius:999px;background:#eef2ef;overflow:hidden}.sales-dow i b{display:block;height:100%;border-radius:999px;background:#1a6b5c}
+.sales-dow strong{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.sales-months table{width:100%;border-collapse:collapse;font-size:12.5px}.sales-months th{font-size:11px;font-weight:600;color:#586561;text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid #e1e5e2}
+.sales-months td{padding:8px 8px 8px 0;border-bottom:1px solid #eef2ef;font-variant-numeric:tabular-nums;vertical-align:top}.sales-months tr:last-child td{border-bottom:0}
+#daily-sales .sales-foot{display:block;max-width:90ch}
+@media(max-width:1100px){.sales-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-split{grid-template-columns:1fr}}
+@media(max-width:560px){.sales-tiles{grid-template-columns:1fr}.sales-tile strong{font-size:24px}.sales-bars{gap:2px;height:130px}.sales-bar b{font-size:9.5px}.sales-months .fw-table{overflow-x:auto}.sales-months table{min-width:460px}}

@@ -86,6 +86,13 @@ function demoFixture(empty) {
 }
 
 const cache = new Map(), views = new Set();
+// The list call can take several seconds, so the page opens on the last list this member saw and swaps in the fresh one.
+// Kept for this browser tab only, under the signed-in member's id.
+const last = new Map();
+const snapKey = (key) => { try { return typeof ME !== 'undefined' && ME && ME.id ? 'fran_routines:' + ME.id + ':' + key : null; } catch { return null; } };
+function remember(key, data) { last.set(key, data); try { const k = snapKey(key); if (k) sessionStorage.setItem(k, JSON.stringify(data)); } catch { /* storage full or off */ } }
+function recall(key) { if (last.has(key)) return last.get(key); try { const k = snapKey(key), raw = k && sessionStorage.getItem(k), data = raw && JSON.parse(raw); if (data && Array.isArray(data.routines)) { last.set(key, data); return data; } } catch { /* unreadable snapshot */ } return null; }
+const skeleton = '<div class="frt"><div class="frt-skel" role="status" aria-label="Loading routines"><b></b><i></i><span></span><span></span><span></span></div></div>';
 let demoState = null;
 const keyOf = (w) => (w && typeof w === 'object' ? w.id : w) && (w && typeof w === 'object' ? w.id : w) !== 'all' ? String(w && typeof w === 'object' ? w.id : w) : 'portfolio';
 async function api(input) {
@@ -97,7 +104,7 @@ async function api(input) {
 function load(key, demo, force) {
   if (demo) { if (!demoState || force === 'reset') demoState = demoFixture(/empty/.test(params.get('routines') || '') || window.FRAN_ROUTINES_DEMO_EMPTY === true); const s = key === 'portfolio' ? demoState : { ...demoState, scope: { kind: 'store', wallet_id: key, name: (demoState.stores.find((x) => x.id === key) || {}).name || 'Store', role: 'owner' }, routines: demoState.routines.filter((r) => r.wallet_id === key || r.wallet_id == null) }; return Promise.resolve(s); }
   if (!force && cache.has(key) && Date.now() - cache.get(key).at < 60000) return cache.get(key).p;
-  const p = api({ action: 'list', wallet_id: key === 'portfolio' ? null : key }); cache.set(key, { at: Date.now(), p }); p.catch(() => cache.delete(key)); return p;
+  const p = api({ action: 'list', wallet_id: key === 'portfolio' ? null : key }); cache.set(key, { at: Date.now(), p }); p.then((d) => remember(key, d), () => cache.delete(key)); return p;
 }
 async function mutate(view, input) {
   if (view.demo) {
@@ -252,7 +259,7 @@ function mount(container, wallet, opts = {}) {
   const view = { host: container, key: keyOf(wallet), demo: !!opts.demo || demoWanted(), kind: 'page' };
   view.refresh = async (force) => {
     const ticket = (view.ticket = (view.ticket || 0) + 1);
-    if (!container.firstChild) container.innerHTML = '<div class="frt"><p class="frt-loading" role="status">Loading routines…</p></div>';
+    if (!container.firstChild) { const snap = view.demo ? null : recall(view.key); container.innerHTML = skeleton; if (snap) try { container.innerHTML = '<div class="frt" data-frt-stale>' + page(view, { ...snap, now: new Date().toISOString() }) + '</div>'; wire(view); } catch { container.innerHTML = skeleton; } }
     try { const data = await load(view.key, view.demo, force); if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt">' + page(view, data) + '</div>'; wire(view); }
     catch (e) { if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt"><div class="frt-error"><p>' + E(e.message) + '</p><button type="button" class="frt-btn frt-ghost">Try again</button></div></div>'; container.querySelector('button').onclick = () => view.refresh(true); }
   };
@@ -284,7 +291,12 @@ function widget(container, wallet, opts = {}) {
 const activeKey = () => { try { return typeof WALLET_ID !== 'undefined' && WALLET_ID !== 'all' ? WALLET_ID : null; } catch { return null; } };
 function autoMount() { const host = document.getElementById('fw-routines'); if (host) mount(host, activeKey()); }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-page="routines"],[data-goto="routines"]')) autoMount(); });
-window.addEventListener('fran:location', () => { cache.clear(); if (document.getElementById('page-routines')?.classList.contains('active')) autoMount(); });
+let warmed = null;
+// Signing out forgets the lists kept for this tab.
+document.addEventListener('click', (e) => { if (!e.target.closest('#signout')) return; last.clear(); warmed = null; try { Object.keys(sessionStorage).filter((k) => k.startsWith('fran_routines:')).forEach((k) => sessionStorage.removeItem(k)); } catch { /* storage off */ } }, true);
+window.addEventListener('fran:location', (e) => { cache.clear(); if (document.getElementById('page-routines')?.classList.contains('active')) autoMount();
+  // Start the list call as soon as the store is known, so it is ready (or nearly) by the time Routines is opened.
+  else { const key = keyOf(activeKey()); if (e.detail?.wallet && warmed !== key && !demoWanted()) { warmed = key; load(key, false).catch(() => {}); } } });
 
 window.FranRoutines = { mount, widget, refresh: () => { cache.clear(); rerenderAll(false); }, _demoFixture: demoFixture };
 })();

@@ -82,7 +82,7 @@
         },
         {
           "heading": "How does it work?",
-          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>Your provider submits the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
+          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>Your provider submits the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p><a href=\"/insights/what-happens-after-you-pay-to-form-an-llc/\">See what happens after you pay</a>, stage by stage.</p><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
         },
         {
           "heading": "Start with the decisions that affect the paperwork",
@@ -697,6 +697,80 @@
       "faqs": [],
       "image": null,
       "updated": "2026-11-27",
+      "widget": null
+    },
+    {
+      "slug": "insights/what-happens-after-you-pay-to-form-an-llc",
+      "title": "What Happens After You Pay to Form an LLC | FranWallet",
+      "h1": "What happens after you pay to form your franchise LLC",
+      "description": "After you pay, your filing is placed with a registered agent, the state reviews it, and then you get your EIN and open a bank account. Here is each stage and what you can do while you wait.",
+      "sections": [
+        {
+          "heading": "What happens right after you pay?",
+          "html": "<p><strong>Paying does not create the company. The state does, when it approves the filing.</strong> After you pay in FranWallet, the filing moves through four stages, and your wallet shows which one you are in.</p><table><caption>From payment to a company you can use</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Who does it</th><th scope=\"col\">What you do</th></tr></thead><tbody><tr><th scope=\"row\">1. Paid</th><td>You, through Stripe checkout</td><td>Keep your receipt</td></tr><tr><th scope=\"row\">2. Filing placed</th><td>Your FranWallet formation team places it with Northwest Registered Agent</td><td>Answer if the team asks for a missing detail</td></tr><tr><th scope=\"row\">3. State review</th><td>The state where you are forming the company</td><td>Nothing for the filing. Prepare for opening</td></tr><tr><th scope=\"row\">4. Approved</th><td>The state approves the filing</td><td>Get your EIN, sign your company documents, open a bank account</td></tr></tbody></table><p>You do not need to stay on the page. You can close your wallet and come back to see where the filing stands.</p>"
+        },
+        {
+          "heading": "How long does the state take?",
+          "html": "<p>It depends on the state and how busy it is, so FranWallet does not promise a date. Some states approve online filings quickly and others take longer. Your wallet shows when the filing is complete. If your lease signing or loan closing depends on the company existing, tell your formation team your date as early as you can.</p>"
+        },
+        {
+          "heading": "What can you do while you wait?",
+          "html": "<p>Several opening tasks do not need the company to exist yet:</p><ul><li><strong>Work out what it costs to open.</strong> List your build-out, equipment, fees and working capital, and how you will fund them. Lenders and franchisors usually ask for this.</li><li><strong>Decide who runs the company.</strong> For an LLC, that is the owners themselves or a manager you name. Your formation team may ask.</li><li><strong>Bring in your accountant or attorney.</strong> They can review your plan before you sign a lease or loan.</li><li><strong>Compare insurance.</strong> Landlords and franchisors commonly ask for proof of coverage before opening.</li><li><strong>Read your lease draft.</strong> Check which legal name the landlord expects on it.</li></ul><p>Avoid signing a lease, loan or franchise agreement in the company’s name until the state has approved it, unless your attorney tells you otherwise.</p>"
+        },
+        {
+          "heading": "What comes after the state approves?",
+          "html": "<ol><li><strong>Get your EIN from the IRS.</strong> An EIN is the company’s federal tax ID. It is free when you apply directly with the IRS, and the IRS tells you to form the company with the state first. FranWallet’s formation price does not include the EIN today. Your wallet links you to the IRS application and has a place to save the number.</li><li><strong>Put ownership in writing.</strong> An LLC uses an operating agreement and a corporation uses bylaws. Banks often ask for it. An attorney can draft one for you.</li><li><strong>Open a business bank account.</strong> Ask your bank for its document list. Most want the state approval, the EIN letter and your ownership document.</li></ol><p>When you apply for the EIN, the IRS asks for the Social Security number or ITIN of the person responsible for the company. Enter it only on the IRS’s own site. FranWallet does not ask for it.</p>"
+        },
+        {
+          "heading": "Can you change something or cancel after paying?",
+          "html": "<p>Yes, if you act early. Message your formation team from your wallet to correct a name, owner or address. You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable, and a change usually means a separate amendment filed with the state.</p><p>FranWallet is not a law firm and does not give legal or tax advice.</p>"
+        }
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "insights/franchise-entity-setup-checklist",
+        "insights/franchise-opening-checklist"
+      ],
+      "cta": {
+        "label": "Start your company",
+        "href": "/wallet?intent=new&start=company"
+      },
+      "kind": "article",
+      "sources": [
+        [
+          "IRS: get an employer identification number",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number"
+        ],
+        [
+          "IRS: limited liability companies",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/limited-liability-company-llc"
+        ]
+      ],
+      "eyebrow": "Franchise owner resources",
+      "faqs": [
+        [
+          "Is my LLC official as soon as I pay?",
+          "No. The company exists once the state approves the filing. Until then your wallet shows the filing as paid, placed or in state review."
+        ],
+        [
+          "Is the EIN included when I form a company with FranWallet?",
+          "Not today. The EIN is free from the IRS, and you apply for it after the state approves the company. Your wallet links to the IRS application and saves the number."
+        ],
+        [
+          "Will FranWallet ask for my Social Security number?",
+          "No. The IRS asks for it on its own EIN application. Enter it only on IRS.gov."
+        ],
+        [
+          "Can I get a refund after paying?",
+          "You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable."
+        ],
+        [
+          "What can I do while the state reviews my filing?",
+          "Plan your opening costs, decide who runs the company, bring in your accountant or attorney, compare insurance and review your lease draft."
+        ]
+      ],
+      "image": null,
+      "updated": "2026-12-24",
       "widget": null
     },
     {

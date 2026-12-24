@@ -132,7 +132,18 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     bill_connections: empty ? [] : [{ company: 'Maple Street Cookies LLC', history_start: day(120, now), last_synced: iso(now - 20 * 60e3), backfilling: false, last_error: null }] };
   ledger.ledger_names = ledger.ledger_accounts.map((a) => a.label); ledger.chart_synced_at = iso(now - 6 * 3600e3); ledger.debts = [];
 
-  return { MEMBER, WALLET, member, wallet, bankRows, location, summary, lifecycle, billing, ledger };
+  // "parent" variant: the signed-in wallet is a holding company with two stores; the loans are saved on the stores.
+  const wallets = [wallet]; const childLocations = {};
+  if (variant === 'parent') {
+    wallet.name = 'Maple Holdings Inc.'; wallet.wallet_type = 'holding'; location.wallet.name = wallet.name; location.wallet.wallet_type = 'holding';
+    location.records = location.records.filter((r) => r.kind !== 'debt');
+    const kids = [['00000000-0000-4000-8000-0000000000c1', 'Maple Street', [debts[0]]], ['00000000-0000-4000-8000-0000000000c2', 'Oak Avenue', [debts[1]]]];
+    for (const [id, name, rows] of kids) {
+      wallets.push({ ...wallet, id, name, wallet_type: 'location', parent_wallet_id: WALLET });
+      childLocations[id] = { wallet: { id, name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records: rows.map((r) => ({ ...r, wallet_id: id })) };
+    }
+  }
+  return { MEMBER, WALLET, member, wallet, wallets, childLocations, bankRows, location, summary, lifecycle, billing, ledger };
 }
 
 // Answers one request to the backend. Returns a JSON-serialisable body; unknown calls get an empty, harmless answer.
@@ -143,7 +154,7 @@ export function respond(fx, { method, path, query, body }) {
     const table = path.slice('/rest/v1/'.length);
     if (method !== 'GET') return [];
     if (table === 'members') return [fx.member];
-    if (table === 'wallets') return [fx.wallet];
+    if (table === 'wallets') return fx.wallets;
     if (table === 'bank_connections') return fx.bankRows;
     return [];
   }
@@ -152,7 +163,7 @@ export function respond(fx, { method, path, query, body }) {
     const fn = path.slice('/functions/v1/'.length), action = body?.action;
     if (fn === 'location') {
       if (action === 'list_locations') return { locations: [] };
-      if (action === 'load') return fx.location;
+      if (action === 'load') return fx.childLocations[body?.wallet_id] || fx.location;
       if (action === 'portfolio_summary') return { summary: fx.summary };
       if (action === 'plan_load') return { versions: [] };
       if (action === 'support_inbox') return { requests: [] };

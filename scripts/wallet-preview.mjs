@@ -44,10 +44,11 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: fx.MEMBER, email: fx.member.email, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 }) + '.preview';
 const session = { access_token: token, refresh_token: 'preview', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   user: { id: fx.MEMBER, aud: 'authenticated', role: 'authenticated', email: fx.member.email, app_metadata: {}, user_metadata: {}, created_at: fx.member.created_at } };
-await context.addInitScript(([key, value, memberId]) => {
+await context.addInitScript(([key, value, memberId, walletId]) => {
   localStorage.setItem(key, value);
   localStorage.setItem('fran_tour_done:' + memberId, '1'); localStorage.setItem('fran_name_prompted:' + memberId, '1');
-}, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify(session), fx.MEMBER]);
+  localStorage.setItem('fran_wallet_active_' + memberId, walletId);
+}, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify(session), fx.MEMBER, fx.WALLET]);
 
 const unknown = new Set();
 await context.route('**/*', async (route) => {

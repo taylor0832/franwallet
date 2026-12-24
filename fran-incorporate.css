@@ -215,3 +215,87 @@
 /* Company setup sits inside a tab panel. Hide only what is beside it, never the panels or the tabs, so the page can't go blank. */
 #fw-entity.finc-focus>[data-workspace-panel=entity]>:not(.life-entity-section),#fw-entity.finc-focus .life-entity-section>:not(#life-formation){display:none}
 @container (max-width:760px){.finc-layout.is-review .finc-card{display:none}.finc [data-finc-pay]{width:100%}.finc .finc-next li{gap:0 12px}.finc .finc-next ol{gap:10px}.finc .finc-who{font-size:11px;line-height:1.4}}
+
+/* After payment: the company's nameplate and filing progress, one next move, then quiet reference below. */
+.finc:has(.finc-paid){padding:0;overflow:hidden}
+.finc-paid{display:block}
+.finc-hero{padding:34px 36px 30px;background:var(--finc-evergreen);color:#fff}
+.finc .finc-hero :is(p,h3,b,small){color:#fff}
+.finc .finc-hero-lead{margin:0 0 14px;font-size:16px;font-weight:600}
+.finc .finc-plate{margin:0;font-size:clamp(28px,5cqi,46px);line-height:1.08;letter-spacing:-.035em;font-weight:650;text-wrap:balance;overflow-wrap:anywhere}
+.finc .finc-hero-copy{margin:14px 0 0;max-width:62ch;color:#dbe9e1;font-size:15px}
+.finc-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:30px 0 0;padding:0;list-style:none}
+.finc-track li{position:relative;padding-right:14px}
+.finc-track li::before{content:'';position:absolute;top:12px;left:0;right:0;height:3px;background:rgba(255,255,255,.24)}
+.finc-track li:last-child::before{right:auto;width:26px}
+.finc-track .is-done::before{background:#fff;transform-origin:left}
+.finc-stop{position:relative;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--finc-evergreen);border:3px solid #7fa596;font-size:13px;font-weight:700}
+.is-done>.finc-stop{background:#fff;border-color:#fff;color:var(--finc-evergreen)}
+.is-now>.finc-stop{border-color:#fff;background:var(--finc-action);box-shadow:0 0 0 5px rgba(255,255,255,.16)}
+.finc-stop-copy{display:block;margin-top:10px}
+.finc-stop-copy b{display:block;font-size:14px;font-weight:600;line-height:1.35}
+.finc .finc-stop-copy small{display:block;margin-top:2px;font-size:13px;color:#cfe3d8}
+.finc-track.is-new .is-done::before{animation:finc-fill .7s ease-out both}
+@keyframes finc-fill{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.finc-track.is-new .is-done::before{animation:none}}
+
+.finc-move{display:grid;grid-template-columns:44px minmax(0,1fr);gap:18px;padding:30px 36px 28px}
+.finc-fran{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--finc-tint);color:var(--finc-evergreen);font-size:19px;font-weight:700}
+.finc .finc-say{margin:0 0 2px;color:var(--finc-muted)}
+.finc-move h4{margin:0 0 6px;font-size:24px;line-height:1.25;letter-spacing:-.02em}
+.finc-move h4:focus{outline:none}
+.finc-move p{font-size:15px}
+.finc-move-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px}
+.finc-move .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
+.finc-move .btn-primary{background:var(--finc-action);border-color:var(--finc-action);color:#fff}
+.finc-move .btn-primary:hover{background:var(--finc-action-hover)}
+.finc-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px;margin-top:16px}
+.finc-pick button{min-height:60px;padding:12px 18px;border:2px solid var(--finc-field);border-radius:10px;background:#fff;color:var(--finc-ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+.finc-pick button:hover{border-color:var(--finc-evergreen);background:var(--finc-tint)}
+.finc-do{margin:16px 0 0;padding:0;list-style:none;counter-reset:do;display:grid;gap:18px}
+.finc-do li{position:relative;padding-left:38px;counter-increment:do}
+.finc-do li::before{content:counter(do);position:absolute;left:0;top:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--finc-tint);color:var(--finc-evergreen);font-size:13px;font-weight:700}
+.finc-do p{margin:0 0 10px}.finc-do label{display:block;font-size:15px;margin-bottom:8px}
+.finc-ein{display:flex;gap:10px;max-width:360px}
+.finc .finc-ein input{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.finc-paid>.finc-status{padding:0 36px 0 98px;margin:0!important}.finc-paid>.finc-status:not(:empty){padding-bottom:18px}
+.finc-paid>.finc-status:empty{min-height:0}
+
+.finc-road,.finc-receipt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px;padding:26px 36px;border-top:1px solid var(--finc-line)}
+.finc-road{background:var(--finc-canvas)}.finc-road.is-single{grid-template-columns:minmax(0,1fr)}
+.finc-road ul{margin:8px 0 0;padding:0;list-style:none}
+.finc-road li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.finc-road li small{font-size:13px;color:var(--finc-muted)}
+.finc-road li em{display:block;font-style:normal;font-size:13px;color:var(--finc-muted)}
+.finc-road .is-later{align-items:start;padding:5px 0}.finc-road .is-later .finc-tick{border-style:dashed;margin-top:3px}
+.finc-tick{display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--finc-field);border-radius:50%;font-size:11px;font-weight:700;color:#fff}
+.finc-road .is-done .finc-tick{background:var(--finc-evergreen);border-color:var(--finc-evergreen)}
+.finc-road .is-now{font-weight:600}.finc-road .is-now .finc-tick{border-color:var(--finc-action)}.finc-road .is-now small{color:var(--finc-attn-text)}
+.finc-receipt dl{display:grid;gap:8px;margin:8px 0 0}
+.finc-receipt dl div{display:flex;justify-content:space-between;gap:18px}
+.finc-receipt dt{color:var(--finc-muted)}.finc-receipt dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.finc-receipt>div:first-child dl div:last-child :is(dt,dd){font-weight:650;color:var(--finc-ink)}
+.finc .finc-receipt-foot{grid-column:1/-1;margin:0;max-width:none}.finc-receipt-foot .finc-link{margin-right:16px}
+@container (max-width:760px){
+ .finc-hero{padding:26px 20px 24px}
+ .finc-track{grid-template-columns:1fr;margin-top:24px}
+ .finc-track li{display:grid;grid-template-columns:27px minmax(0,1fr);gap:14px;padding:0 0 18px}
+ .finc-track li:last-child{padding-bottom:0}
+ .finc-track li::before,.finc-track li:last-child::before{top:0;bottom:0;left:12px;right:auto;width:3px;height:auto}
+ .finc-track li:last-child::before{display:none}
+ .finc-track.is-new .is-done::before{animation:none}
+ .finc-stop-copy{margin-top:1px}
+ .finc-move{grid-template-columns:minmax(0,1fr);gap:12px;padding:24px 20px}
+ .finc-move h4{font-size:22px}
+ .finc-pick{grid-template-columns:1fr}
+ .finc-move-actions .btn,.finc-do .btn-primary{width:100%}
+ .finc-paid>.finc-status{padding-left:20px;padding-right:20px}
+ .finc-road,.finc-receipt{grid-template-columns:minmax(0,1fr);padding:24px 20px}
+}
+#life-formation .finc-hero .finc-plate{color:#fff}
+.finc-receipt>div:first-child dd{white-space:nowrap}
+.finc .finc-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:26px 0 0;max-width:none}
+.finc-share button{min-height:44px;padding:0 18px;border:2px solid #fff;border-radius:8px;background:none;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.finc-share button:hover{background:#fff;color:var(--finc-evergreen)}
+.finc .finc-share button:focus-visible{outline-color:#fff}
+.finc .finc-plate:focus-visible{outline:none}

@@ -856,3 +856,10 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 #view-wallet .wallet-heading>.fran-page-guide{margin-left:auto!important}
 @media(max-width:760px){#view-wallet #page-company>.main-hdr{flex-direction:row;align-items:center;justify-content:flex-start}#view-wallet #page-company>.main-hdr>h1{flex-basis:100%}}
 #view-wallet .service-start-card>p{margin:0 0 16px;font-size:14px;color:#566b63}
+/* Charts with no negative month use the full height: the zero line sits at the bottom instead of halfway up */
+#view-wallet .wallet-chart.all-up .wallet-bar-space:after{top:auto;bottom:0}
+#view-wallet .wallet-chart.all-up .wallet-bar-space i{bottom:0}
+/* Home: no clipped labels, and a short phrase in the side panel never breaks across two lines */
+#view-wallet .sx-card-label{white-space:normal;overflow:visible}
+#view-wallet .wallet-core-records small,#view-wallet .design-core-records small{white-space:normal!important;display:block;overflow:visible;overflow-wrap:anywhere;max-width:100%}
+#view-wallet .sx-strip>div:last-child:nth-child(odd){grid-column:1/-1}#view-wallet .sx-strip dd{line-height:1.15}

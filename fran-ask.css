@@ -14,3 +14,43 @@
 #page-ask .ask-outcome-turn h3{font-size:22px;line-height:1.3;letter-spacing:-.02em;color:#193d33;margin:12px 0}
 .ask-outcome-turn .ask-inline-actions button:first-child{background:#fff;color:#24543f;border-color:#bfd3c3}
 .ask-outcome-turn .ask-inline-actions button:hover:not(:disabled){background:#e4eee3;border-color:#648d73}
+/* Landing: a greeting, the composer first, then questions and figures drawn from what this Wallet holds. */
+#page-ask{max-width:920px}
+.ask-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ask-hero{justify-content:center;text-align:center;margin:34px 0 26px}.ask-hero>div{display:flex;flex-direction:column;align-items:center;min-width:0}
+.ask-hero .ask-scope{display:inline-flex;align-items:baseline;gap:8px;max-width:100%;padding:6px 14px;border-radius:999px;background:#eef4e9;border-color:#d2dfcd;font-size:13px;font-weight:600}
+#page-ask .ask-hero .ask-scope small{display:inline;margin:0;font-size:12px;font-weight:400}
+.ask-hero h1{font-size:44px;margin:18px 0 8px}.ask-hero p{margin:0}
+#page-ask .ask-layout{grid-template-columns:minmax(0,1fr);gap:30px}
+.ask-conversation{display:flex;flex-direction:column}.ask-conversation .wallet-dialog{order:1;margin:0}.ask-conversation .ask-saved-chats{order:2;margin:20px 0 0;background:transparent}
+.ask-conversation .wallet-dialog-content{display:flex;flex-direction:column}
+.ask-conversation #wallet-ai-history{order:1}.ask-conversation #wallet-ai-form{order:2;padding:10px;border-radius:22px;border-color:#a9c4b1;box-shadow:0 10px 34px #193d3314}
+.ask-conversation #wallet-ai-form>div{display:flex;gap:8px;align-items:center}
+.ask-conversation #wallet-ai-form input{border:0;background:transparent;font-size:17px;padding:14px 12px}.ask-conversation #wallet-ai-form input:focus{outline:none}
+.ask-conversation #wallet-ai-form:focus-within{border-color:#245c46;box-shadow:0 0 0 3px #245c4626,0 10px 34px #193d3314}
+.ask-conversation #wallet-ai-form .wallet-button{flex:none;min-height:48px;border-radius:14px;padding:0 20px}
+.ask-conversation .wallet-ai-suggestions{display:none}
+.ask-landing{order:3}.ask-conversation .wallet-ai-intro{order:5;justify-content:center;margin:26px auto 0;max-width:640px}.ask-conversation .wallet-ai-intro p{margin:0}
+.ask-conversation .wallet-dialog-content>.wallet-button{order:6;align-self:center;margin-top:14px}
+.ask-starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.ask-starters button{min-height:44px;padding:9px 16px;border:1px solid #cbd9ce;border-radius:999px;background:#fff;color:#1f4c3c;font:500 14px 'DM Sans',sans-serif;cursor:pointer;text-align:left}
+.ask-starters button:hover{background:#eef4e9;border-color:#8fb09a}.ask-starters .ask-starter-setup{background:transparent;border-style:dashed;color:#3e574b}
+.ask-glance{margin-top:34px}.ask-glance h2{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#52695d;text-align:center}
+.ask-glance>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.ask-glance button{display:flex;flex-direction:column;gap:3px;min-width:0;padding:16px 18px;border:1px solid #dce5d8;border-radius:16px;background:#fff;color:#193d33;text-align:left;font:inherit;cursor:pointer;box-shadow:0 1px 2px #193d330a}
+.ask-glance button:hover{border-color:#8fb09a;background:#fbfdf9}.ask-glance span{font-size:12.5px;font-weight:600;color:#3e574b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask-glance strong{font:600 28px/1.15 'Fraunces',Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}.ask-glance small{font-size:12px;color:#52695d}
+.ask-glance em{margin-top:8px;font-style:normal;font-size:12.5px;font-weight:600;color:#a94425}
+.ask-starters button:focus-visible,.ask-glance button:focus-visible{outline:2px solid #a94425;outline-offset:3px}
+#page-ask:has(#wallet-ai-history>article) .ask-landing,#page-ask:has(#wallet-ai-history>article) .ask-hero .ask-scope small{display:none}
+#page-ask:has(#wallet-ai-history>article) .ask-hero{margin:0 0 14px}#page-ask:has(#wallet-ai-history>article) .ask-hero h1{margin:10px 0 0}
+#page-ask .ask-sources{background:transparent}#page-ask .ask-sources .ask-source-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+#page-ask .ask-sources .ask-library{width:auto}
+@media(max-width:600px){.ask-hero{align-items:center;margin:14px 0 18px}.ask-hero h1{font-size:32px}#page-ask .ask-sources .ask-source-list{grid-template-columns:minmax(0,1fr)}.ask-starters{justify-content:flex-start}.ask-glance>div{grid-template-columns:repeat(2,minmax(0,1fr))}.ask-glance strong{font-size:23px}.ask-conversation #wallet-ai-form>div{flex-direction:row}}
+#page-ask .ask-hero>div{width:100%;text-align:center}#page-ask .ask-hero h1{font:500 44px/1.15 'Fraunces',Georgia,serif;letter-spacing:-.01em;margin:18px 0 8px}
+#page-ask .ask-conversation #wallet-ai-form input,#page-ask .ask-conversation #wallet-ai-form input:focus,#page-ask .ask-conversation #wallet-ai-form input:focus-visible{border:0;outline:0;box-shadow:none;background:transparent}
+@media(max-width:600px){#page-ask .ask-hero h1{font-size:32px}}
+#page-ask:has(#wallet-ai-history>article) .ask-hero h1{font-size:26px;margin:10px 0 0}
+/* The composer shows focus on its whole frame, so the field inside does not draw a second ring. */
+#page-ask .ask-conversation #wallet-ai-form input:focus-visible{outline:0!important}
+@media(max-width:600px){.ask-conversation #wallet-ai-form input{font-size:16px;padding:12px 8px}.ask-conversation #wallet-ai-form .wallet-button{padding:0 14px}}

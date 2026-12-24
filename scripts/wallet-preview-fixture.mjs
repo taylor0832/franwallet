@@ -55,7 +55,13 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     record('debt', 'sba', { lender: 'Example Community Bank', reference: 'SBA 7(a) ••2291', balance: 286400, payment: 4180, apr: 10.25, as_of: day(12, now), maturity: '2033-06-01', original_amount: 350000, source: 'Loan statement' }),
     record('debt', 'equip', { lender: 'Sample Equipment Finance', reference: 'Oven lease ••0417', balance: 21850, payment: 742, apr: 8.9, as_of: day(12, now), maturity: '2029-03-01', original_amount: 38000, source: 'Lease agreement' }),
   ];
-  const records = [...statements, ...debts];
+  // Three invented policies: one mid-term, one renewing soon, one with its term still to confirm.
+  const policies = empty || variant === 'nopolicy' ? [] : [
+    ['gl', 'General liability', 'Example Mutual Insurance', 'GL-000-4821', 3840, day(200, now), day(-165, now), { general_liability_each_occurrence: 1000000, general_liability_aggregate: 2000000 }],
+    ['property', 'Business property', 'Example Mutual Insurance', 'BP-000-7730', 2260, day(320, now), day(-45, now), { business_personal_property: 250000, tenant_betterments_improvements: 150000, property_deductible: 2500 }],
+    ['wc', 'Workers compensation', 'Sample Casualty Co.', 'WC-000-9012', 5120, null, null, { employers_liability_each_accident: 1000000 }],
+  ].map(([key, coverage_type, carrier, policy_number, annual_premium, effective, expiration, limits]) => record('document', 'policy-' + key, { name: coverage_type + ' policy.pdf', document_type: 'insurance_policy', coverage_type, carrier, policy_number, annual_premium, effective, expiration, agency: 'Sample Agency', ...limits }));
+  const records = [...statements, ...debts, ...policies];
 
   const location = { wallet: { id: WALLET, name: wallet.name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records,
     banks: bankRows.map(({ item_id, institution, last_synced, accounts }) => ({ item_id, institution, last_synced, accounts })), books, rooms: [], reviews: [], payroll_access: [], team: [], goals: [] };

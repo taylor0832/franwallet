@@ -823,3 +823,10 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .wallet-insurance-summary{flex-wrap:wrap}.wallet-insurance-summary:has(>div:nth-child(4))>div:last-child{flex-basis:100%;padding-top:16px;border-top:1px solid var(--wallet-line)}
 .wallet-policy-none{padding:30px 28px;border:1px dashed #cfdcd3;border-radius:16px;background:#fbfcfa;margin-bottom:20px}.wallet-policy-none h3{margin:0 0 6px;font-size:18px}.wallet-policy-none p{margin:0 0 16px;max-width:560px;color:var(--wallet-muted)}
 #view-wallet .wallet-policy[open] summary:after{color:#fff}#view-wallet .wallet-policy[open] summary .wallet-policy-unit{color:#d8e8dc}
+/* Page headers: title on the left, every action grouped on the right (they were spread evenly across the row) */
+#view-wallet .main-hdr,#view-wallet .wallet-heading{justify-content:flex-start}
+#view-wallet .main-hdr>:first-child,#view-wallet .wallet-heading>:first-child{margin-right:auto}
+#view-wallet .main-hdr>:not(:first-child),#view-wallet .wallet-heading>:not(:first-child){margin-left:0!important}
+#view-wallet .wallet-heading>.fran-page-guide{margin-left:auto!important}
+@media(max-width:760px){#view-wallet #page-company>.main-hdr{flex-direction:row;align-items:center;justify-content:flex-start}#view-wallet #page-company>.main-hdr>h1{flex-basis:100%}}
+#view-wallet .service-start-card>p{margin:0 0 16px;font-size:14px;color:#566b63}

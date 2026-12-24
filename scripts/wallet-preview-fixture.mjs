@@ -55,7 +55,13 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     record('debt', 'sba', { lender: 'Example Community Bank', reference: 'SBA 7(a) ••2291', balance: 286400, payment: 4180, apr: 10.25, as_of: day(12, now), maturity: '2033-06-01', original_amount: 350000, source: 'Loan statement' }),
     record('debt', 'equip', { lender: 'Sample Equipment Finance', reference: 'Oven lease ••0417', balance: 21850, payment: 742, apr: 8.9, as_of: day(12, now), maturity: '2029-03-01', original_amount: 38000, source: 'Lease agreement' }),
   ];
-  const records = [...statements, ...debts];
+  // Three invented policies: one mid-term, one renewing soon, one with its term still to confirm.
+  const policies = empty || variant === 'nopolicy' ? [] : [
+    ['gl', 'General liability', 'Example Mutual Insurance', 'GL-000-4821', 3840, day(200, now), day(-165, now), { general_liability_each_occurrence: 1000000, general_liability_aggregate: 2000000 }],
+    ['property', 'Business property', 'Example Mutual Insurance', 'BP-000-7730', 2260, day(320, now), day(-45, now), { business_personal_property: 250000, tenant_betterments_improvements: 150000, property_deductible: 2500 }],
+    ['wc', 'Workers compensation', 'Sample Casualty Co.', 'WC-000-9012', 5120, null, null, { employers_liability_each_accident: 1000000 }],
+  ].map(([key, coverage_type, carrier, policy_number, annual_premium, effective, expiration, limits]) => record('document', 'policy-' + key, { name: coverage_type + ' policy.pdf', document_type: 'insurance_policy', coverage_type, carrier, policy_number, annual_premium, effective, expiration, agency: 'Sample Agency', ...limits }));
+  const records = [...statements, ...debts, ...policies];
 
   const location = { wallet: { id: WALLET, name: wallet.name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records,
     banks: bankRows.map(({ item_id, institution, last_synced, accounts }) => ({ item_id, institution, last_synced, accounts })), books, rooms: [], reviews: [], payroll_access: [], team: [], goals: [] };
@@ -119,7 +125,18 @@ export function respond(fx, { method, path, query, body }) {
       if (action === 'plan_load') return { versions: [] };
       if (action === 'support_inbox') return { requests: [] };
       if (action === 'ingestion_status') return { banks: [], sources: [] };
-      if (action === 'wallet_health') return { sources: [], files: {}, checked_at: new Date().toISOString() };
+      if (action === 'wallet_health') { const none = !fx.ledger.accounts.length, at = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+        return { checked_at: new Date().toISOString(), ai: { configured: true }, intake: [], tickets: [],
+          delivery: { slack_pending: 0, slack_failed: 0, email_failed: 0, ingress_failed: 0, failed_requests: [] },
+          counts: none ? { originals: 0, indexed: 0, queued: 0, failed: 0 } : { originals: 9, indexed: 8, queued: 1, failed: 0 },
+          banks: none ? [] : [{ name: 'First Example Bank', accounts: 2, state: 'saved', updated_at: at(3), note: 'Balances are a saved snapshot.' }],
+          bill: none ? [] : [{ name: 'Maple Street Cookies LLC', state: 'recent', updated_at: at(0.4), note: 'Card spend, last 120 days.' }],
+          books: none ? [] : [{ name: 'Maple Street Cookies LLC', freshness: 'recent', report_updated_at: at(6), latest_period: 'Nov 2026', note: 'Books not closed yet.' }],
+          payroll: none ? { entries: 0, state: 'not_connected', latest_period_end: null, current_year_entries: 0, reported_year: new Date().getFullYear(), unbounded_entries: 0 }
+            : { entries: 24, state: 'ok', latest_period_end: at(24 * 9), current_year_entries: 24, reported_year: new Date().getFullYear(), unbounded_entries: 0 },
+          files: none ? [] : [['Lease - Maple Street.pdf', 'Lease', 'current', 14, 14], ['General liability policy.pdf', 'Insurance', 'current', 22, 22], ['2025 tax return.pdf', 'Tax', 'incomplete', 41, 33], ['Franchise agreement.pdf', 'Franchise', 'queued', 0, 0]]
+            .map(([name, category, state, pages, readable_pages], i) => ({ id: 'file-' + i, name, category, state, pages, readable_pages, retryable: false })),
+          missing: none ? [{ label: 'Lease' }, { label: 'Insurance policy' }, { label: 'Franchise agreement' }] : [{ label: 'Workers compensation policy' }] }; }
       return {};
     }
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};
@@ -129,7 +146,7 @@ export function respond(fx, { method, path, query, body }) {
     if (fn === 'ramp') return { summary: null, businesses: [] };
     if (fn === 'plaid') return { ok: true, synced: 'preview' };
     if (fn === 'gusto' || fn === 'qbo') return { production: true, can_connect: true };
-    if (fn === 'routines') return { scope: { kind: 'store', role: 'owner', stores: 1 }, stores: [{ id: fx.WALLET, name: fx.wallet.name }], now: new Date().toISOString(), timezone: 'America/Denver', routines: [], bundles: [] };
+    if (fn === 'routines') return { scope: { kind: 'store', wallet_id: fx.WALLET, name: fx.wallet.name, role: 'owner', stores: 1 }, stores: [{ id: fx.WALLET, name: fx.wallet.name }], now: new Date().toISOString(), timezone: 'America/Denver', routines: [], bundles: [], team: [], channels: { email: 'ready', slack: 'not_configured', sms: 'not_configured', reminders: 'enabled' }, automations: { items: [] } };
     return {};
   }
   return {};

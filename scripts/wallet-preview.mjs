@@ -3,7 +3,7 @@
 // It serves this folder locally, answers every backend call from scripts/wallet-preview-fixture.mjs,
 // and never contacts the real backend, so no real store's numbers can end up in a screenshot.
 //
-//   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full] [--click '<selector>']
+//   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full] [--click '<selector>'] [--slow routines=6000]
 //   A view may carry a step after a colon: banking:accounts clicks the Finance "accounts" tab.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -18,6 +18,8 @@ const out = path.resolve(String(arg('out', path.join(root, '.preview-shots'))));
 const views = String(arg('views', 'dashboard,banking')).split(',').filter(Boolean);
 const width = Number(arg('width', 1280)), height = Number(arg('height', 900));
 const variant = String(arg('variant', 'operating')), full = process.argv.includes('--full'), tag = String(arg('tag', '')), click = arg('click', '');
+// --slow routines=6000 holds one backend function's answers back, to look at loading states.
+const [slowFn, slowMs] = String(arg('slow', '')).split('=');
 const BACKEND = 'nlshvthmcnwuygaeague.supabase.co';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.inc': 'text/html' };
 
@@ -56,6 +58,7 @@ await context.route('**/*', async (route) => {
     let body = null; try { body = JSON.parse(req.postData() || 'null'); } catch { /* not JSON */ }
     const answer = respond(fx, { method: req.method(), path: url.pathname, query: url.searchParams, body });
     if (answer && typeof answer === 'object' && !Array.isArray(answer) && !Object.keys(answer).length) unknown.add(req.method() + ' ' + url.pathname + (body?.action ? ' ' + body.action : ''));
+    if (slowFn && url.pathname.endsWith('/' + slowFn)) await new Promise((r) => setTimeout(r, slowMs));
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) });
   }
   // The supabase client and fonts load from their CDNs; analytics and everything else stay off.

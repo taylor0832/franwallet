@@ -13,6 +13,8 @@ function finances(location,today=new Date().toISOString().slice(0,10)){
  const category=(name,label)=>number((detail.rows||[]).find(r=>r.kind==='summary'&&r.name===name)?.values?.[(detail.months||[]).indexOf(label)]);
  return (m.months||[]).map((label,i)=>{const key=monthKey(label),income=number(m.income?.[i]),cogs=number(m.cogs?.[i]),q=quality(label,key,i);return {...q,label,key,index:i,income,cogs,labor_in_cogs:accountLines(location,key,'Cost of Goods Sold').some(l=>/53\d\d|bakers|managers|payroll|labor/i.test(l.name)),food:category('Total 5100 Food Goods',label),labor:category('Total 5300 Cost of Labor',label),expenses:number(m.expenses?.[i]),net:number(m.net_income?.[i]),operating:number(m.net_operating_income?.[i]),gross:number(m.gross_profit?.[i])??(income!==null&&cogs!==null?income-cogs:null),start:key?(key+'-'+String(/ (\d{1,2})[–-]/.exec(label)?.[1]||1).padStart(2,'0')):null,end:key?(key+'-'+String(/[–-](\d{1,2}),/.exec(label)?.[1]||new Date(Date.UTC(+key.slice(0,4),+key.slice(5,7),0)).getUTCDate()).padStart(2,'0')):null,partial:q.source_incomplete||!key||key>=today.slice(0,7)||/ \d{1,2}[–-]\d{1,2},/.test(label)};}).filter(r=>r.key).sort((a,b)=>a.key.localeCompare(b.key));
 }
+/** Labels of months that are still running or whose main sales are not posted yet. */
+function openMonths(books,today){return new Set(finances({books},today).filter(p=>p.partial).map(p=>p.label));}
 function trailing(points,end,count=6,field='net'){const selected=points.filter(p=>p.key<=end&&!p.partial).slice(-count);if(selected.length!==count)return null;const expected=new Date(end+'-15T12:00:00Z');for(let i=count-1;i>=0;i--){if(selected[i].key!==expected.toISOString().slice(0,7))return null;expected.setUTCMonth(expected.getUTCMonth()-1);}return sum(selected,field);}
 // Labor cost never includes tips. Gusto gross carries reported tips, so remove them and the
 // employer cost that rides on them in the same proportion: employer cost × (gross − tips) ÷ gross.
@@ -114,5 +116,5 @@ function priorities(location,life,today=new Date().toISOString().slice(0,10)){
  return items.sort((a,b)=>b.rank-a.rank||a.id.localeCompare(b.id));
 }
 function percentOfSales(value,period){const v=number(value),sales=number(period?.income);return v===null||sales===null||sales<=0||period?.partial||period?.source_incomplete?null:v/sales*100;}
-const api={laborCost,percentOfSales,accountLines,reconcileLabor,number,sum,monthKey,finances,trailing,payroll,scheduling,policyStatus,accounts,bankReview,cash,readiness,priorities};root.FranWalletModel=api;if(typeof module!=='undefined')module.exports=api;
+const api={laborCost,percentOfSales,accountLines,reconcileLabor,number,sum,monthKey,finances,openMonths,trailing,payroll,scheduling,policyStatus,accounts,bankReview,cash,readiness,priorities};root.FranWalletModel=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

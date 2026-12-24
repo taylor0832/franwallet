@@ -129,7 +129,7 @@ export function respond(fx, { method, path, query, body }) {
     if (fn === 'ramp') return { summary: null, businesses: [] };
     if (fn === 'plaid') return { ok: true, synced: 'preview' };
     if (fn === 'gusto' || fn === 'qbo') return { production: true, can_connect: true };
-    if (fn === 'routines') return { scope: { kind: 'store', role: 'owner', stores: 1 }, stores: [{ id: fx.WALLET, name: fx.wallet.name }], now: new Date().toISOString(), timezone: 'America/Denver', routines: [], bundles: [] };
+    if (fn === 'routines') return { scope: { kind: 'store', wallet_id: fx.WALLET, name: fx.wallet.name, role: 'owner', stores: 1 }, stores: [{ id: fx.WALLET, name: fx.wallet.name }], now: new Date().toISOString(), timezone: 'America/Denver', routines: [], bundles: [], team: [], channels: { email: 'ready', slack: 'not_configured', sms: 'not_configured', reminders: 'enabled' }, automations: { items: [] } };
     return {};
   }
   return {};

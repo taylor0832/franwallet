@@ -817,3 +817,5 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 /* Not useful before opening day; the page's own connect options stay. */
 body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening #page-payroll .main-hdr [data-pa-open]{display:none!important}
 .fh-empty .fh-top{display:none}
+/* Last full week on Daily sales: three figures in one row on wide screens. */
+@media(min-width:900px){.wallet-weekly-sales .wallet-pulse-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

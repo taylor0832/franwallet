@@ -90,7 +90,10 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
   const schedule = empty || variant === 'nopayroll' ? [] : [record('document', 'schedule-export', { name: 'When I Work schedule export.csv', document_type: 'schedule_export', category: 'Payroll', provider: 'When I Work', imported_at: iso(now - 864e5), size: 42000,
     schedule_summary: { months: [...scheduleDays.reduce((m, d) => m.set(d.date.slice(0, 7), Math.round(((m.get(d.date.slice(0, 7)) || 0) + d.hours) * 10) / 10), new Map())].map(([key, hours]) => ({ key, hours })), start: scheduleDays[0].date, end: scheduleDays.at(-1).date, hours: Math.round(scheduleDays.reduce((n, d) => n + d.hours, 0)), shifts: scheduleDays.reduce((n, d) => n + d.shifts, 0), cost: null, days: scheduleDays,
       roles: [['Crew', 910], ['Baker', 640], ['Store manager', 340], ['Shift lead', 330]] } }, 1)];
-  const records = [...statements, ...debts, ...policies, ...payroll, ...weeks, ...schedule];
+  // Daily sales as the daily loader stores them: date, net, complete and provider only. Invented amounts.
+  const dailySales = empty || variant === 'nopayroll' ? [] : Array.from({ length: 96 }, (_, i) => { const date = day(96 - i, now), dow = new Date(date + 'T12:00:00Z').getUTCDay();
+    return record('sales', 'pos-day:' + date, { date, net: Math.round(([3100, 2450, 2600, 2900, 3300, 4700, 4300][dow] * (0.9 + rand() * 0.22) * (1 + i / 900)) * 100) / 100, complete: true, provider: 'Point of sale daily report' }, 96 - i); });
+  const records = [...statements, ...debts, ...policies, ...payroll, ...weeks, ...schedule, ...dailySales];
 
   const location = { wallet: { id: WALLET, name: wallet.name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records,
     banks: bankRows.map(({ item_id, institution, last_synced, accounts }) => ({ item_id, institution, last_synced, accounts })), books, rooms: [], reviews: [], payroll_access: [], team: [], goals: empty || variant === 'nopayroll' ? [] : [{ metric: 'labor_percent', target: 27 }, { metric: 'booked_labor_percent', target: 27 }] };

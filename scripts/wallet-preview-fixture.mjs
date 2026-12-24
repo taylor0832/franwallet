@@ -11,7 +11,7 @@ function rng(seed) { let s = seed; return () => (s = (s * 1664525 + 1013904223) 
 export function buildFixture(now = Date.now(), variant = 'operating') {
   const empty = variant === 'empty';
   const rand = rng(7);
-  const member = { id: MEMBER, email: 'owner@example.com', name: 'Sam Rivera', brand: 'Sample Cookie Co.', founding: false,
+  const member = { id: MEMBER, email: 'owner@example.com', name: variant === 'noname' ? null : 'Sam Rivera', brand: 'Sample Cookie Co.', founding: false,
     checklist: { card: true, books: true, entity: true, banking: true, payments: true, onboarding_call: true }, notes: null,
     created_at: iso(now - 200 * 864e5), updated_at: iso(now - 864e5), ref_code: 'sample01', referred_by: null, referral_count: 0, wallet_name: null };
   const wallet = { id: WALLET, member_id: MEMBER, name: 'Maple Street', state: 'UT', brand: 'Sample Cookie Co.', created_at: iso(now - 200 * 864e5), wallet_type: 'location', parent_wallet_id: null };

@@ -119,7 +119,18 @@ export function respond(fx, { method, path, query, body }) {
       if (action === 'plan_load') return { versions: [] };
       if (action === 'support_inbox') return { requests: [] };
       if (action === 'ingestion_status') return { banks: [], sources: [] };
-      if (action === 'wallet_health') return { sources: [], files: {}, checked_at: new Date().toISOString() };
+      if (action === 'wallet_health') { const none = !fx.ledger.accounts.length, at = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+        return { checked_at: new Date().toISOString(), ai: { configured: true }, intake: [], tickets: [],
+          delivery: { slack_pending: 0, slack_failed: 0, email_failed: 0, ingress_failed: 0, failed_requests: [] },
+          counts: none ? { originals: 0, indexed: 0, queued: 0, failed: 0 } : { originals: 9, indexed: 8, queued: 1, failed: 0 },
+          banks: none ? [] : [{ name: 'First Example Bank', accounts: 2, state: 'saved', updated_at: at(3), note: 'Balances are a saved snapshot.' }],
+          bill: none ? [] : [{ name: 'Maple Street Cookies LLC', state: 'recent', updated_at: at(0.4), note: 'Card spend, last 120 days.' }],
+          books: none ? [] : [{ name: 'Maple Street Cookies LLC', freshness: 'recent', report_updated_at: at(6), latest_period: 'Nov 2026', note: 'Books not closed yet.' }],
+          payroll: none ? { entries: 0, state: 'not_connected', latest_period_end: null, current_year_entries: 0, reported_year: new Date().getFullYear(), unbounded_entries: 0 }
+            : { entries: 24, state: 'ok', latest_period_end: at(24 * 9), current_year_entries: 24, reported_year: new Date().getFullYear(), unbounded_entries: 0 },
+          files: none ? [] : [['Lease - Maple Street.pdf', 'Lease', 'current', 14, 14], ['General liability policy.pdf', 'Insurance', 'current', 22, 22], ['2025 tax return.pdf', 'Tax', 'incomplete', 41, 33], ['Franchise agreement.pdf', 'Franchise', 'queued', 0, 0]]
+            .map(([name, category, state, pages, readable_pages], i) => ({ id: 'file-' + i, name, category, state, pages, readable_pages, retryable: false })),
+          missing: none ? [{ label: 'Lease' }, { label: 'Insurance policy' }, { label: 'Franchise agreement' }] : [{ label: 'Workers compensation policy' }] }; }
       return {};
     }
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};

@@ -54,8 +54,8 @@ function valuationFromBooks(books,now=new Date()){
  if(books.length!==1)return null;
  const book=books[0],m=book.snapshot?.monthly;if(!Array.isArray(m?.months))return null;
  const names=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
- const cutoff=now.getUTCFullYear()*12+now.getUTCMonth();
- const columns=m.months.map((label,i)=>{const hit=/^([A-Za-z]+) (\d{4})$/.exec(label);if(!hit)return null;const month=names.indexOf(hit[1].slice(0,3).toLowerCase());return month<0?null:{i,key:Number(hit[2])*12+month};}).filter(x=>x&&x.key<cutoff).sort((a,b)=>a.key-b.key).slice(-12);
+ const cutoff=now.getUTCFullYear()*12+now.getUTCMonth(),open=root.FranWalletModel?.openMonths?.(books,now.toISOString().slice(0,10));
+ const columns=m.months.map((label,i)=>{const hit=/^([A-Za-z]+) (\d{4})$/.exec(label);if(!hit)return null;const month=names.indexOf(hit[1].slice(0,3).toLowerCase());return month<0?null:{i,key:Number(hit[2])*12+month};}).filter(x=>x&&x.key<cutoff&&!open?.has(m.months[x.i])).sort((a,b)=>a.key-b.key).slice(-12);
  if(!columns.length||columns.some((c,i)=>i&&c.key!==columns[i-1].key+1))return null;
  const sum=values=>{if(!Array.isArray(values)||columns.some(c=>values[c.i]==null||!Number.isFinite(Number(values[c.i]))))return null;return Math.round(columns.reduce((n,c)=>n+Number(values[c.i]),0)*100)/100;};
  const revenue=sum(m.income),net=sum(m.net_income);if(revenue===null||net===null)return null;

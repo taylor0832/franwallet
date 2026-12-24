@@ -2,3 +2,28 @@
 
 @media(max-width:640px){.fh-health-row>.fh-health-actions{grid-column:1/-1;grid-row:3}}
 .fh-health-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.fh-health .fh-health-chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-width:150px;max-width:100%}.fh-health-chip b{font-size:13px}.fh-health-chip small{font-size:11px;color:#667a70}.fh-health .fh-health-chip.is-needs_reconnect,.fh-health .fh-health-chip.is-failed,.fh-health .fh-health-chip.is-stale{border-color:#e8b79f;background:#fffaf6}
+/* Settings home */
+#page-settings:has(.set-home)>.plan-tabs{display:none}
+.set-home{font-family:'DM Sans',sans-serif;color:#203c35;margin:0 0 30px}
+.set-sub{margin:-6px 0 18px;color:#52685b;font-size:15px}
+.set-account{display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid #dce5df;border-radius:16px;background:#fff}
+.set-avatar{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#173d33;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em}
+.set-account>div{display:flex;flex-direction:column;min-width:0;flex:1}.set-account b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-account small{color:#52685b;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-role{flex:none;padding:5px 11px;border-radius:999px;background:#eef4e9;color:#2f5b49;font-size:12.5px;font-weight:600}
+.set-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.set-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;gap:12px 14px;align-items:start;min-height:128px;padding:18px;border:1px solid #dce5df;border-radius:16px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.set-card:hover{border-color:#8fb09a;box-shadow:0 6px 18px #173d3312}.set-card:focus-visible{outline:2px solid #a94425;outline-offset:3px}
+.set-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#eef4e9;color:#245c46}
+.set-card>span:nth-child(2){display:flex;flex-direction:column;gap:4px;min-width:0}.set-card b{font-size:15.5px}.set-card small{font-size:13px;line-height:1.45;color:#52685b}
+.set-card em{grid-column:2;font-style:normal;font-size:13px;font-weight:600;color:#a94425}
+/* Status block: quieter numbers, tighter rows, pill buttons that match the rest of the Wallet */
+#page-settings .fh-health-head h2{font-size:20px;margin:0 0 4px}#page-settings .fh-health-head p{margin:0;color:#52685b;font-size:13.5px}
+#page-settings .fh-health button{min-height:40px;padding:8px 14px;border:1px solid #cbd9ce;border-radius:10px;background:#fff;color:#1f4c3c;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+#page-settings .fh-health button:hover{background:#eef4e9;border-color:#8fb09a}
+#page-settings .fh-health-counts{border-radius:16px;overflow:hidden}#page-settings .fh-health-counts>div{padding:16px 18px}
+#page-settings .fh-health-counts strong{display:block;font:600 26px/1.1 'Fraunces',Georgia,serif;font-variant-numeric:tabular-nums lining-nums}#page-settings .fh-health-counts span{font-size:12.5px;color:#52685b}
+#page-settings .fh-health-section{border-radius:16px}#page-settings .fh-health-section>summary{cursor:pointer;font-weight:600;font-size:14.5px;color:#203c35}
+#page-settings .fh-health-skeleton{margin-top:14px;background:linear-gradient(90deg,#eef2ef 25%,#f7f9f7 50%,#eef2ef 75%);background-size:200% 100%;animation:set-shimmer 1.4s linear infinite}
+@keyframes set-shimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){#page-settings .fh-health-skeleton{animation:none}}
+#page-settings .wallet-team-drawer{border:1px solid #dce5df;border-radius:16px;background:#fff;padding:4px 18px;margin-top:14px;scroll-margin-top:20px}#page-settings .wallet-team-drawer>summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14.5px}
+@media(max-width:600px){.set-account{flex-wrap:wrap}.set-role{order:3}.set-card{min-height:0}}

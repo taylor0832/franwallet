@@ -85,3 +85,13 @@
 body:has(#page-bizplan.active) .fj-pill{display:none}
 
 .bp-workspace{padding:26px;margin:18px 0 24px;border-radius:20px;background:linear-gradient(120deg,#173f36,#2e6553);color:#fff}.bp-workspace>span{font-size:10px;letter-spacing:.12em;color:#d3e5dc}.bp-workspace h2{color:#fff!important;font-size:29px;margin:9px 0}.bp-workspace p{max-width:760px;color:#e2ece5;line-height:1.6}.bp-workspace nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.bp-workspace button{padding:12px 16px;background:#fff9ec;color:#173f36;border:1px solid #fff9ec;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}.bp-workspace small{display:block;max-width:800px;color:#d3e5dc;line-height:1.6}.bp-workspace button:focus-visible{outline:3px solid #ffdf8c;outline-offset:3px}@media(max-width:520px){.bp-workspace{padding:20px}.bp-workspace h2{font-size:24px}.bp-workspace button{width:100%;text-align:left}}
+/* Free planning tools */
+.bp-tools{margin-top:28px;font-family:'DM Sans',sans-serif}.bp-tools-head h2{margin:0 0 4px;font-size:20px;color:#173b32}.bp-tools-head p{margin:0 0 14px;color:#52685b;font-size:14px}
+.bp-tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.bp-tool{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d6e2da;border-radius:18px;background:#fff}
+.bp-tool h3{margin:0;font-size:17px;color:#173b32}.bp-tool>p{margin:0;color:#52685b;font-size:14px}
+.bp-tool-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 12px}.bp-tool .bp-field small{font-size:12px;color:#63776b}
+.bp-tool-out{margin:4px 0 0;padding:14px 16px;border-radius:14px;background:#f2f7f1;display:grid;gap:8px}
+.bp-tool-out>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#3e574b}.bp-tool-out dt,.bp-tool-out dd{margin:0}.bp-tool-out dd{font-weight:600;color:#173b32;font-variant-numeric:tabular-nums;text-align:right}
+.bp-tool-out .lead{padding-bottom:8px;border-bottom:1px solid #dbe6da}.bp-tool-out .lead dd{font:600 26px/1.1 'Fraunces',Georgia,serif}
+.bp-tool-note{color:#63776b;font-size:12.5px;line-height:1.45}

@@ -191,3 +191,11 @@
  .frt-sec-h h2{font-size:20px}
 }
 @media (prefers-reduced-motion:reduce){.frt *{transition:none!important}}
+
+/* Opening state: the shape of the page instead of a line of text. */
+.frt-skel{display:grid;gap:12px;padding:6px 0}.frt-skel>*{display:block;border-radius:12px;background:linear-gradient(90deg,#eef2ef 25%,#f7f9f7 50%,#eef2ef 75%);background-size:200% 100%;animation:frt-shimmer 1.4s linear infinite}
+.frt-skel b{width:180px;height:30px}.frt-skel i{width:min(420px,80%);height:16px}.frt-skel span{height:72px;border-radius:16px}
+@keyframes frt-shimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.frt-skel>*{animation:none}}
+/* The wallet's page-wide heading and paragraph colours were winning inside the green banner, leaving dark text on dark green. */
+#view-wallet .frt-hero .frt-h1{color:#fff}#view-wallet .frt-hero .frt-lede{color:rgba(255,255,255,.86)}#view-wallet .frt-hero .frt-eyebrow{color:rgba(255,255,255,.76)}
+#view-wallet .frt-hero .frt-h1{margin:8px 0 10px}

@@ -17,9 +17,11 @@ function paint(){const m=me();if(!m)return;
 
 function settingsRow(){const page=$('page-settings'),m=me();if(!page||!m)return;
  const card=page.querySelector('.set-account');let row=page.querySelector('.fp-row');
- if(card){row?.remove();if(!card.querySelector('[data-profile-edit]')){const b=document.createElement('button');b.type='button';b.className='fp-edit';b.dataset.profileEdit='';b.textContent=clean(m.name)?'Edit name':'Add your name';card.append(b)}else card.querySelector('[data-profile-edit]').textContent=clean(m.name)?'Edit name':'Add your name';return}
+ const label=clean(m.name)?'Edit name':'Add your name';
+ if(card){row?.remove();let b=card.querySelector('[data-profile-edit]');if(!b){b=document.createElement('button');b.type='button';b.className='fp-edit';b.dataset.profileEdit='';card.append(b)}if(b.textContent!==label)b.textContent=label;return}
  if(!row){row=document.createElement('section');row.className='fp-row';row.setAttribute('aria-label','Your details');const anchor=page.querySelector('.main-hdr');anchor?anchor.after(row):page.prepend(row)}
- row.innerHTML='<div><span>Your name</span><strong>'+(clean(m.name)?E(clean(m.name)):'Not added yet')+'</strong><small>'+E(m.email)+'</small></div><button type="button" class="fp-edit" data-profile-edit>'+(clean(m.name)?'Edit name':'Add your name')+'</button>'}
+ const html='<div><span>Your name</span><strong>'+(clean(m.name)?E(clean(m.name)):'Not added yet')+'</strong><small>'+E(m.email)+'</small></div><button type="button" class="fp-edit" data-profile-edit>'+label+'</button>';
+ if(row.dataset.sig!==html){row.dataset.sig=html;row.innerHTML=html}}
 
 function open(first){const m=me();if(!m)return;
  if(!dialog){dialog=document.createElement('dialog');dialog.className='fp-dialog';dialog.setAttribute('aria-labelledby','fp-title');document.body.append(dialog);
@@ -50,5 +52,8 @@ function maybeAsk(){const m=me();if(asked||!m||clean(m.name))return;if(document.
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-profile-edit]')){e.preventDefault();open(false);return}
  if(e.target.closest?.('#release-nav [data-page="settings"],[data-route="settings"]'))setTimeout(paint,350)});
 window.addEventListener('fran:location',()=>{paint();setTimeout(paint,900);setTimeout(maybeAsk,1200)});
+// Settings is redrawn by other modules after each status check, so keep the name control in place.
+let queued=false;const watch=()=>{const page=$('page-settings');if(!page||page.dataset.fpWatch)return;page.dataset.fpWatch='1';new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;settingsRow()})}).observe(page,{childList:true,subtree:true})};
+window.addEventListener('fran:location',watch);
 window.FranProfile={edit:()=>open(false),refresh:paint};
 })();

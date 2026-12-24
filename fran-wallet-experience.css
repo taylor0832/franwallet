@@ -628,6 +628,32 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 .sx-finance [data-fin-slot] #card-tx{display:block!important}
 .sx-view-head h2{margin:0;font-size:22px}.sx-view-head p{margin:4px 0 0;color:var(--sx-muted);font-size:13.5px}
 .sx-more{display:flex;flex-wrap:wrap;gap:8px}.sx-more .wallet-button{min-height:44px}
+/* Finance home: the three wallet columns line up, and every card is the same height with one line under its number. */
+.sx-wallets .sx-group>header{min-height:20px}.sx-wallets .sx-group h3,.sx-wallets .sx-group>header span{white-space:nowrap}.sx-wallets .sx-card{min-height:122px}
+.sx-wallets .sx-card>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sx-wallets .sx-card.sx-empty>small{white-space:normal}.sx-wallets .sx-card.sx-empty{min-height:150px}.sx-strip:empty{display:none}
+.sx-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.sx-panel{display:flex;flex-direction:column;min-width:0;padding:16px 18px;background:#fff;border:1px solid var(--sx-line);border-radius:18px;box-shadow:var(--fw-card-shadow)}
+.sx-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.sx-panel h3{margin:0;font-size:15px;font-weight:700;color:var(--sx-ink)}
+.sx-count{font-size:12px;font-weight:650;padding:3px 10px;border-radius:999px;background:var(--sx-track);color:#3d6555;white-space:nowrap}.sx-count.warn{background:#fdf1e7;color:#8a3a14}
+.sx-rows{list-style:none;margin:0;padding:0}.sx-rows li+li{border-top:1px solid var(--sx-line)}
+.sx-rows button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:48px;padding:7px 4px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--sx-ink);cursor:pointer}
+.sx-rows button:hover{background:#f6f9f6}.sx-rows button:focus-visible{outline:3px solid var(--sx-orange);outline-offset:-2px}
+.sx-row-date{font-size:12px;color:var(--sx-muted);font-variant-numeric:tabular-nums}
+.sx-row-main{display:flex;flex-direction:column;min-width:0}.sx-row-main b{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sx-row-main small{font-size:12px;color:var(--sx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-row-amt{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}.sx-row-amt.in{color:#1d6b49}
+.sx-panel-empty{margin:6px 0;color:var(--sx-muted);font-size:13.5px;line-height:1.5}
+.sx-files{display:flex;flex-direction:column;gap:6px;margin-top:4px}.sx-files .wallet-button{justify-content:flex-start;width:100%;min-height:44px;text-align:left}
+.sx-panel>footer{margin-top:auto;padding-top:12px}.sx-panel>footer .wallet-button{min-height:44px}
+/* Accounts: card programs beside the bank accounts */
+.sx-tool-list{list-style:none;margin:14px 0 0;padding:0}.sx-tool-list li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--sx-line);border-radius:14px}.sx-tool-list li+li{margin-top:8px}
+.sx-tool-list .sx-ico{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#efebff;color:#5a3fd6}.sx-tool-list .sx-ico svg{width:18px;height:18px}
+.sx-tool-main{display:flex;flex-direction:column;flex:1;min-width:160px}.sx-tool-main small,.sx-tool-amt small{font-size:12px;color:var(--sx-muted)}
+.sx-tool-amt{display:flex;flex-direction:column;align-items:flex-end}.sx-tool-amt b{font-family:var(--fw-serif);font-size:20px;font-variant-numeric:tabular-nums lining-nums}
+/* Debt and Budget & forecast wear the Finance title and tabs */
+.sx-fin-sub>.plan-tabs,.sx-fin-sub>.main-hdr,#page-plan.sx-fin-sub>.main-hdr+p{display:none!important}
+.sx-fin-frame{margin:0 0 18px}.sx-fin-frame .sx-tabs{margin-bottom:18px}
+.sx-view-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.sx-view-head-row .wallet-button{min-height:44px}.sx-view-head-row .wallet-button svg{width:16px;height:16px}
+#page-debt.sx-fin-sub #fw-debt{display:flex;flex-direction:column}#page-debt.sx-fin-sub #life-finance{order:9}
 .sx-empty-note{padding:18px;border:1px dashed #cfdcd3;border-radius:16px;background:#fbfcfa}.sx-empty-note p{margin:4px 0 12px;color:var(--sx-muted)}
 /* Accounting */
 .sx-accounting.wallet-surface{padding:0;background:none;border:0;box-shadow:none}
@@ -704,7 +730,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .sx-rail{grid-template-columns:1fr}
  .sx-tabs{width:auto}
  .sx-pill{white-space:normal}
- .sx-wallets{grid-template-columns:1fr}
+ .sx-wallets{grid-template-columns:1fr}.sx-duo{grid-template-columns:1fr}
  .sx-strip{grid-template-columns:1fr!important}.sx-strip>div:nth-child(2){border-top:1px solid rgba(255,255,255,.1)!important}
 }
 .sx-cards.sx-cards-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.sx-cards-4 .sx-card>strong{font-size:26px}

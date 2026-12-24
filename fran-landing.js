@@ -65,7 +65,7 @@ function expectations(){const host=$('#land-howitworks');if(!host)return;host.cl
  '<div class="ld-expect-cta"><button type="button" class="land-cta-primary" data-start>Start my Wallet: free →</button><span>Set up with Fran takes about two minutes to start.</span></div>'
  host.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{const n=STEPS.findIndex(s=>s.k===b.dataset.goto);document.querySelector('.ld-demo')?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});window.FRAN_LANDING_DEMO?.show(n,true);track('landing_expect_step',{step:b.dataset.goto})})
  host.querySelector('[data-start]').onclick=()=>{track('landing_primary_cta',{placement:'expect'});if(typeof go==='function')go('s-signup')}}
-function copy(){const promise=$('.hero-promise');if(promise)promise.textContent='Fran sets up your company, lease, bank, books, payroll and insurance with you, then keeps the picture current.'
+function copy(){const promise=$('.hero-promise');if(promise)promise.textContent='Your Wallet organizes company records, connected accounts and reports from your providers.'
  const sub=$('.hero-copy .land-sub');if(sub)sub.textContent='Drop in what you already have. Fran reads it, brings in the people who help you, and shows what needs you next.'
  const sec=$('.hero-copy .land-cta-secondary');if(sec){sec.textContent='See what to expect ↓';sec.onclick=()=>{$('#land-howitworks')?.scrollIntoView({behavior:reduce?'auto':'smooth'});track('landing_expect_opened',{placement:'hero'})}}
  const pulse=$('#land-pulse-text');if(pulse)pulse.textContent='Free to start · No card required · First results in minutes'}

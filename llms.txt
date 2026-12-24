@@ -27,7 +27,7 @@ CoverPanda bookkeeping, payroll and other professional services are quoted separ
 
 ## Company formation through FranWallet
 
-FranWallet charges $297 plus the state filing fee at cost to form a company. That includes the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, with no renewal. Northwest Registered Agent files the formation with the state.
+You can request formation through your Wallet for $297 plus the state filing fee. Northwest Registered Agent submits the filing. That includes the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, with no renewal. Northwest Registered Agent files the formation with the state.
 Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.
 See what company setup covers. FranWallet is not a law firm and does not give legal or tax advice.
 
@@ -39,12 +39,16 @@ Owners can connect their Wallet to Claude and ask questions about the records al
 
 FranWallet is a CoverPanda product. CoverPanda provides bookkeeping and payroll services to franchise owners. For help, use the support page.
 
+## Public Fran assessments
+
+Launch, first-week labor, operating costs and closure planning with no private Wallet access. Streamable HTTP MCP endpoint: https://nlshvthmcnwuygaeague.supabase.co/functions/v1/fran-public
+
 ## Product and service pages
 
 - [What is FranWallet?](https://franwallet.com/what-is-franwallet/): FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.
 - [Launch your franchise business with the right entity setup](https://franwallet.com/franchise-entity-setup/): Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.
 - [Understand the books behind each location](https://franwallet.com/franchise-accounting/): Review franchise accounting reports in FranWallet and explore separately scoped CoverPanda bookkeeping services for your franchise locations.
-- [AI-enabled services for every stage of your franchise](https://franwallet.com/franchise-services/): Start your franchise with entity setup and incorporation support, then organize payroll, bookkeeping, labor planning and business records in a low-cost location wallet.
+- [Manage your franchise providers in one Wallet](https://franwallet.com/franchise-services/): Connect your books, import payroll reports and keep formation documents together. Work with your own providers or explore the FranWallet Marketplace.
 - [From franchise research to an organized business](https://franwallet.com/franchising/): Franchising resources for people buying, setting up and operating a franchise: disclosure documents, entity setup, accounting, payroll and financial records.
 - [Keep each franchise loan with its location](https://franwallet.com/franchise-debt-tracking/): Organize franchise debt schedules, recorded loan balances, payment amounts, statement dates and supporting documents by location in FranWallet.
 - [Bring the right records to the next conversation](https://franwallet.com/franchise-data-room/): Organize franchise financial statements, loan records, leases and agreements for buyer, lender and accountant conversations using FranWallet.

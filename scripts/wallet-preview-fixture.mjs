@@ -11,7 +11,7 @@ function rng(seed) { let s = seed; return () => (s = (s * 1664525 + 1013904223) 
 export function buildFixture(now = Date.now(), variant = 'operating') {
   const empty = variant === 'empty';
   const rand = rng(7);
-  const member = { id: MEMBER, email: 'owner@example.com', name: variant === 'noname' ? null : 'Sam Rivera', brand: 'Sample Cookie Co.', founding: false,
+  const member = { id: MEMBER, email: 'owner@example.com', name: 'Sam Rivera', brand: 'Sample Cookie Co.', founding: false,
     checklist: { card: true, books: true, entity: true, banking: true, payments: true, onboarding_call: true }, notes: null,
     created_at: iso(now - 200 * 864e5), updated_at: iso(now - 864e5), ref_code: 'sample01', referred_by: null, referral_count: 0, wallet_name: null };
   const wallet = { id: WALLET, member_id: MEMBER, name: 'Maple Street', state: 'UT', brand: 'Sample Cookie Co.', created_at: iso(now - 200 * 864e5), wallet_type: 'location', parent_wallet_id: null };
@@ -42,7 +42,12 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
   }
   const books = empty ? [] : [{ wallet_id: WALLET, realm_id: 'sample-realm', company_name: 'Maple Street Cookies LLC', updated_at: iso(now - 6 * 3600e3),
     snapshot: { company_name: 'Maple Street Cookies LLC', fetched_at: iso(now - 6 * 3600e3), book_close_date: day(45, now),
-      monthly: { months, income, cogs, expenses, net_income: net, net_operating_income: noi, gross_profit: gross } } }];
+      monthly: { months, income, cogs, expenses, net_income: net, net_operating_income: noi, gross_profit: gross },
+      // Labor accounts as the books carry them, so booked labor and the payroll tie-out have something to compare.
+      pl_detail: { months, rows: [{ kind: 'section', name: '5300 Cost of Labor', depth: 1, values: [] },
+        { kind: 'account', name: '5310 Crew wages', depth: 2, values: income.map((v) => Math.round(v * 0.185)) }, { kind: 'account', name: '5320 Manager wages', depth: 2, values: income.map(() => 4300) },
+        { kind: 'account', name: '5330 Payroll taxes', depth: 2, values: income.map((v) => Math.round(v * 0.021)) }, { kind: 'account', name: '5340 Delivery fulfillment', depth: 2, values: income.map(() => 640) },
+        { kind: 'summary', name: 'Total 5300 Cost of Labor', depth: 1, values: income.map((v) => Math.round(v * 0.185) + 4300 + Math.round(v * 0.021) + 640) }] } } }];
 
   const record = (kind, key, data, ageDays = 30) => ({ id: 'rec-' + kind + '-' + key, member_id: MEMBER, wallet_id: WALLET, kind, record_key: key, data,
     created_at: iso(now - ageDays * 864e5), updated_at: iso(now - ageDays * 864e5), updated_by: MEMBER });
@@ -61,10 +66,34 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     ['property', 'Business property', 'Example Mutual Insurance', 'BP-000-7730', 2260, day(320, now), day(-45, now), { business_personal_property: 250000, tenant_betterments_improvements: 150000, property_deductible: 2500 }],
     ['wc', 'Workers compensation', 'Sample Casualty Co.', 'WC-000-9012', 5120, null, null, { employers_liability_each_accident: 1000000 }],
   ].map(([key, coverage_type, carrier, policy_number, annual_premium, effective, expiration, limits]) => record('document', 'policy-' + key, { name: coverage_type + ' policy.pdf', document_type: 'insurance_policy', coverage_type, carrier, policy_number, annual_premium, effective, expiration, agency: 'Sample Agency', ...limits }));
-  const records = [...statements, ...debts, ...policies];
+  // Payroll: one invented monthly report per month of this year (the current month partial), weekly sales and
+  // worked hours for the last eight weeks, one schedule export and a labor goal.
+  const yr = new Date(now).getUTCFullYear(), thisMonth = new Date(now).getUTCMonth();
+  const crew = [['Avery Stone', 'Store manager', 4300, 168], ['Jordan Lee', 'Shift lead', 3100, 152], ['Riley Chen', 'Baker', 2650, 146], ['Casey Morgan', 'Baker', 2480, 138], ['Quinn Patel', 'Crew', 1990, 118], ['Devon Brooks', 'Crew', 1720, 104], ['Harper Diaz', 'Crew', 1480, 92], ['Rowan Ellis', 'Crew', 1260, 80]];
+  const payroll = empty || variant === 'nopayroll' ? [] : Array.from({ length: thisMonth + 1 }, (_, m) => {
+    const last = m === thisMonth, share = last ? 0.55 : 1, sales = income[income.length - 1 - (thisMonth - m)] || 100000, swing = 0.92 + rand() * 0.2;
+    const gross = Math.round(sales * 0.235 * swing * share), taxes = Math.round(gross * 0.092), benefits = Math.round(620 * share), hours = Math.round(gross / 17.4), overtime = Math.round(hours * 0.03), tips = Math.round(gross * 0.06);
+    const start = yr + '-' + String(m + 1).padStart(2, '0') + '-01', end = last ? day(9, now) : new Date(Date.UTC(yr, m + 1, 0)).toISOString().slice(0, 10);
+    return record('payroll', 'gusto-' + start.slice(0, 7), { date: start, period_start: start, period_end: end, provider: 'Gusto', gross, taxes, benefits, employer_cost: gross + taxes + benefits, hours: hours - overtime, overtime, total_paid_hours: hours, tips, partial: last,
+      runs: last ? 1 : 2, imported_at: iso(now - (last ? 2 : 6 + (thisMonth - m) * 30) * 864e5), name: 'Gusto payroll journal ' + start.slice(0, 7) + '.csv',
+      employees: crew.map(([name, role, pay, hrs], i) => ({ id: 'emp-' + i, name, role, gross: Math.round(pay * swing * share), net: Math.round(pay * swing * share * 0.81), hours: Math.round(hrs * swing * share), overtime: i < 3 ? Math.round(4 * share) : 0, hire_date: (yr - 1 - (i % 3)) + '-0' + (1 + i) + '-15' })) }, last ? 2 : 6 + (thisMonth - m) * 30);
+  });
+  const monday = (() => { const d = new Date(now); d.setUTCHours(12, 0, 0, 0); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.getTime(); })();
+  const weekStart = (back) => new Date(monday - back * 7 * 864e5).toISOString().slice(0, 10);
+  const weeks = empty || variant === 'nopayroll' ? [] : [8, 7, 6, 5, 4, 3, 2, 1].flatMap((back) => {
+    const start = weekStart(back), sales = Math.round(21500 + rand() * 5200), hours = Math.round((285 + rand() * 46) * 10) / 10;
+    return [record('sales_week', start, { start, end: day(-5, Date.parse(start + 'T12:00:00Z')), net_sales: sales, complete: true, provider: 'Point of sale' }, back * 7),
+      record('labor_week_results', start, { week_start: start, week_end: day(-6, Date.parse(start + 'T12:00:00Z')), hours: { amount: hours, final: true } }, back * 7)];
+  });
+  const scheduleDays = []; for (let i = 62; i >= -13; i--) { const date = day(i, now), dow = new Date(date + 'T12:00:00Z').getUTCDay(), h = dow === 0 ? 0 : Math.round((44 + rand() * 9) * 10) / 10;
+    scheduleDays.push({ date, hours: h, shifts: dow === 0 ? 0 : 7 + Math.floor(rand() * 3), published_hours: i > -7 ? h : null }); }
+  const schedule = empty || variant === 'nopayroll' ? [] : [record('document', 'schedule-export', { name: 'When I Work schedule export.csv', document_type: 'schedule_export', category: 'Payroll', provider: 'When I Work', imported_at: iso(now - 864e5), size: 42000,
+    schedule_summary: { months: [...scheduleDays.reduce((m, d) => m.set(d.date.slice(0, 7), Math.round(((m.get(d.date.slice(0, 7)) || 0) + d.hours) * 10) / 10), new Map())].map(([key, hours]) => ({ key, hours })), start: scheduleDays[0].date, end: scheduleDays.at(-1).date, hours: Math.round(scheduleDays.reduce((n, d) => n + d.hours, 0)), shifts: scheduleDays.reduce((n, d) => n + d.shifts, 0), cost: null, days: scheduleDays,
+      roles: [['Crew', 910], ['Baker', 640], ['Store manager', 340], ['Shift lead', 330]] } }, 1)];
+  const records = [...statements, ...debts, ...policies, ...payroll, ...weeks, ...schedule];
 
   const location = { wallet: { id: WALLET, name: wallet.name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records,
-    banks: bankRows.map(({ item_id, institution, last_synced, accounts }) => ({ item_id, institution, last_synced, accounts })), books, rooms: [], reviews: [], payroll_access: [], team: [], goals: [] };
+    banks: bankRows.map(({ item_id, institution, last_synced, accounts }) => ({ item_id, institution, last_synced, accounts })), books, rooms: [], reviews: [], payroll_access: [], team: [], goals: empty || variant === 'nopayroll' ? [] : [{ metric: 'labor_percent', target: 27 }, { metric: 'booked_labor_percent', target: 27 }] };
 
   const summary = { latest: null, financial: [], booksDate: null, bill, cash: empty ? null : 60710.55, duplicateAccounts: false,
     pay: { cost: null, hours: null, gross: null, taxes: null, overtime: null, months: [], coverage: { continuous: false, start: null, end: null } },
@@ -78,8 +107,8 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     record('readiness_profile', 'profile', { goal: 'maintain', stage: 'operating', purpose: 'working_capital', premises: 'leased' }),
     record('entity', 'entity', { dba: 'Sample Cookie Co. Maple Street', ein: '00-0000000', name: 'Maple Street Cookies LLC', brand: 'Sample Cookie Co.', stage: 'operating', owners: [{ name: 'Sam Rivera', percentage: 100 }], consent: false,
       provider: 'owner_reported', entity_type: 'LLC', confirmed_at: iso(now - 90 * 864e5), jurisdiction: 'UT', effective_date: '2023-04-12', mailing_address: '100 Maple Street, Springfield, UT 84000', onboarding_draft: false,
-      operating_status: 'operating', ownership_status: 'owner_confirmed', physical_address: '100 Maple Street, Springfield, UT 84000', entity_docs_status: 'ready', registration_reference: '00000000-0160' }),
-  ], northwest: { connected: false, company_bound: false, formation_submission: false, reason: 'preview' }, drive: null, lender_network_connected: false };
+      operating_status: 'operating', ownership_status: 'owner_confirmed', physical_address: '100 Maple Street, Springfield, UT 84000', entity_docs_status: 'ready', registration_reference: '00000000-0160', registered_agent: 'Sample Registered Agents LLC', registered_agent_source: 'the company information sheet', parent_company: 'Sample Cookie Holdings Inc.', formation_address: '100 Maple Street, Springfield, UT 84000' }),
+  ], northwest: { connected: false, company_bound: false, formation_submission: false, reason: 'preview' }, drive: {}, lender_network_connected: false };
 
   const billing = { founding: false, pro: true, pilot_access: false, billing_product: 'franwallet_location_pro', ai_active: true, status: 'active', period_end: iso(now + 20 * 864e5), cancel_at_period_end: false, credit_active: false,
     eligible_services: [], statement_descriptor: 'FRANWALLET', monthly_amount: 49, ai_monthly_amount: 9, can_manage: true, checkout_ready: true, launch_pilot: false, can_subscribe_ai: false, can_subscribe: false };

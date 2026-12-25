@@ -13,3 +13,8 @@ test('privacy page and approval screen name the same records and the same limit'
 test('support page points to both Claude and ChatGPT',()=>{
  const s=fs.readFileSync('support.html','utf8');for(const h of ['href="/claude/"','href="/chatgpt/"','href="/privacy#ai-connections"'])assert.ok(s.includes(h),h);
 });
+test('privacy page says what is received and logged, without promising chat text can never arrive',()=>{
+ const part=fs.readFileSync('privacy.html','utf8').split('id="ai-connections"')[1].split('<h2')[0];
+ for(const t of ['used to filter','do not ask for your conversation history','approximate location or language','technical logs','your account ID','a record of each connection you approve'])assert.ok(part.includes(t),t);
+ assert.doesNotMatch(part,/do(es)? not receive your conversation/i);
+});

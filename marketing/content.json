@@ -482,20 +482,24 @@
           "html": "<p>For a launch checklist, a first-week staffing budget, an operating margin estimate or a closure checklist, use the <a href=\"/assess/\">free assessment</a> or add the public Fran server to a compatible MCP client. Use planning figures only. Leave out names, documents and account details.</p><p><code style=\"overflow-wrap:anywhere\">https://nlshvthmcnwuygaeague.supabase.co/functions/v1/fran-public</code></p><p>This separate server works without sign-in and cannot open your Wallet or submit filings. The Wallet connection below requires your permission.</p>"
         },
         {
-          "heading": "FranWallet, FranGPT and the existing integration",
-          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
+          "heading": "Connect FranWallet to ChatGPT",
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. ChatGPT can only read what is already saved there.</li><li>In ChatGPT, open <strong>Plugins</strong> in the sidebar and find <strong>Fran — Franchise Wallet</strong>, or go straight to <a href=\"https://chatgpt.com/plugins/plugin_asdk_app_6abea290bb3481918ceea17cabeb99b6\">its ChatGPT page</a>.</li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access. If ChatGPT shows <strong>Install plugin</strong> first, choose that.</li><li>Ask your question in a chat. To make sure ChatGPT uses FranWallet, type @ and pick Fran.</li></ol><p>OpenAI says the plugin directory is available across ChatGPT plans, on web, desktop and mobile. Whether you can use a plugin depends on your plan, region and workspace. On Business, Enterprise and Edu, an admin may need to allow it. Menu names can change, so check <a href=\"https://help.openai.com/en/articles/20001256\">OpenAI’s plugin guide</a>. If you cannot find FranWallet, <a href=\"/support\">contact support</a>.</p>"
         },
         {
-          "heading": "Start with an existing Wallet",
-          "html": "<p>Create or sign in to FranWallet and organize a location first. When the integration is available to you, use its supported account-connection flow and review the consent screen. It should use only the locations the connected account is permitted to access.</p>"
+          "heading": "FranWallet, Fran and FranGPT",
+          "html": "<p>FranWallet is the product that stores and organizes your location records. In ChatGPT, its connection is listed as <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p>"
         },
         {
-          "heading": "Useful questions about existing records",
-          "html": "<ul><li>Which of my locations should I review before month-end?</li><li>What documents are recorded for this location?</li><li>Show my recorded debt information and its source dates.</li><li>What accounting snapshots are available, and what period do they cover?</li></ul><p>Financial records and source-review tools are read-only. Other capabilities may depend on specific account access or a limited release; confirm current permissions before relying on an editing workflow.</p>"
+          "heading": "Questions you can ask",
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask ChatGPT to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
         },
         {
-          "heading": "Keep source dates with the answer",
-          "html": "<p>Ask for the reporting period, record date and missing information. The integration should distinguish record presence from verification of financial health, accounting close, compliance, valuation or financing eligibility. Use the Wallet to inspect and update the underlying information through supported workflows.</p>"
+          "heading": "What ChatGPT can and cannot do",
+          "html": "<p>ChatGPT can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, ChatGPT cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+        },
+        {
+          "heading": "What happens to your information",
+          "html": "<p>When you ask a question, ChatGPT requests the records it needs from FranWallet, and the result becomes part of your ChatGPT conversation. OpenAI’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p><strong>Model training:</strong> on Free, Go, Plus and Pro, OpenAI may use information ChatGPT reads from FranWallet to train its models if “Improve the model for everyone” is on. On Business, Enterprise and Edu, it does not by default. See <a href=\"https://help.openai.com/en/articles/11487775\">OpenAI’s page on connected apps</a>.</p><p>To stop access, open <strong>Settings</strong>, then <strong>Plugins</strong>, select Fran — Franchise Wallet, open its more options menu and choose <strong>Disconnect</strong>. This does not delete past conversations.</p>"
         },
         {
           "heading": "Answers you can use without connecting anything",
@@ -516,12 +520,12 @@
         [
           "OpenAI: plugin publication and discovery",
           "https://developers.openai.com/plugins/deploy/app-review"
-        ]
+        ],["OpenAI: plugins in ChatGPT", "https://help.openai.com/en/articles/20001256"],["OpenAI: connected apps in ChatGPT", "https://help.openai.com/en/articles/11487775"]
       ],
       "eyebrow": "FranWallet and ChatGPT",
-      "faqs": [],
+      "faqs": [["Is the ChatGPT connection read-only?", "Yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
       "image": null,
-      "updated": "2026-11-27"
+      "updated": "2026-12-24"
     },
     {
       "slug": "claude",
@@ -539,15 +543,15 @@
         },
         {
           "heading": "Questions you can ask",
-          "html": "<ul><li>Which of my locations needs attention before month-end?</li><li>What are the latest saved bank balances, and how old are they?</li><li>Do my saved balances cover the next payroll?</li><li>What loans are recorded for this location, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which documents are missing?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
         },
         {
           "heading": "What Claude can and cannot do",
-          "html": "<p>Claude can read your locations, wallet summary, saved bank balances, accounting reports, payroll and labor records, recorded debt and documents. It sees only the locations your FranWallet account can open.</p><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change or delete a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+          "html": "<p>Claude can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
         },
         {
           "heading": "What happens to your information",
-          "html": "<p>When you ask a question, Claude requests the records it needs from FranWallet, and the result becomes part of your Claude conversation. Anthropic’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p>To stop access, disconnect or remove FranWallet in Claude’s connector settings.</p>"
+          "html": "<p>When you ask a question, Claude requests the records it needs from FranWallet, and the result becomes part of your Claude conversation. Anthropic’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p><strong>Model training:</strong> on Free, Pro and Max, Anthropic may use your chats to train its models if “Help Improve our AI models” is on. It says this leaves out raw content from connectors such as FranWallet, unless that content is copied into the conversation. Chats flagged for safety review may also be used. On Team and Enterprise, it does not train on your chats by default. See <a href=\"https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training\">Anthropic’s page on model training</a>.</p><p>To stop access, disconnect or remove FranWallet in Claude’s connector settings. This does not delete past conversations.</p>"
         },
         {
           "heading": "Use Claude without connecting anything",
@@ -568,7 +572,7 @@
         [
           "Anthropic: custom connectors in Claude",
           "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-        ]
+        ],["Anthropic: is my data used for model training?", "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training"]
       ],
       "eyebrow": "FranWallet and Claude",
       "faqs": [
@@ -586,7 +590,7 @@
         ]
       ],
       "image": null,
-      "updated": "2026-12-23",
+      "updated": "2026-12-24",
       "meta": "Read-only connection. You sign in with your own FranWallet account."
     },
     {

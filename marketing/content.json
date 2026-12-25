@@ -490,12 +490,12 @@
           "html": "<p>Create or sign in to FranWallet and organize a location first. When the integration is available to you, use its supported account-connection flow and review the consent screen. It should use only the locations the connected account is permitted to access.</p>"
         },
         {
-          "heading": "Useful questions about existing records",
-          "html": "<ul><li>Which of my locations should I review before month-end?</li><li>What documents are recorded for this location?</li><li>Show my recorded debt information and its source dates.</li><li>What accounting snapshots are available, and what period do they cover?</li></ul><p>Financial records and source-review tools are read-only. Other capabilities may depend on specific account access or a limited release; confirm current permissions before relying on an editing workflow.</p>"
+          "heading": "Questions you can ask",
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask ChatGPT to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
         },
         {
-          "heading": "Keep source dates with the answer",
-          "html": "<p>Ask for the reporting period, record date and missing information. The integration should distinguish record presence from verification of financial health, accounting close, compliance, valuation or financing eligibility. Use the Wallet to inspect and update the underlying information through supported workflows.</p>"
+          "heading": "What ChatGPT can and cannot do",
+          "html": "<p>ChatGPT can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, ChatGPT cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
         },
         {
           "heading": "Answers you can use without connecting anything",
@@ -521,7 +521,7 @@
       "eyebrow": "FranWallet and ChatGPT",
       "faqs": [],
       "image": null,
-      "updated": "2026-11-27"
+      "updated": "2026-12-24"
     },
     {
       "slug": "claude",
@@ -539,11 +539,11 @@
         },
         {
           "heading": "Questions you can ask",
-          "html": "<ul><li>Which of my locations needs attention before month-end?</li><li>What are the latest saved bank balances, and how old are they?</li><li>Do my saved balances cover the next payroll?</li><li>What loans are recorded for this location, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which documents are missing?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
         },
         {
           "heading": "What Claude can and cannot do",
-          "html": "<p>Claude can read your locations, wallet summary, saved bank balances, accounting reports, payroll and labor records, recorded debt and documents. It sees only the locations your FranWallet account can open.</p><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change or delete a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+          "html": "<p>Claude can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
         },
         {
           "heading": "What happens to your information",
@@ -586,7 +586,7 @@
         ]
       ],
       "image": null,
-      "updated": "2026-12-23",
+      "updated": "2026-12-24",
       "meta": "Read-only connection. You sign in with your own FranWallet account."
     },
     {

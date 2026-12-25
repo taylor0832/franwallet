@@ -15,3 +15,11 @@ test('assistant pages list the records the approval screen lists',()=>{
   for(const t of ['bank and card transactions, sales and delivery payouts','accounting reports, loans, bills and upcoming payments','payroll records, including each employee’s pay','labor hours and budgets','employee names and timesheet hours','document names and the text of stored documents']){assert.ok(screen.includes(t),'approval screen: '+t);assert.ok(page.includes(t),slug+': '+t);}
  }
 });
+test('both assistant pages cover connecting, information use, training and the same common questions',()=>{
+ for(const [slug,name,setting] of [['claude','Claude','Help Improve our AI models'],['chatgpt','ChatGPT','Improve the model for everyone']]){
+  assert.ok(section(slug,'Connect FranWallet to '+name),slug);const info=section(slug,'What happens to your information');
+  for(const text of [setting,'To stop access','href="/privacy"','does not delete past conversations'])assert.ok(info.includes(text),slug+': '+text);
+ }
+ const faqs=(slug,name)=>JSON.stringify(pages.find(p=>p.slug===slug).faqs).replaceAll(name,'NAME');
+ assert.equal(faqs('claude','Claude'),faqs('chatgpt','ChatGPT'));
+});

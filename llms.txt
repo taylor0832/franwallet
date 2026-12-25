@@ -30,6 +30,7 @@ CoverPanda bookkeeping, payroll and other professional services are quoted separ
 You can request formation through your Wallet for $297 plus the state filing fee. Northwest Registered Agent submits the filing. That includes the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, with no renewal. Northwest Registered Agent files the formation with the state.
 Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.
 See what company setup covers. FranWallet is not a law firm and does not give legal or tax advice.
+The price does not include an EIN. After the state approves your company, you apply for it yourself on the IRS’s own site, irs.gov, where it is free. FranWallet does not ask for your Social Security number, so never send it to us or type it into an AI assistant. You can cancel for a full refund until the filing is submitted. State review times vary, so FranWallet does not promise a date.
 
 ## Using FranWallet with Claude or ChatGPT
 

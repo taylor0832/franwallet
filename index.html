@@ -2812,7 +2812,7 @@ body.demo-active .main{padding-top:104px}
     <div class="cmp-tl-row next"><div class="tl-mark">📄</div><div class="tl-body"><h5>Nevada Annual Report + Business License</h5><p>Filed automatically on your formation anniversary</p></div><div class="tl-date">Sep 15, 2026<small>Auto</small></div></div>
     <div class="cmp-tl-row next"><div class="tl-mark">🏦</div><div class="tl-body"><h5>SBA Loan annual review · Live Oak</h5><p>We auto-pull updated financials from your Wallet</p></div><div class="tl-date">Mar 1, 2027<small>Auto</small></div></div>
     <div id="cmp-filed" style="display:none">
-      <div class="cmp-tl-row done"><div class="tl-mark">✓</div><div class="tl-body"><h5>EIN obtained · IRS</h5><p>84-XXXXXXX · auto-filed during formation</p></div><div class="tl-date">Mar 12, 2026<small>Filed</small></div></div>
+      <div class="cmp-tl-row done"><div class="tl-mark">✓</div><div class="tl-body"><h5>EIN obtained · IRS</h5><p>84-XXXXXXX · you applied free at irs.gov after state approval</p></div><div class="tl-date">Mar 12, 2026<small>Filed</small></div></div>
       <div class="cmp-tl-row done"><div class="tl-mark">✓</div><div class="tl-body"><h5>Articles of Organization · NV Sec. of State</h5><p>Smith QSR Holdings LLC registered</p></div><div class="tl-date">Mar 10, 2026<small>Filed</small></div></div>
       <div class="cmp-tl-row done"><div class="tl-mark">✓</div><div class="tl-body"><h5>Operating Agreement executed</h5><p>Franchise-specific OA stored in Documents</p></div><div class="tl-date">Mar 12, 2026<small>Filed</small></div></div>
     </div>
@@ -4429,7 +4429,7 @@ body.demo-active .main{padding-top:104px}
       <p class="m-sub">Provisioning your Gusto company and registering with state agencies.</p>
       <div class="connection-progress" id="gs-progress-list">
         <div class="cp-step active"><div class="cp-spinner"></div><div class="cp-icon">1</div>Creating Gusto company</div>
-        <div class="cp-step"><div class="cp-spinner"></div><div class="cp-icon">2</div>Verifying EIN with IRS</div>
+        <div class="cp-step"><div class="cp-spinner"></div><div class="cp-icon">2</div>Adding the EIN you got from the IRS</div>
         <div class="cp-step"><div class="cp-spinner"></div><div class="cp-icon">3</div>Registering NV state SUI</div>
         <div class="cp-step"><div class="cp-spinner"></div><div class="cp-icon">4</div>Linking Mercury for ACH debit</div>
         <div class="cp-step"><div class="cp-spinner"></div><div class="cp-icon">5</div>Mapping payroll → QuickBooks</div>
@@ -4865,7 +4865,7 @@ function completeSignup(){
   APP.billingOnFile=true;
   // Pre-create implicit subscriptions
   APP.subscriptions.push({id:'plan-'+APP.signup.plan,name:(APP.signup.plan==='starter'?'Starter':'Growth')+' Plan',price:APP.signup.plan==='starter'?49:149,interval:'mo',icon:'🐼',bg:'var(--teal-soft)'});
-  APP.subscriptions.push({id:'entity-formation',name:APP.signup.entity+' Formation + EIN',price:0,interval:'one-time',icon:'🏛️',bg:'var(--coral-bg)'});
+  APP.subscriptions.push({id:'entity-formation',name:APP.signup.entity+' Formation',price:0,interval:'one-time',icon:'🏛️',bg:'var(--coral-bg)'});
   refreshSubscriptions();
   // Update dashboard owner name from sign-up
   const initials=(APP.signup.first[0]||'J')+(APP.signup.last[0]||'S');

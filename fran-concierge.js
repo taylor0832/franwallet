@@ -82,7 +82,7 @@ function render(life){
  ['books','Books',books.length?books.map(b=>b.company||'QuickBooks').join(', '):'Connect QuickBooks',books.length?(age===null?'Connection saved':age>30?'Refresh needed · last synced '+recent.slice(0,10):'Synced '+recent.slice(0,10)):'Not connected'],
  ['banking','Banking',accounts.length?accounts.map(a=>(a.name||'Account')+(a.mask?' · '+a.mask:'')).join(', '):banks.length?'Review connected accounts':'Connect a business account',banks.length?'Connection saved':'Not connected'],
  ['payroll','Payroll',payroll.length?payroll.length+' payroll summaries saved':'Import your provider’s payroll report',payroll.length?'Imported records':'Import needed'],
- ['entity','Entity & deadlines',entity?.name||'Review entity and compliance records',entity?'Entity saved':'Review details'],
+ ['entity','Company & deadlines',entity?.name||'Review entity and compliance records',entity?'Entity saved':'Review details'],
  ['debt','Debt schedule',debts.length?money(debts.reduce((n,r)=>n+Number(r.data.balance||0),0))+' reported principal':'Add loans or confirm no debt',debts.length?debts.length+' loan'+(debts.length===1?'':'s')+' saved':'Confirm debt'],
  ['documents','Location documents',docs.length?docs.length+' private location documents':sources.length?sources.length+' source links saved · originals still in Drive':'Add location files or review your source links',docs.length?'Open documents':'Review sources']
  ];

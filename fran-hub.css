@@ -146,3 +146,6 @@
 .hub-hero h2{font-size:19px}.hub-hero .hub-unlock.bare{display:none}
 .hub-hero .hub-mark{width:36px;height:36px;border-radius:10px}
 .hub-hero-actions{margin:12px 0 0 52px}.hub-hero-note{margin-left:52px!important}
+/* AI assistants: link cards to the connection guides, and an honest "not yet" for the one that is not built. */
+a.hub-btn{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}
+.hub-card-soon{background:#fafbf9}.hub-card-soon h3,.hub-card-soon p{color:#566b63}

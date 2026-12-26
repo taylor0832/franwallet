@@ -20,7 +20,7 @@
         },
         {
           "heading": "Company formation through FranWallet",
-          "html": "<p>FranWallet charges $297 plus the state filing fee at cost to form a company. That includes the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, with no renewal. Northwest Registered Agent files the formation with the state.</p><p>Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.</p><p><a href=\"/franchise-entity-setup/\">See what company setup covers</a>. FranWallet is not a law firm and does not give legal or tax advice.</p>"
+          "html": "<p>You can request formation through your Wallet for $297 plus the state filing fee. Northwest Registered Agent submits the filing. That includes the first year of registered agent service. The registered agent renews at $199 a year, and FranWallet asks before charging a renewal. You can use your own registered agent for the same $297, with no renewal. Northwest Registered Agent files the formation with the state.</p><p>Online checkout for LLCs is open in Arizona, California, Delaware, Florida, Georgia, North Carolina, Tennessee, Texas, Utah and Wyoming. Corporations are open in Florida, Georgia, North Carolina, Tennessee, Utah and Wyoming.</p><p><a href=\"/franchise-entity-setup/\">See what company setup covers</a>. FranWallet is not a law firm and does not give legal or tax advice.</p><p>The price does not include an EIN. After the state approves your company, you apply for it yourself on the IRS’s own site, irs.gov, where it is free. FranWallet does not ask for your Social Security number, so never send it to us or type it into an AI assistant. You can cancel for a full refund until the filing is submitted. State review times vary, so FranWallet does not promise a date.</p>"
         },
         {
           "heading": "Using FranWallet with Claude or ChatGPT",
@@ -78,11 +78,11 @@
       "sections": [
         {
           "heading": "What does it cost to form a franchise LLC or corporation?",
-          "html": "<p><strong>FranWallet charges $297 plus the state filing fee, paid once at checkout.</strong> The $297 covers preparing and submitting the formation and the first year of registered agent service. If you keep your own registered agent, the price is the same and nothing renews.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
+          "html": "<p><strong>Pay $297 plus the state filing fee at checkout through your Wallet. Northwest Registered Agent submits your filing.</strong> The $297 covers preparing and submitting the formation and the first year of registered agent service. If you keep your own registered agent, the price is the same and nothing renews.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
         },
         {
           "heading": "How does it work?",
-          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>We place the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
+          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>Your provider submits the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p><a href=\"/insights/what-happens-after-you-pay-to-form-an-llc/\">See what happens after you pay</a>, stage by stage.</p><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
         },
         {
           "heading": "Start with the decisions that affect the paperwork",
@@ -231,8 +231,8 @@
     {
       "slug": "franchise-services",
       "title": "Franchise Services: Formation, Accounting & Payroll | FranWallet",
-      "h1": "AI-enabled services for every stage of your franchise",
-      "description": "Start your franchise with entity setup and incorporation support, then organize payroll, bookkeeping, labor planning and business records in a low-cost location wallet.",
+      "h1": "Manage your franchise providers in one Wallet",
+      "description": "Connect your books, import payroll reports and keep formation documents together. Work with your own providers or explore the FranWallet Marketplace.",
       "sections": [
         {
           "heading": "Start with the task in front of you",
@@ -478,20 +478,28 @@
       "description": "Learn how the FranWallet ChatGPT integration reviews existing location records, what access requires, and how FranGPT relates to FranWallet.",
       "sections": [
         {
-          "heading": "FranWallet, FranGPT and the existing integration",
-          "html": "<p>FranWallet is the product that stores and organizes your location records. Its existing connection is called <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p><p>Access depends on current availability in your ChatGPT account. If you cannot find FranWallet, <a href=\"/support\">contact support for current access options</a>. You can use the public guides and your Wallet without that connection.</p>"
+          "heading": "Try Fran without a Wallet",
+          "html": "<p>For a launch checklist, a first-week staffing budget, an operating margin estimate or a closure checklist, use the <a href=\"/assess/\">free assessment</a> or add the public Fran server to a compatible MCP client. Use planning figures only. Leave out names, documents and account details.</p><p><code style=\"overflow-wrap:anywhere\">https://nlshvthmcnwuygaeague.supabase.co/functions/v1/fran-public</code></p><p>This separate server works without sign-in and cannot open your Wallet or submit filings. The Wallet connection below requires your permission.</p>"
         },
         {
-          "heading": "Start with an existing Wallet",
-          "html": "<p>Create or sign in to FranWallet and organize a location first. When the integration is available to you, use its supported account-connection flow and review the consent screen. It should use only the locations the connected account is permitted to access.</p>"
+          "heading": "Connect FranWallet to ChatGPT",
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. ChatGPT can only read what is already saved there.</li><li>In ChatGPT, open <strong>Plugins</strong> in the sidebar and find <strong>Fran — Franchise Wallet</strong>, or go straight to <a href=\"https://chatgpt.com/plugins/plugin_asdk_app_6abea290bb3481918ceea17cabeb99b6\">its ChatGPT page</a>.</li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access. If ChatGPT shows <strong>Install plugin</strong> first, choose that.</li><li>Ask your question in a chat. To make sure ChatGPT uses FranWallet, type @ and pick Fran.</li></ol><p>OpenAI says the plugin directory is available across ChatGPT plans, on web, desktop and mobile. Whether you can use a plugin depends on your plan, region and workspace. On Business, Enterprise and Edu, an admin may need to allow it. Menu names can change, so check <a href=\"https://help.openai.com/en/articles/20001256\">OpenAI’s plugin guide</a>. If you cannot find FranWallet, <a href=\"/support\">contact support</a>.</p>"
         },
         {
-          "heading": "Useful questions about existing records",
-          "html": "<ul><li>Which of my locations should I review before month-end?</li><li>What documents are recorded for this location?</li><li>Show my recorded debt information and its source dates.</li><li>What accounting snapshots are available, and what period do they cover?</li></ul><p>Financial records and source-review tools are read-only. Other capabilities may depend on specific account access or a limited release; confirm current permissions before relying on an editing workflow.</p>"
+          "heading": "FranWallet, Fran and FranGPT",
+          "html": "<p>FranWallet is the product that stores and organizes your location records. In ChatGPT, its connection is listed as <strong>Fran — Franchise Wallet</strong>. You may also see FranGPT used for a franchise-assistant entry point.</p>"
         },
         {
-          "heading": "Keep source dates with the answer",
-          "html": "<p>Ask for the reporting period, record date and missing information. The integration should distinguish record presence from verification of financial health, accounting close, compliance, valuation or financing eligibility. Use the Wallet to inspect and update the underlying information through supported workflows.</p>"
+          "heading": "Questions you can ask",
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask ChatGPT to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
+        },
+        {
+          "heading": "What ChatGPT can and cannot do",
+          "html": "<p>ChatGPT can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, ChatGPT cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+        },
+        {
+          "heading": "What happens to your information",
+          "html": "<p>When you ask a question, ChatGPT requests the records it needs from FranWallet, and the result becomes part of your ChatGPT conversation. OpenAI’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p><strong>Model training:</strong> on Free, Go, Plus and Pro, OpenAI may use information ChatGPT reads from FranWallet to train its models if “Improve the model for everyone” is on. On Business, Enterprise and Edu, it does not by default. See <a href=\"https://help.openai.com/en/articles/11487775\">OpenAI’s page on connected apps</a>.</p><p>To stop access, open <strong>Settings</strong>, then <strong>Plugins</strong>, select Fran — Franchise Wallet, open its more options menu and choose <strong>Disconnect</strong>. This does not delete past conversations.</p>"
         },
         {
           "heading": "Answers you can use without connecting anything",
@@ -512,12 +520,12 @@
         [
           "OpenAI: plugin publication and discovery",
           "https://developers.openai.com/plugins/deploy/app-review"
-        ]
+        ],["OpenAI: plugins in ChatGPT", "https://help.openai.com/en/articles/20001256"],["OpenAI: connected apps in ChatGPT", "https://help.openai.com/en/articles/11487775"]
       ],
       "eyebrow": "FranWallet and ChatGPT",
-      "faqs": [],
+      "faqs": [["Is the ChatGPT connection read-only?", "Yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
       "image": null,
-      "updated": "2026-11-27"
+      "updated": "2026-12-24"
     },
     {
       "slug": "claude",
@@ -526,20 +534,24 @@
       "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.",
       "sections": [
         {
+          "heading": "Try Fran without a Wallet",
+          "html": "<p>For a launch checklist, a first-week staffing budget, an operating margin estimate or a closure checklist, use the <a href=\"/assess/\">free assessment</a> or add the public Fran server to a compatible MCP client. Use planning figures only. Leave out names, documents and account details.</p><p><code style=\"overflow-wrap:anywhere\">https://nlshvthmcnwuygaeague.supabase.co/functions/v1/fran-public</code></p><p>This separate server works without sign-in and cannot open your Wallet or submit filings. The Wallet connection below requires your permission.</p>"
+        },
+        {
           "heading": "Connect FranWallet to Claude",
           "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. Claude can only read what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
         },
         {
           "heading": "Questions you can ask",
-          "html": "<ul><li>Which of my locations needs attention before month-end?</li><li>What are the latest saved bank balances, and how old are they?</li><li>Do my saved balances cover the next payroll?</li><li>What loans are recorded for this location, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which documents are missing?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
+          "html": "<ul><li>What were sales yesterday, week to date and month to date for all my stores?</li><li>What is coming up in the next two weeks, and which stores could run short?</li><li>Are we ready for payroll?</li><li>What are the latest saved bank balances, and how old are they?</li><li>What loans are recorded, and when was each balance updated?</li><li>Walk me through the latest profit and loss for this store.</li><li>Which of my locations needs attention before month-end?</li></ul><p>Ask Claude to include the date of each record. An answer is only as current as the records in your Wallet.</p>"
         },
         {
           "heading": "What Claude can and cannot do",
-          "html": "<p>Claude can read your locations, wallet summary, saved bank balances, accounting reports, payroll and labor records, recorded debt and documents. It sees only the locations your FranWallet account can open.</p><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change or delete a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
+          "html": "<p>Claude can read what your FranWallet account can open, and only the locations you have access to. Depending on your account, that includes:</p><ul><li>Bank balances, bank and card transactions, sales and delivery payouts</li><li>Accounting reports, loans, bills and upcoming payments</li><li>Payroll records, including each employee’s pay</li><li>Labor hours and budgets, employee names and timesheet hours</li><li>Document names and the text of stored documents</li></ul><p>Through this connection, Claude cannot:</p><ul><li>Move money, run payroll or pay a bill</li><li>Add, change, delete or share a record</li><li>Form a company or check out</li><li>Invite people or change who has access</li></ul><p>Do those things in <a href=\"/wallet\">your Wallet</a>.</p>"
         },
         {
           "heading": "What happens to your information",
-          "html": "<p>When you ask a question, Claude requests the records it needs from FranWallet, and the result becomes part of your Claude conversation. Anthropic’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p>To stop access, disconnect or remove FranWallet in Claude’s connector settings.</p>"
+          "html": "<p>When you ask a question, Claude requests the records it needs from FranWallet, and the result becomes part of your Claude conversation. Anthropic’s terms cover that conversation. FranWallet’s <a href=\"/privacy\">privacy policy</a> covers the records in your Wallet.</p><p><strong>Model training:</strong> on Free, Pro and Max, Anthropic may use your chats to train its models if “Help Improve our AI models” is on. It says this leaves out raw content from connectors such as FranWallet, unless that content is copied into the conversation. Chats flagged for safety review may also be used. On Team and Enterprise, it does not train on your chats by default. See <a href=\"https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training\">Anthropic’s page on model training</a>.</p><p>To stop access, disconnect or remove FranWallet in Claude’s connector settings. This does not delete past conversations.</p>"
         },
         {
           "heading": "Use Claude without connecting anything",
@@ -560,7 +572,7 @@
         [
           "Anthropic: custom connectors in Claude",
           "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-        ]
+        ],["Anthropic: is my data used for model training?", "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training"]
       ],
       "eyebrow": "FranWallet and Claude",
       "faqs": [
@@ -578,7 +590,7 @@
         ]
       ],
       "image": null,
-      "updated": "2026-12-23",
+      "updated": "2026-12-24",
       "meta": "Read-only connection. You sign in with your own FranWallet account."
     },
     {
@@ -689,6 +701,80 @@
       "faqs": [],
       "image": null,
       "updated": "2026-11-27",
+      "widget": null
+    },
+    {
+      "slug": "insights/what-happens-after-you-pay-to-form-an-llc",
+      "title": "What Happens After You Pay to Form an LLC | FranWallet",
+      "h1": "What happens after you pay to form your franchise LLC",
+      "description": "After you pay, your filing is placed with a registered agent, the state reviews it, and then you get your EIN and open a bank account. Here is each stage and what you can do while you wait.",
+      "sections": [
+        {
+          "heading": "What happens right after you pay?",
+          "html": "<p><strong>Paying does not create the company. The state does, when it approves the filing.</strong> After you pay in FranWallet, the filing moves through four stages, and your wallet shows which one you are in.</p><table><caption>From payment to a company you can use</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Who does it</th><th scope=\"col\">What you do</th></tr></thead><tbody><tr><th scope=\"row\">1. Paid</th><td>You, through Stripe checkout</td><td>Keep your receipt</td></tr><tr><th scope=\"row\">2. Filing placed</th><td>Your FranWallet formation team places it with Northwest Registered Agent</td><td>Answer if the team asks for a missing detail</td></tr><tr><th scope=\"row\">3. State review</th><td>The state where you are forming the company</td><td>Nothing for the filing. Prepare for opening</td></tr><tr><th scope=\"row\">4. Approved</th><td>The state approves the filing</td><td>Get your EIN, sign your company documents, open a bank account</td></tr></tbody></table><p>You do not need to stay on the page. You can close your wallet and come back to see where the filing stands.</p>"
+        },
+        {
+          "heading": "How long does the state take?",
+          "html": "<p>It depends on the state and how busy it is, so FranWallet does not promise a date. Some states approve online filings quickly and others take longer. Your wallet shows when the filing is complete. If your lease signing or loan closing depends on the company existing, tell your formation team your date as early as you can.</p>"
+        },
+        {
+          "heading": "What can you do while you wait?",
+          "html": "<p>Several opening tasks do not need the company to exist yet:</p><ul><li><strong>Work out what it costs to open.</strong> List your build-out, equipment, fees and working capital, and how you will fund them. Lenders and franchisors usually ask for this.</li><li><strong>Decide who runs the company.</strong> For an LLC, that is the owners themselves or a manager you name. Your formation team may ask.</li><li><strong>Bring in your accountant or attorney.</strong> They can review your plan before you sign a lease or loan.</li><li><strong>Compare insurance.</strong> Landlords and franchisors commonly ask for proof of coverage before opening.</li><li><strong>Read your lease draft.</strong> Check which legal name the landlord expects on it.</li></ul><p>Avoid signing a lease, loan or franchise agreement in the company’s name until the state has approved it, unless your attorney tells you otherwise.</p>"
+        },
+        {
+          "heading": "What comes after the state approves?",
+          "html": "<ol><li><strong>Get your EIN from the IRS.</strong> An EIN is the company’s federal tax ID. It is free when you apply directly with the IRS, and the IRS tells you to form the company with the state first. FranWallet’s formation price does not include the EIN today. Your wallet links you to the IRS application and has a place to save the number.</li><li><strong>Put ownership in writing.</strong> An LLC uses an operating agreement and a corporation uses bylaws. Banks often ask for it. An attorney can draft one for you.</li><li><strong>Open a business bank account.</strong> Ask your bank for its document list. Most want the state approval, the EIN letter and your ownership document.</li></ol><p>When you apply for the EIN, the IRS asks for the Social Security number or ITIN of the person responsible for the company. Enter it only on the IRS’s own site. FranWallet does not ask for it.</p>"
+        },
+        {
+          "heading": "Can you change something or cancel after paying?",
+          "html": "<p>Yes, if you act early. Message your formation team from your wallet to correct a name, owner or address. You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable, and a change usually means a separate amendment filed with the state.</p><p>FranWallet is not a law firm and does not give legal or tax advice.</p>"
+        }
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "insights/franchise-entity-setup-checklist",
+        "insights/franchise-opening-checklist"
+      ],
+      "cta": {
+        "label": "Start your company",
+        "href": "/wallet?intent=new&start=company"
+      },
+      "kind": "article",
+      "sources": [
+        [
+          "IRS: get an employer identification number",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number"
+        ],
+        [
+          "IRS: limited liability companies",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/limited-liability-company-llc"
+        ]
+      ],
+      "eyebrow": "Franchise owner resources",
+      "faqs": [
+        [
+          "Is my LLC official as soon as I pay?",
+          "No. The company exists once the state approves the filing. Until then your wallet shows the filing as paid, placed or in state review."
+        ],
+        [
+          "Is the EIN included when I form a company with FranWallet?",
+          "Not today. The EIN is free from the IRS, and you apply for it after the state approves the company. Your wallet links to the IRS application and saves the number."
+        ],
+        [
+          "Will FranWallet ask for my Social Security number?",
+          "No. The IRS asks for it on its own EIN application. Enter it only on IRS.gov."
+        ],
+        [
+          "Can I get a refund after paying?",
+          "You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable."
+        ],
+        [
+          "What can I do while the state reviews my filing?",
+          "Plan your opening costs, decide who runs the company, bring in your accountant or attorney, compare insurance and review your lease draft."
+        ]
+      ],
+      "image": null,
+      "updated": "2026-12-24",
       "widget": null
     },
     {

@@ -11,7 +11,7 @@ test('focused setup never hides anything that holds company setup', () => {
   assert.ok(rules.length, 'the focus rule is present');
   for (const [, selectors] of rules) for (const s of selectors.split(/,(?=\s*#)(?!#life-formation)/).map(x => x.trim())) {
     if (s === '#page-entity.finc-focus>:not(#fw-entity)') continue; /* #fw-entity is the page's own container for setup */
-    assert.match(s, /^#fw-entity\.finc-focus.*>\s*:not\((?:#life-formation,)?:has\(#life-formation\)\)$/, s);
+    assert.match(s, /^(?:#page-entity\.finc-focus #fw-entity|#fw-entity\.finc-focus.*)>\s*:not\((?:#life-formation,)?:has\(#life-formation\)\)$/, s);
   }
 });
 

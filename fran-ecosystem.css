@@ -13,3 +13,14 @@
 .eco-team-picker button,.eco-file-save button{padding:11px 16px;background:#164f43;color:white;border:0;border-radius:8px;font:inherit;cursor:pointer}.eco-file-save{padding-top:16px}.eco-file-save button{margin:0 8px 8px 0}
 #support-notice{position:fixed;right:24px;bottom:24px;z-index:1500;background:#164f43;color:white;padding:16px 20px;border-radius:12px;box-shadow:0 8px 24px #173b3226;display:flex;gap:16px;align-items:center;max-width:calc(100vw - 48px)}#support-notice button{background:transparent;border:1px solid #bdd3c5;border-radius:6px;color:white;font:inherit;padding:8px;cursor:pointer}
 #release-nav .nav-settings{margin-top:24px}.eco-intro h2{font-size:20px}.eco-intro{padding:8px 0 16px}.eco-intro p{max-width:65ch}.eco-attachment-dialog{max-width:900px}.eco-thread-row p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Support home: five teams to pick from instead of a dropdown. */
+.eco-reach{margin:6px 0 30px}.eco-reach h2{margin:0 0 6px;font:500 30px/1.15 'Fraunces',Georgia,serif;letter-spacing:-.01em;color:#153e35}.eco-reach>p{margin:0 0 18px;color:#52645d;font-size:15px}
+.eco-reach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px}
+#ecosystem .eco-reach-card{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;align-content:start;min-height:176px;padding:16px;border:1px solid #d4e1d8;border-radius:16px;background:#fff;color:#173b32;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#ecosystem .eco-reach-card:hover{border-color:#8fb09a;box-shadow:0 6px 18px #173d3312}#ecosystem .eco-reach-card:focus-visible{outline:2px solid #a94425;outline-offset:3px}
+.eco-reach-card .eco-avatar{width:42px;height:42px;border-radius:50%;font-size:14px;letter-spacing:.02em}
+.eco-reach-card>span:nth-child(2){display:flex;flex-direction:column;min-width:0}.eco-reach-card b{font-size:15.5px}.eco-reach-card small{font-size:12.5px;color:#566b63}
+.eco-reach-card p{grid-column:1/-1;margin:0;font-size:13.5px;line-height:1.45;color:#52645d}
+.eco-reach-card em{grid-column:1/-1;align-self:end;font-style:normal;font-size:13px;font-weight:600;color:#a94425}
+.eco-message-heading h3{font-size:18px;margin:0 0 4px}.eco-message-heading p{margin:0;color:#52645d;font-size:13.5px}
+.eco-empty-quiet{padding:22px 24px;border-style:dashed;background:transparent;margin-top:12px}.eco-empty-quiet p{margin:0;color:#52645d}

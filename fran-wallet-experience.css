@@ -628,6 +628,32 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 .sx-finance [data-fin-slot] #card-tx{display:block!important}
 .sx-view-head h2{margin:0;font-size:22px}.sx-view-head p{margin:4px 0 0;color:var(--sx-muted);font-size:13.5px}
 .sx-more{display:flex;flex-wrap:wrap;gap:8px}.sx-more .wallet-button{min-height:44px}
+/* Finance home: the three wallet columns line up, and every card is the same height with one line under its number. */
+.sx-wallets .sx-group>header{min-height:20px}.sx-wallets .sx-group h3,.sx-wallets .sx-group>header span{white-space:nowrap}.sx-wallets .sx-card{min-height:122px}
+.sx-wallets .sx-card>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sx-wallets .sx-card.sx-empty>small{white-space:normal}.sx-wallets .sx-card.sx-empty{min-height:150px}.sx-strip:empty{display:none}
+.sx-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.sx-panel{display:flex;flex-direction:column;min-width:0;padding:16px 18px;background:#fff;border:1px solid var(--sx-line);border-radius:18px;box-shadow:var(--fw-card-shadow)}
+.sx-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.sx-panel h3{margin:0;font-size:15px;font-weight:700;color:var(--sx-ink)}
+.sx-count{font-size:12px;font-weight:650;padding:3px 10px;border-radius:999px;background:var(--sx-track);color:#3d6555;white-space:nowrap}.sx-count.warn{background:#fdf1e7;color:#8a3a14}
+.sx-rows{list-style:none;margin:0;padding:0}.sx-rows li+li{border-top:1px solid var(--sx-line)}
+.sx-rows button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:48px;padding:7px 4px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--sx-ink);cursor:pointer}
+.sx-rows button:hover{background:#f6f9f6}.sx-rows button:focus-visible{outline:3px solid var(--sx-orange);outline-offset:-2px}
+.sx-row-date{font-size:12px;color:var(--sx-muted);font-variant-numeric:tabular-nums}
+.sx-row-main{display:flex;flex-direction:column;min-width:0}.sx-row-main b{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sx-row-main small{font-size:12px;color:var(--sx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-row-amt{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}.sx-row-amt.in{color:#1d6b49}
+.sx-panel-empty{margin:6px 0;color:var(--sx-muted);font-size:13.5px;line-height:1.5}
+.sx-files{display:flex;flex-direction:column;gap:6px;margin-top:4px}.sx-files .wallet-button{justify-content:flex-start;width:100%;min-height:44px;text-align:left}
+.sx-panel>footer{margin-top:auto;padding-top:12px}.sx-panel>footer .wallet-button{min-height:44px}
+/* Accounts: card programs beside the bank accounts */
+.sx-tool-list{list-style:none;margin:14px 0 0;padding:0}.sx-tool-list li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--sx-line);border-radius:14px}.sx-tool-list li+li{margin-top:8px}
+.sx-tool-list .sx-ico{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#efebff;color:#5a3fd6}.sx-tool-list .sx-ico svg{width:18px;height:18px}
+.sx-tool-main{display:flex;flex-direction:column;flex:1;min-width:160px}.sx-tool-main small,.sx-tool-amt small{font-size:12px;color:var(--sx-muted)}
+.sx-tool-amt{display:flex;flex-direction:column;align-items:flex-end}.sx-tool-amt b{font-family:var(--fw-serif);font-size:20px;font-variant-numeric:tabular-nums lining-nums}
+/* Debt and Budget & forecast wear the Finance title and tabs */
+.sx-fin-sub>.plan-tabs,.sx-fin-sub>.main-hdr,#page-plan.sx-fin-sub>.main-hdr+p{display:none!important}
+.sx-fin-frame{margin:0 0 18px}.sx-fin-frame .sx-tabs{margin-bottom:18px}
+.sx-view-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.sx-view-head-row .wallet-button{min-height:44px}.sx-view-head-row .wallet-button svg{width:16px;height:16px}
+#page-debt.sx-fin-sub #fw-debt{display:flex;flex-direction:column}#page-debt.sx-fin-sub #life-finance{order:9}
 .sx-empty-note{padding:18px;border:1px dashed #cfdcd3;border-radius:16px;background:#fbfcfa}.sx-empty-note p{margin:4px 0 12px;color:var(--sx-muted)}
 /* Accounting */
 .sx-accounting.wallet-surface{padding:0;background:none;border:0;box-shadow:none}
@@ -704,7 +730,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .sx-rail{grid-template-columns:1fr}
  .sx-tabs{width:auto}
  .sx-pill{white-space:normal}
- .sx-wallets{grid-template-columns:1fr}
+ .sx-wallets{grid-template-columns:1fr}.sx-duo{grid-template-columns:1fr}
  .sx-strip{grid-template-columns:1fr!important}.sx-strip>div:nth-child(2){border-top:1px solid rgba(255,255,255,.1)!important}
 }
 .sx-cards.sx-cards-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.sx-cards-4 .sx-card>strong{font-size:26px}
@@ -817,3 +843,68 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 /* Not useful before opening day; the page's own connect options stay. */
 body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening #page-payroll .main-hdr [data-pa-open]{display:none!important}
 .fh-empty .fh-top{display:none}
+/* Insurance: cards carry their own labels, so the column header only shows in table layout */
+.wallet-policy-cards .wallet-policy-labels{display:none}
+.wallet-policy-unit{display:block;font-size:12px;font-weight:500;color:var(--wallet-muted)}
+.wallet-insurance-summary{flex-wrap:wrap}.wallet-insurance-summary:has(>div:nth-child(4))>div:last-child{flex-basis:100%;padding-top:16px;border-top:1px solid var(--wallet-line)}
+.wallet-policy-none{padding:30px 28px;border:1px dashed #cfdcd3;border-radius:16px;background:#fbfcfa;margin-bottom:20px}.wallet-policy-none h3{margin:0 0 6px;font-size:18px}.wallet-policy-none p{margin:0 0 16px;max-width:560px;color:var(--wallet-muted)}
+#view-wallet .wallet-policy[open] summary:after{color:#fff}#view-wallet .wallet-policy[open] summary .wallet-policy-unit{color:#d8e8dc}
+/* Page headers: title on the left, every action grouped on the right (they were spread evenly across the row) */
+#view-wallet .main-hdr,#view-wallet .wallet-heading{justify-content:flex-start}
+#view-wallet .main-hdr>:first-child,#view-wallet .wallet-heading>:first-child{margin-right:auto}
+#view-wallet .main-hdr>:not(:first-child),#view-wallet .wallet-heading>:not(:first-child){margin-left:0!important}
+#view-wallet .wallet-heading>.fran-page-guide{margin-left:auto!important}
+@media(max-width:760px){#view-wallet #page-company>.main-hdr{flex-direction:row;align-items:center;justify-content:flex-start}#view-wallet #page-company>.main-hdr>h1{flex-basis:100%}}
+#view-wallet .service-start-card>p{margin:0 0 16px;font-size:14px;color:#566b63}
+/* Charts with no negative month use the full height: the zero line sits at the bottom instead of halfway up */
+#view-wallet .wallet-chart.all-up .wallet-bar-space:after{top:auto;bottom:0}
+#view-wallet .wallet-chart.all-up .wallet-bar-space i{bottom:0}
+/* Home: no clipped labels, and a short phrase in the side panel never breaks across two lines */
+#view-wallet .sx-card-label{white-space:normal;overflow:visible}
+#view-wallet .wallet-core-records small,#view-wallet .design-core-records small{white-space:normal!important;display:block;overflow:visible;overflow-wrap:anywhere;max-width:100%}
+#view-wallet .sx-strip>div:last-child:nth-child(odd){grid-column:1/-1}#view-wallet .sx-strip dd{line-height:1.15}
+
+/* Payroll: the week ahead (expected sales, scheduled hours, hours the goal allows) and the payroll tie-out. */
+.wl-ahead{background:#fff;border:1px solid #e3eae5;border-radius:22px;padding:24px;margin:0 0 20px;box-shadow:var(--fw-card-shadow)}
+.wl-ahead .wl-orient{max-width:620px}
+.wl-ahead-plan{min-height:40px;padding:9px 16px;border:1px solid #cfdcd4;border-radius:999px;background:#fff;color:#164f43;font:700 13px var(--sans,'DM Sans',sans-serif);cursor:pointer;white-space:nowrap}
+.wl-ahead-plan:hover{background:#f3f7f4}.wl-ahead-plan:focus-visible{outline:3px solid #a94425;outline-offset:2px}
+.wl-ahead-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wl-ahead-card{display:flex;flex-direction:column;min-width:0;padding:18px 20px;border:1px solid #e6ece8;border-radius:18px;background:#fbfcfb}
+.wl-ahead-card header{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.wl-ahead-card .wl-label{font-size:12px;font-weight:650;color:#3d6555}
+.wl-ahead-figure{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.wl-ahead-figure strong{font-family:var(--fw-serif);font-weight:600;font-size:34px;line-height:1.1;letter-spacing:-.02em;color:#173b32;font-variant-numeric:tabular-nums lining-nums}
+.wl-ahead-figure strong.wl-muted{font-family:inherit;font-size:22px;color:#7b8c84}
+.wl-ahead-figure span{font-size:13px;color:#566b63}
+.wl-ahead-card .wl-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wl-ahead-verdict{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#e9f3ed;color:#1d5c43;font-size:13px;font-weight:600;line-height:1.4}
+.wl-ahead-verdict.over{background:#fff2e8;color:#9e492c}
+.wl-ahead-card>small{margin-top:8px;font-size:12px;color:#667a70;line-height:1.4}
+.wallet-tieout{background:#fff;border:1px solid #e3eae5;border-radius:22px;padding:24px 26px;margin:0 0 24px;box-shadow:var(--fw-card-shadow)}
+.wallet-tieout header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
+.wallet-tieout h3{margin:4px 0 0;font-size:18px;color:#173b32}
+.wallet-tieout .wl-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;line-height:1.2;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.wallet-tieout .wl-chip.good{background:#e3f1e8;color:#1d5c43}.wallet-tieout .wl-chip.good::before{content:'✓';font-weight:700}
+.wallet-tieout .wl-chip.warn{background:#fff2e8;color:#9e492c}
+.wallet-tieout .wl-chip.wait{background:#f1f3f0;color:#566b63}
+.wallet-tieout-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:18px 0 14px;border:1px solid #e6ece8;border-radius:14px;overflow:hidden}
+.wallet-tieout-figures>div{padding:14px 18px;min-width:0}.wallet-tieout-figures>div+div{border-left:1px solid #e6ece8}
+.wallet-tieout-figures>div:last-child{background:#f7f9f7}
+.wallet-tieout-figures dt{font-size:12px;color:#566b63}
+.wallet-tieout-figures dd{margin:4px 0 2px;font-family:var(--fw-serif);font-weight:600;font-size:26px;letter-spacing:-.02em;color:#173b32;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
+.wallet-tieout-figures small{display:block;font-size:12px;color:#667a70;line-height:1.4}
+.wallet-tieout>p{margin:0;font-size:13px;color:#4f685b;line-height:1.5;max-width:640px}
+.wallet-tieout .wh-action{padding-left:0}
+@media(max-width:900px){.wl-ahead-card .wl-facts{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.wl-ahead{padding:16px;border-radius:18px}.wl-ahead-cards{grid-template-columns:1fr}.wl-ahead-plan{width:100%;min-height:44px}.wallet-tieout{padding:18px;border-radius:18px}.wallet-tieout-figures{grid-template-columns:1fr}.wallet-tieout-figures>div+div{border-left:0;border-top:1px solid #e6ece8}.wallet-tieout .wh-action{min-height:44px}}
+/* Payroll heading: title on the left, its tools in one tidy row instead of scattered over three lines. */
+.wallet-payroll-overview .wallet-heading{flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin:12px 0 18px}
+.wallet-payroll-overview .wallet-heading>div:first-child{flex:1 1 300px;min-width:0}
+.wallet-payroll-overview .wallet-heading .fran-page-guide{margin-left:0;align-self:flex-end}
+.wl-ahead-card .wl-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1500px){.wl-ahead-card .wl-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Company card: one quiet line for the state number, registered agent and parent company. */
+.ag-card .ag-note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--sx-muted,#566b63);overflow-wrap:anywhere}
+/* Last full week on Daily sales: three figures in one row on wide screens. */
+@media(min-width:900px){.wallet-weekly-sales .wallet-pulse-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

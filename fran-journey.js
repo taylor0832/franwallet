@@ -420,7 +420,7 @@ if(s==='entity'){
   if(c==='guide')return leave(s,'started',incorporate('help'))
   if(c==='att')return inviteFlow(s,'entity','attorney')
   return laterOrNext(s,'until you know more')}
- if(store().formed==='no'&&!saved('entity')&&store().slots?.entity!=='diy'){await head('Let’s set up the company that will own '+E(n)+'. Five short steps: name, owners, taxes, addresses, review. I explain each choice as we go, and your answers save after every step, so you can stop and pick up later from your wallet’s Home.',W)
+ if(store().formed==='no'&&!saved('entity')&&store().slots?.entity!=='diy'){await head('Let’s set up your company inside '+E(n)+'. Five short steps: name, owners, taxes, addresses, review. I explain each choice as we go, and your answers save after every step, so you can stop and pick up later from your wallet’s Home.',W)
   const c=await ask({choices:[{label:'Start incorporating',sub:'About 5 minutes · saves as you go · nothing is filed or charged',value:'guide',primary:true,icon:'entity'},{label:'I’ll do it myself',sub:'I’ll give you the three steps',value:'diy'},{label:'My attorney is handling it',sub:'Invite them to add the documents, free',value:'att',icon:'people',tag:'Free'}],skip:{label:'Later',value:'later'}})
   if(c==='guide')return leave(s,'started',incorporate('new'));
   if(c==='att')return inviteFlow(s,'entity','attorney')

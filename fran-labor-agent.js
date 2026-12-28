@@ -39,8 +39,9 @@
         .slice(0, 10),
     nextMonday = () => {
       const now = new Date(),
-        iso = now.toISOString().slice(0, 10),
-        dow = now.getUTCDay(),
+        // The operator's own calendar day: Sunday evening in the US is already Monday in UTC.
+        iso = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-"),
+        dow = now.getDay(),
         days = (8 - dow) % 7 || 7;
       return add(iso, days);
     };
@@ -1070,7 +1071,7 @@
       '<div class="la-top-actions">' +
       (demo
         ? '<button class="btn btn-ghost" data-la-demo-reset ' + (busy ? "disabled" : "") + ">Reset demo</button>"
-        : "") +
+        : detail ? "" : '<button class="btn btn-ghost" data-sr-open>Sunday review</button>') +
       '<button class="btn btn-ghost" data-la-refresh ' +
       (busy ? "disabled" : "") +
       '>Refresh</button></div></header>' +
@@ -1724,7 +1725,9 @@
   }
   let activeScope = null;
   const walletScope=()=>String((typeof ME!=="undefined"?ME:window.ME)?.id||"")+":"+String(typeof WALLET_ID!=="undefined"?WALLET_ID:window.WALLET_ID||"");
-  async function open() {
+  // start and storeId come from the Sunday review, which hands over its week and sometimes one store.
+  async function open(start, storeId) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(start || "")) { week = start; period = "week"; }
     activeScope=walletScope();
     returnRoute = "payroll";
     detail = null;
@@ -1734,7 +1737,7 @@
     render();
     await work(load);
     // Opened from one store's Payroll page: go straight to that store when this user can plan it.
-    const current = String(typeof WALLET_ID !== "undefined" ? WALLET_ID : window.WALLET_ID || "");
+    const current = storeId || String(typeof WALLET_ID !== "undefined" ? WALLET_ID : window.WALLET_ID || "");
     if (!demo && current && current !== "all" && locations.some((r) => r.wallet.id === current)) await openLocation(current);
   }
   document.addEventListener("click", (event) => {
@@ -1766,7 +1769,7 @@
     page.innerHTML = "";
     toast.classList.remove("show", "error");
   });
-  window.FranLaborAgent = { open };
+  window.FranLaborAgent = { open, api, week: () => week, scope: walletScope };
   const params = new URLSearchParams(location.search),
     requestedWeek = params.get("week");
   const requestedMonth=params.get("month");
@@ -1775,7 +1778,7 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek || "")) week = requestedWeek;
     if(demo)setTimeout(open,0);
     else {
-      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session)return;if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;await open();}catch(error){message=errorMessage=error.message;render();}};
+      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session){window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});return;}if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;if(params.get("review")==="1"&&window.FranSundayReview)await window.FranSundayReview.open(week);else await open();}catch(error){message=errorMessage=error.message;render();}};
       setTimeout(openAfterBoot,0);
     }
   }

@@ -58,3 +58,20 @@ test('closed and still-empty days are said in the message', () => {
   assert.match(C.messages([approved(empty, 100)])[0].text, /Friday has no shifts yet\. Please add them and keep the week to 100 hours\./);
   assert.match(C.messages([approved(store({}, {published_hours: 55}), 60)])[0].text, /approved at 55 hours, with room for up to 60\./);
 });
+test('stores waiting on the shared question sit after the ones needing a call, offer nothing yet, and hold back the messages', () => {
+  const waiting = {...empty, name: 'Fir', status: 'waiting', decision: null};
+  assert.deepEqual(C.order([store(), waiting, over]).map(s => s.name), ['Cedar', 'Fir', 'Maple']);assert.deepEqual(C.choices(waiting), []);assert.equal(C.unlocked([approved(store(), 100), waiting]), false);
+});
+test('a day already answered as open asks only for the hours', () => {
+  assert.deepEqual(C.choices({...empty, decision: {...empty.decision, confirmed_open: true}}), [{label: 'Approve 100 hours', hours: 100}]);
+});
+test('the saved percent for payroll tax and delivery counts toward the goal', () => {
+  const s = store({cost: {rate: 16, fixed: 0, salaried_hours: 0, other_percent: 6}});assert.equal(C.percentAt(s, 95), 25);assert.equal(C.reasonFor(s, 95).needed, false);assert.equal(C.reasonFor(s, 96).needed, true);
+});
+test('one answer covers every store asked, one store can differ, and changing it asks again', () => {
+  const q = {date: '2027-03-12', stores: [{wallet_id: 'a'}, {wallet_id: 'b'}], closed: [], open: []}, week = {a: ['2027-03-09'], b: []};
+  const all = C.answer({closed: {}, open: {}}, q, {a: 'closed', b: 'closed'}, week);assert.deepEqual(all, {closed: {a: ['2027-03-09', '2027-03-12'], b: ['2027-03-12']}, open: {}});
+  const split = C.answer({closed: {}, open: {}}, q, {a: 'closed', b: 'open'}, week);assert.deepEqual(split.open, {b: ['2027-03-12']});assert.deepEqual(split.closed.b, []);
+  assert.deepEqual(C.answer(all, q, {a: null, b: null}, {a: ['2027-03-09', '2027-03-12'], b: ['2027-03-12']}), {closed: {a: ['2027-03-09'], b: []}, open: {a: [], b: []}});
+  assert.deepEqual(C.answer({closed: {}, open: {}}, q, {a: 'closed'}, week).closed, {a: ['2027-03-09', '2027-03-12']}, 'a store left blank is not answered for');
+});

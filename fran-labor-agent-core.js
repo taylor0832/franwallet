@@ -77,12 +77,12 @@ function budgetCost(config,hours){
 function monthSummary(month,portfolios){
  const weeks=calendarWeeks(month),byWeek=new Map(portfolios.map(p=>[p.week_start,p])),stores=new Map(),add=(s,d)=>new Date(Date.parse(s+'T12:00:00Z')+d*86400000).toISOString().slice(0,10);
  for(const start of weeks){const portfolio=byWeek.get(start);if(!portfolio)throw Error('Month is missing planning week '+start+'.');
- for(const row of portfolio.locations){const plan=row.run?.plan||row.preview,c=row.run?.config_snapshot||row.config,open=plan.envelope.filter(d=>d.open).length;let store=stores.get(row.wallet.id);if(!store){store={wallet:row.wallet,hours:0,cost:0,sales:0,unknown_cost:false,provisional:false,days:0,weeks:[],daily:[],confirmed_weeks:0};stores.set(row.wallet.id,store);}
+ for(const row of portfolio.locations){const plan=row.run?.plan||row.preview,c=row.run?.config_snapshot||row.config,open=plan.envelope.filter(d=>d.open).length;let store=stores.get(row.wallet.id);if(!store){store={wallet:row.wallet,...(row.closed?{closed:row.closed}:{}),hours:0,cost:0,sales:0,unknown_cost:false,provisional:false,days:0,weeks:[],daily:[],confirmed_weeks:0};stores.set(row.wallet.id,store);}
  let counted=0,weekHours=0;for(const day of plan.envelope){const date=add(start,day.index);if(date.slice(0,7)!==month)continue;const hours=Number(day.hours),salary=n(c.weekly_salaried_cost),wage=n(c.blended_hourly_cost),cost=wage===null||salary===null?null:Math.max(0,hours-(day.open&&open&&c.budget_hours_basis==='total_hours'?(n(c.salaried_schedule_hours)??0)/open:0))*wage+(day.open&&open?(salary+(n(c.weekly_shared_leadership_cost)??0))/open:0),sales=day.open&&open?plan.forecast.sales/open:0;store.daily.push({date,week_start:start,hours,cost:cost===null?null:round(cost,2),sales:round(sales,2),status:row.run?.status||'recommendation'});store.hours+=hours;weekHours+=hours;store.sales+=sales;if(cost===null)store.unknown_cost=true;else store.cost+=cost;if(day.open){store.days++;counted++;}}
  store.provisional ||= c.economic_inputs_confirmed!==true;store.weeks.push({start,hours:round(weekHours),open_days:counted,status:row.run?.status||'recommendation',source_as_of:plan.forecast.provenance?.as_of||null,stale:row.prior_week_sales?.stale===true});if(row.run?.status==='confirmed')store.confirmed_weeks++;
  }}
- const rows=[...stores.values()].map(s=>({...s,hours:round(s.hours),cost:s.unknown_cost?null:round(s.cost,2),sales:round(s.sales,2)})).sort((a,b)=>a.wallet.name.localeCompare(b.wallet.name)),known=rows.filter(s=>s.cost!==null);
- return {month,weeks,stores:rows,hours:round(rows.reduce((sum,s)=>sum+s.hours,0)),known_cost:round(known.reduce((sum,s)=>sum+s.cost,0),2),known_cost_stores:known.length,total_stores:rows.length,sales:round(rows.reduce((sum,s)=>sum+s.sales,0),2)};
+ const all=[...stores.values()].map(s=>({...s,hours:round(s.hours),cost:s.unknown_cost?null:round(s.cost,2),sales:round(s.sales,2)})).sort((a,b)=>a.wallet.name.localeCompare(b.wallet.name)),{open:rows,closed}=splitClosed(all),known=rows.filter(s=>s.cost!==null);
+ return {month,weeks,stores:rows,closed_stores:closed,hours:round(rows.reduce((sum,s)=>sum+s.hours,0)),known_cost:round(known.reduce((sum,s)=>sum+s.cost,0),2),known_cost_stores:known.length,total_stores:rows.length,sales:round(rows.reduce((sum,s)=>sum+s.sales,0),2)};
 }
 function reviewSchedule(config,plan,items=[],roster=[]){
  const minutes=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m;},issues=[],warnings=[],days=DAY_NAMES.map(()=>0),personHours=new Map(),byPerson=new Map();
@@ -141,8 +141,11 @@ function weekComparison(results){
  const missing=[];if(!p)missing.push('plan');if(!s||s.amount==null)missing.push('sales');if(!h||h.amount==null)missing.push('hours');
  return {week_start:r.week_start||null,week_end:r.week_end||null,sales,hours,missing};
 }
+// The server marks a store closed for good. It stays viewable, but no total or store count includes it.
+function splitClosed(rows){return {open:rows.filter(r=>!r.closed),closed:rows.filter(r=>r.closed)};}
 // Portfolio totals for the end-of-run summary. Unknown values are excluded and counted, never treated as zero.
 function portfolioSummary(rows){
+ rows=splitClosed(rows).open;
  const plans=rows.map(r=>({row:r,plan:r.run?.plan||r.preview})),sum=(list,f)=>{const v=list.map(f).filter(x=>x!=null&&Number.isFinite(Number(x)));return {total:round(v.reduce((a,b)=>a+Number(b),0),2),count:v.length};};
  const sales=sum(plans,x=>x.plan?.forecast?.sales),hours=sum(plans,x=>x.plan?.decision?.hours),scheduled=sum(plans,x=>x.plan?.schedule?.scheduled_hours??(Array.isArray(x.row.schedule?.days)&&x.row.schedule.days.length===7?round(x.row.schedule.days.reduce((t,v)=>t+Number(v||0),0)):null)),labor=sum(plans,x=>x.plan?.financials?.estimated_labor_cost),comparableSales=sum(plans.filter(x=>x.plan?.financials?.estimated_labor_cost!=null),x=>x.plan?.forecast?.sales);
  const avg=x=>x.count?round(x.total/x.count,1):null;
@@ -159,5 +162,5 @@ function laborHourMeasures(config,items=[]){
  return {framework_budget_hours:budget,stored_policy_floor_hours:floor,source_outline_hours:outline,placed_pattern_hours:placed,cost_model_salaried_payroll_equivalent_hours:costSalary,pattern_salaried_shift_hours:salary,below_policy_floor_hours:placed!==null&&floor!==null?round(Math.max(0,floor-placed)):null,below_source_outline_hours:placed!==null&&outline!==null?round(Math.max(0,outline-placed)):null,salary_measures_match:salary!==null&&costSalary!==null?Math.abs(salary-costSalary)<0.05:null,coverage_approved:false,availability_verified:false};
 }
 
-const api={laborHourMeasures,withSalesInput,revenueHours,budgetDerivation,weekComparison,portfolioSummary,fitScheduleToBudget,calendarWeeks,budgetCost,monthSummary,reviewSchedule,DAY_NAMES,provenance,chooseForecast,modelHours,dailyEnvelope,evaluateSchedule,plan};root.FranLaborAgentCore=api;if(typeof module==='object'&&module.exports)module.exports=api;
+const api={laborHourMeasures,withSalesInput,revenueHours,budgetDerivation,weekComparison,splitClosed,portfolioSummary,fitScheduleToBudget,calendarWeeks,budgetCost,monthSummary,reviewSchedule,DAY_NAMES,provenance,chooseForecast,modelHours,dailyEnvelope,evaluateSchedule,plan};root.FranLaborAgentCore=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

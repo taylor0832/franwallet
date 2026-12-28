@@ -48,7 +48,8 @@
   const Core = window.FranLaborAgentCore;
   let period = "week", month = nextMonday().slice(0,7), monthData = null;
   let week = nextMonday(),
-    locations = [],
+    locations = [], // open stores: every total and count on this page
+    closedStores = [], // closed for good: listed apart, settings and history still viewable
     detail = null,
     busy = false,
     message = "",
@@ -289,7 +290,9 @@
   const approvalState=row=>(row.approval||(row.approval={ack:false,approve:false,reason:""}));
   function needsAck(row){const s=(row.run?.plan||row.preview)?.forecast?.source_status;return (!!s&&s!=="closed_prior_week")||!currentSales(row);}
   function reasonNeeded(row,decision){const cost=Core.budgetCost(row.config,decision.decision.hours),goal=decision.financials?.labor_goal_percent??row.config.target_labor_percent,sales=Number(decision.forecast.sales);return cost!=null&&goal!=null&&sales>0&&cost>sales*goal/100+0.01;}
-  function nextAfter(row){const i=locations.findIndex(r=>r.wallet.id===row.wallet.id);for(let k=1;k<locations.length;k++){const r=locations[(i+k)%locations.length];if(r.run?.status!=="confirmed")return r;}return null;}
+  const findStore=id=>[...locations,...closedStores].find(r=>r.wallet.id===id)||null;
+  function closedList(){return closedStores.length?'<section class="la-worklist la-closed"><header><div><h2>Closed stores</h2><p>Left out of every total and count above. Saved settings and history are still here.</p></div></header><div class="la-table"><table><tbody>'+closedStores.map(r=>'<tr><th>'+E(r.wallet.name)+'<small>'+E(r.closed)+'</small></th><td><button class="la-link" data-la-wallet="'+E(r.wallet.id)+'">View settings and history →</button></td></tr>').join('')+'</tbody></table></div></section>':'';}
+  function nextAfter(row){if(row.closed)return null;const i=locations.findIndex(r=>r.wallet.id===row.wallet.id);for(let k=1;k<locations.length;k++){const r=locations[(i+k)%locations.length];if(r.run?.status!=="confirmed")return r;}return null;}
   let summaryOpen=false;
   const justPlanned=new Set();
   let scrollToDay=false,guideOnOpen=false;
@@ -591,7 +594,7 @@
   function renderMonth(){
     if(!monthData)return '<section class="la-hero"><h1>Calendar labor budget</h1><p>Loading the dated weekly budgets…</p></section>';
     const d=monthData,confirmed=d.stores.reduce((sum,r)=>sum+r.confirmed_weeks,0),weekCount=d.weeks.length*d.total_stores;
-    return '<section class="la-hero"><div><span class="la-kicker">Portfolio · calendar month</span><h1>'+E(new Date(month+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}))+' labor budget</h1><p>Every date belongs to its planning week. Weekly decisions remain the source of truth.</p></div></section><div class="la-metrics"><div><span>Calendar labor hours</span><strong>'+number(d.hours)+' h</strong><small>'+d.total_stores+' stores · '+d.weeks.length+' overlapping weeks</small></div><div><span>Known estimated employer cost</span><strong>'+money(d.known_cost)+'</strong><small>'+d.known_cost_stores+' of '+d.total_stores+' stores · provisional</small></div><div><span>Approved store-weeks</span><strong>'+confirmed+' / '+weekCount+'</strong><small>Drafts and recommendations are not approvals</small></div><div><span>Sales scenario</span><strong>'+money(d.sales)+'</strong><small>Even open-day allocation · refresh weekly outlooks</small></div></div><section class="la-worklist"><header><div><h2>Store budgets for '+E(month)+'</h2><p>Hours preserve daily targets. Fixed weekly costs and sales are allocated evenly over open days; dollar estimates require confirmed rates and leadership allocation.</p></div><button class="btn btn-ghost" data-la-copy-month>Copy monthly budget</button></header><div class="la-table"><table><thead><tr><th>Location</th><th>Calendar hours</th><th>Estimated employer cost</th><th>Approved weeks</th><th>Review dated budgets</th></tr></thead><tbody>'+d.stores.map(row=>'<tr><th>'+E(row.wallet.name)+'</th><td><strong>'+number(row.hours)+' h</strong><small>'+row.days+' open days</small></td><td><strong>'+(row.cost===null?'Missing cost':money(row.cost))+'</strong><small>'+(row.cost===null?'Needs payroll inputs':'Provisional · configured employer cost')+'</small></td><td>'+row.confirmed_weeks+' / '+d.weeks.length+'</td><td>'+row.weeks.map(w=>'<button class="la-link" data-la-month-week="'+w.start+'" data-la-month-wallet="'+E(row.wallet.id)+'">'+date(w.start)+' · '+number(w.hours)+' h · '+E(w.status)+'</button>').join('<br>')+'</td></tr>').join('')+'</tbody></table></div></section><details class="la-operating-workflow"><summary>Dates and sources used in this month</summary><p>Includes only '+E(month)+' dates; excludes days in adjacent months. Closed days retain zero target hours. An unknown cost stays missing. Each weekly draft preserves its config revision and source dates. Monthly sales are a planning allocation, not measured daily sales.</p><ul>'+d.weeks.map(start=>'<li>Week of '+date(start)+' · <button class="la-link" data-la-month-week="'+start+'">Review weekly portfolio</button></li>').join('')+'</ul></details>'+operatingWorkflow();
+    return '<section class="la-hero"><div><span class="la-kicker">Portfolio · calendar month</span><h1>'+E(new Date(month+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}))+' labor budget</h1><p>Every date belongs to its planning week. Weekly decisions remain the source of truth.</p></div></section><div class="la-metrics"><div><span>Calendar labor hours</span><strong>'+number(d.hours)+' h</strong><small>'+d.total_stores+' stores · '+d.weeks.length+' overlapping weeks</small></div><div><span>Known estimated employer cost</span><strong>'+money(d.known_cost)+'</strong><small>'+d.known_cost_stores+' of '+d.total_stores+' stores · provisional</small></div><div><span>Approved store-weeks</span><strong>'+confirmed+' / '+weekCount+'</strong><small>Drafts and recommendations are not approvals</small></div><div><span>Sales scenario</span><strong>'+money(d.sales)+'</strong><small>Even open-day allocation · refresh weekly outlooks</small></div></div><section class="la-worklist"><header><div><h2>Store budgets for '+E(month)+'</h2><p>Hours preserve daily targets. Fixed weekly costs and sales are allocated evenly over open days; dollar estimates require confirmed rates and leadership allocation.</p></div><button class="btn btn-ghost" data-la-copy-month>Copy monthly budget</button></header><div class="la-table"><table><thead><tr><th>Location</th><th>Calendar hours</th><th>Estimated employer cost</th><th>Approved weeks</th><th>Review dated budgets</th></tr></thead><tbody>'+[...d.stores,...(d.closed_stores||[])].map(row=>'<tr><th>'+E(row.wallet.name)+(row.closed?'<small>Closed · not in the totals</small>':'')+'</th><td><strong>'+number(row.hours)+' h</strong><small>'+row.days+' open days</small></td><td><strong>'+(row.cost===null?'Missing cost':money(row.cost))+'</strong><small>'+(row.cost===null?'Needs payroll inputs':'Provisional · configured employer cost')+'</small></td><td>'+row.confirmed_weeks+' / '+d.weeks.length+'</td><td>'+row.weeks.map(w=>'<button class="la-link" data-la-month-week="'+w.start+'" data-la-month-wallet="'+E(row.wallet.id)+'">'+date(w.start)+' · '+number(w.hours)+' h · '+E(w.status)+'</button>').join('<br>')+'</td></tr>').join('')+'</tbody></table></div></section><details class="la-operating-workflow"><summary>Dates and sources used in this month</summary><p>Includes only '+E(month)+' dates; excludes days in adjacent months. Closed days retain zero target hours. An unknown cost stays missing. Each weekly draft preserves its config revision and source dates. Monthly sales are a planning allocation, not measured daily sales.</p><ul>'+d.weeks.map(start=>'<li>Week of '+date(start)+' · <button class="la-link" data-la-month-week="'+start+'">Review weekly portfolio</button></li>').join('')+'</ul></details>'+operatingWorkflow();
   }
   function renderPortfolio() {
     const sales = locations.reduce(
@@ -832,6 +835,7 @@
     const next = nextAfter(row), a = approvalState(row), p = planningProgress(),
       nextLabel = next ? "Save, then open " + next.wallet.name + " →" : "Save and see portfolio summary",
       position = locations.findIndex((r) => r.wallet.id === row.wallet.id) + 1;
+    if (row.closed) return '<section class="la-final-step" id="la-step-save"><div><h2>This store is closed.</h2><p>' + E(row.closed) + '. There is no week to approve. Its saved settings and history stay here, and it is left out of every total.</p></div></section>';
     if (!row.pro) return '<section class="la-upgrade la-final-step" id="la-step-save"><span>Location Pro</span><h2>Save and compare each weekly plan</h2><p>Your free wallet can build the budget. Pro retains decisions, plan-to-actual tracking and cited Fran AI explanations.</p><button class="btn btn-primary" data-la-upgrade>Review Location Pro</button></section>';
     if (isConfirmed) {
       const dd = Core.budgetDerivation(row.config, decision), hrs = Number(decision.decision.hours), placed = assignments(row).reduce((x, i) => x + assignmentHours(i), 0), worked = row.prior_week_results?.hours?.amount, fresh = justPlanned.has(row.wallet.id);
@@ -938,7 +942,7 @@
       '<label>Planning method' + select("planning_mode", [["revenue", "Follow projected sales (recommended)"], ["store_framework", "Hold the fixed store framework"]], c.planning_mode === "store_framework" ? "store_framework" : "revenue") + "</label>" +
       '<label class="la-check"><input form="la-assumptions-form" type="checkbox" name="economic_inputs_confirmed" ' + (c.economic_inputs_confirmed ? "checked" : "") + '><span>I checked these against current payroll records.</span></label><button form="la-assumptions-form" class="btn btn-ghost" ' + (!row.pro || isConfirmed ? "disabled" : "") + '>Save inputs</button><small>Hours always include salaried staff; tips are never labor cost. Changes apply to this and future drafts; approved weeks keep their saved numbers.</small></div></details>';
     return (
-      '<button class="la-back" data-la-list>← All stores</button><section class="la-detail-head"><div><span class="la-kicker">Store ' + position + " of " + locations.length + " · " + E(date(week) + " – " + date(add(week, 6))) + '</span><h1 id="la-store-heading" tabindex="-1">' + E(row.wallet.name) + '</h1><p>Four steps, about 10 minutes: sales outlook, hours, schedule, approve and hand off.</p><div class="la-head-help"><button type="button" class="la-help-btn primary" data-la-guide-run><span aria-hidden="true">▶</span> Walk me through it</button><button type="button" class="la-help-btn" data-la-guide-intro>What to expect</button></div></div><span class="la-status ' + (isConfirmed ? "confirmed" : row.run ? "draft" : "ready") + '">' + (isConfirmed ? "Approved" : row.run ? "Draft saved" : "Recommendation") + "</span></section>" +
+      '<button class="la-back" data-la-list>← All stores</button><section class="la-detail-head"><div><span class="la-kicker">' + (row.closed ? "Closed store" : "Store " + position + " of " + locations.length) + " · " + E(date(week) + " – " + date(add(week, 6))) + '</span><h1 id="la-store-heading" tabindex="-1">' + E(row.wallet.name) + '</h1><p>' + (row.closed ? "Saved settings and history. Nothing here needs planning." : "Four steps, about 10 minutes: sales outlook, hours, schedule, approve and hand off.") + '</p><div class="la-head-help"><button type="button" class="la-help-btn primary" data-la-guide-run><span aria-hidden="true">▶</span> Walk me through it</button><button type="button" class="la-help-btn" data-la-guide-intro>What to expect</button></div></div><span class="la-status ' + (isConfirmed ? "confirmed" : row.run ? "draft" : "ready") + '">' + (isConfirmed ? "Approved" : row.run ? "Draft saved" : "Recommendation") + "</span></section>" +
       heroPlan(row, decision, isConfirmed, d) + storeSteps(row, decision, isConfirmed) + '<div class="la-store-grid"><div class="la-store-main">' +
       '<p><button type="button" data-la-input-view>Review existing inputs</button> Existing planner values are stored references; use the separate input check for a verified preview.</p><form id="la-plan-form" class="la-plan-form" data-wallet="' + E(row.wallet.id) + '" data-prior-imported="' + (currentSales(row) ? "true" : "false") + '">' +
       '<section class="la-step-section" id="la-step-outlook" aria-labelledby="la-outlook-heading"><h2 id="la-outlook-heading" tabindex="-1"><span class="la-step-number">1</span>What will sales do next week?</h2><div class="la-sales-builder"><div class="la-field"><label>Starting sales <em>' + E(baselineInUse ? baselineInUse.badge : prior != null ? "Saved in this draft" : "Needed") + '</em><div><span>$</span><input name="last_week_sales" type="number" min="1" step="1" value="' + E(prior ?? "") + '" ' + (isConfirmed ? "disabled" : currentSales(row) ? "readonly" : "") + " required></div><small>" + E(baselineInUse ? baselineInUse.helper : prior != null && priorMeta.sales != null && Math.abs(Number(priorMeta.sales) - Number(prior)) >= 0.01 ? "Entered earlier in this draft. " + (closedSales ? "Last closed week (" + date(closedSales.start) + "–" + date(closedSales.end) + ") was " + money(closedSales.sales) + "." : "") : priorHelper) + "</small></label>" + baselineChooser + "</div>" +
@@ -1075,7 +1079,7 @@
       '<button class="btn btn-ghost" data-la-refresh ' +
       (busy ? "disabled" : "") +
       '>Refresh</button></div></header>' +
-      (!detail ? periodControls() : "") + (detail ? renderDetail() : period === "month" ? renderMonth() : renderPortfolio() + operatingWorkflow()) + (summaryOpen && locations.length ? summaryDrawer() : "");
+      (!detail ? periodControls() : "") + (detail ? renderDetail() : period === "month" ? renderMonth() : renderPortfolio() + closedList() + operatingWorkflow()) + (summaryOpen && locations.length ? summaryDrawer() : "");
     page.querySelectorAll("details[data-la-keep]").forEach((el) => { if (keptOpen.open.has(el.dataset.laKeep)) el.open = true; });
     bind();
     restoreForm(formState);
@@ -1115,9 +1119,9 @@
       ticket = ++sequence,
       data = await api("portfolio", { week_start: week });
     if (ticket !== sequence) return;
-    locations = data.locations;
+    ({ open: locations, closed: closedStores } = Core.splitClosed(data.locations));
     detail = previous
-      ? locations.find((r) => r.wallet.id === previous.wallet.id) || null
+      ? findStore(previous.wallet.id)
       : null;
     if (detail && previous) {
       detail.roster = previous.roster;
@@ -1172,7 +1176,7 @@
   }
   async function openLocation(id) {
     message = "";
-    detail = locations.find((row) => row.wallet.id === id) || null;
+    detail = findStore(id);
     activeDay = Math.max(
       0,
       detail?.preview?.envelope?.findIndex((day) => day.open) || 0,
@@ -1232,7 +1236,7 @@
     detail.assignments = data.run.data.assignments || [];
     detail.preview = data.run.data.plan;
     detail.unsaved_budget = false;
-    const current = locations.find((row) => row.wallet.id === detail.wallet.id);
+    const current = findStore(detail.wallet.id);
     if (current) Object.assign(current, detail);
     const assigned = detail.assignments.reduce(
         (sum, item) => sum + Number(item.hours || 0),
@@ -1720,7 +1724,7 @@
     const data = await api("confirm", { wallet_id: row.wallet.id, run_id: row.run.id, revision: row.run.revision, confirm: true, acknowledge_forecast: needsAck(row) ? a.ack === true : false, exception_reason: a.reason.trim() || null });
     row.run = { id: data.run.id, revision: data.run.revision, status: data.run.status, confirmed_at: data.run.confirmed_at, confirmed_by: data.run.confirmed_by, plan: data.run.data.plan, assignments: data.run.data.assignments || [], approval_review: data.run.data.approval_review || null, forecast_reviewed: data.run.data.forecast_reviewed !== false, config_snapshot: data.run.data.config_snapshot || null, operating_review: data.run.data.operating_review || null };
     row.assignments = data.run.data.assignments || [];
-    const current = locations.find((r) => r.wallet.id === row.wallet.id);
+    const current = findStore(row.wallet.id);
     if (current && current !== row) Object.assign(current, row);
   }
   let activeScope = null;
@@ -1731,14 +1735,14 @@
     activeScope=walletScope();
     returnRoute = "payroll";
     detail = null;
-    locations = [];
+    locations = []; closedStores = [];
     message = "Loading next week’s labor plan…";
     switchTab("labor-agent");
     render();
     await work(load);
     // Opened from one store's Payroll page: go straight to that store when this user can plan it.
     const current = storeId || String(typeof WALLET_ID !== "undefined" ? WALLET_ID : window.WALLET_ID || "");
-    if (!demo && current && current !== "all" && locations.some((r) => r.wallet.id === current)) await openLocation(current);
+    if (!demo && current && current !== "all" && findStore(current)) await openLocation(current);
   }
   document.addEventListener("click", (event) => {
     if (event.target.closest("[data-la-open]")) open();
@@ -1765,7 +1769,7 @@
     activeScope=walletScope();
     sequence++;
     detail = null;
-    locations = [];
+    locations = []; closedStores = [];
     page.innerHTML = "";
     toast.classList.remove("show", "error");
   });

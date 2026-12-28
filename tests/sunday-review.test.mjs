@@ -1,77 +1,69 @@
 // Sunday review page logic on made-up stores. No network.
-import test from 'node:test';import assert from 'node:assert/strict';
-import '../fran-sunday-review-core.js';
-const C = globalThis.FranSundayReviewCore;
-const days = (hours, closed = []) => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day, i) => ({date: '2027-03-' + String(8 + i).padStart(2, '0'), day, usually_open: i < 6, open: i < 6 && !closed.includes(i), hours: hours[i] ?? 0}));
-const store = (x = {}, week = {}) => ({wallet_id: 'w-' + (x.name || 'Maple'), name: 'Maple', manager: null, status: 'ready', missing: [], goal_percent: 25, cost: {rate: 20, fixed: 0, salaried_hours: 0}, approve_hours: 100, approved_hours: null, decision: null, run: null,
-  last_week: {start: '2027-03-01', end: '2027-03-06'}, this_week: {start: '2027-03-08', end: '2027-03-13', expected_sales: 8000, guide_hours: 100, minimum_hours: 60, published_hours: 100, closed_dates: [], days: days([15, 15, 15, 15, 15, 25]), ...week}, ...x});
-const over = store({name: 'Cedar', status: 'decide', approve_hours: null, decision: {kind: 'over_guide', recommended_hours: 100, keep_hours: 108, dates: []}}, {published_hours: 108});
-const empty = store({name: 'Willow', status: 'decide', approve_hours: null, decision: {kind: 'empty_day', recommended_hours: 100, keep_hours: null, dates: ['2027-03-12']}}, {published_hours: 85, days: days([15, 15, 15, 15, 0, 25])});
-const none = store({name: 'Birch', status: 'decide', approve_hours: null, decision: {kind: 'nothing_published', recommended_hours: 100, keep_hours: null, dates: []}}, {published_hours: 0, days: days([])});
-const approved = (s, hours, x = {}) => ({...s, ...x, status: 'approved', decision: null, approved_hours: hours});
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+import '../fran-sunday-hours.js';import '../fran-sunday-review-core.js';
+import {sundayReview} from '../scripts/sunday-review-fixture.mjs';
+const C = globalThis.FranSundayReviewCore, D = globalThis.FranSundayHours, DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], FRI = '2027-03-12';
+const store = (name, hours = [15, 15, 15, 15, 15, 25], x = {}, w = {}, l = {}) => ({wallet_id: 'w-' + name, name, manager: null, status: 'draft', missing: [], goal_percent: 25, cost: {rate: 20, fixed: 0, salaried_hours: 0, other_percent: 0}, choice: {sales: null, pace: {}}, approved: null, run: null, ...x,
+  last_week: {start: '2027-03-01', end: '2027-03-06', variance: 0, closed_dates: [], unapproved_entries: 0, ...l}, this_week: {start: '2027-03-08', end: '2027-03-13', closed_dates: [], published_hours: hours.reduce((a, b) => a + b, 0), unfilled_hours: 0, minimum_hours: 60, maximum_hours: null, normal_day_hours: 18, sales: {by_day: [1000, 1000, 1000, 1000, 1000, 3000, 0], estimates: [[1000, 1000, 1000, 1000, 1000, 3000, 0]], no_compare: []},
+    days: DAYS.map((day, i) => ({date: '2027-03-' + String(8 + i).padStart(2, '0'), day, open: i < 6, usually_open: i < 6, confirmed_open: true, hours: hours[i] ?? 0, unfilled: 0})), ...w}});
+const NO_FRI = [15, 15, 15, 15, 0, 20], done = (s, days, hours = days.reduce((a, b) => a + b, 0)) => ({...s, status: 'approved', approved: {hours, sales: 8000, days}}), draft = (s, c) => D.draftWeek(s, c);
 
-test('stores needing a call come first, then missing data, ready and approved', () => {
-  assert.deepEqual(C.order([store(), approved(store({name: 'Ash'}), 90), {...store({name: 'Oak'}), status: 'missing'}, over]).map(s => s.name), ['Cedar', 'Oak', 'Maple', 'Ash']);
+test('the page and the email share one set of hour rules', () => {
+  const block = readFileSync(new URL('../fran-sunday-hours.js', import.meta.url), 'utf8').split('// <shared>\n')[1].split('// </shared>')[0];
+  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), '72144776df18181a', 'copy the block from the server file sunday-hours.mjs and update both tests');
 });
-test('each question offers the recommended action first and its alternative', () => {
-  assert.deepEqual(C.choices(over), [{label: 'Trim to 100', hours: 100}, {label: 'Keep 108', hours: 108}]);
-  assert.deepEqual(C.choices(empty), [{label: 'Closed Friday', closed: ['2027-03-12']}, {label: 'Open Friday, approve 100', hours: 100}]);
-  assert.deepEqual(C.choices(none), [{label: 'Approve 100 hours', hours: 100}, {label: 'Minimum crew, 60', hours: 60}]);
-  assert.deepEqual(C.choices(store()), [{label: 'Approve 100 hours', hours: 100}]);
+test('stores are grouped by what they need, judgment first and approved last', () => {
+  const g = C.grouped([store('Ready'), store('Add', NO_FRI), store('Trim', [15, 15, 15, 15, 0, 30]), store('Judge', [20, 20, 20, 20, 0, 35]), done(store('Done'), [15, 15, 15, 15, 15, 25, 0]), store('Gone', [], {status: 'missing'}), store('Wait', NO_FRI, {status: 'waiting'})]);
+  assert.deepEqual(g.map(x => [x.key, x.stores.map(y => y.s.name)]), [['judgment', ['Judge']], ['trim', ['Trim']], ['add', ['Add']], ['ready', ['Ready']], ['waiting', ['Wait']], ['missing', ['Gone']], ['approved', ['Done']]]);
 });
-test('labor percent at any hours follows the store cost, and is unknown without sales', () => {
-  assert.equal(C.percentAt(store(), 108), 27);assert.equal(C.percentAt(store({cost: {rate: 20, fixed: 500, salaried_hours: 40}}), 100), 21.3);
-  assert.equal(C.percentAt(store({}, {expected_sales: null}), 100), null);
+test('a person\'s sales number moves a store to another group', () => {
+  assert.equal(C.grouped([store('A')], {'w-A': {sales: 6000}})[0].key, 'judgment');
 });
-test('going over the labor goal needs a reason, filled in only when the rules already explain it', () => {
-  assert.equal(C.reasonFor(store(), 100).needed, false);
-  assert.deepEqual(C.reasonFor(store(), 103), {needed: true, automatic: 'Published schedule is within 4 hours of the 100-hour guide.'});
-  assert.deepEqual(C.reasonFor(store(), 110), {needed: true, automatic: null});
-  assert.deepEqual(C.reasonFor(store({}, {minimum_hours: 110, guide_hours: 110}), 110), {needed: true, automatic: 'Minimum crew. Sales are too low for the 25% labor goal.'});
+test('last week is sorted by overrun, unknown last', () => {
+  assert.deepEqual(C.byOverrun([store('A', [], {}, {}, {variance: 1}), store('B', [], {}, {}, {variance: null}), store('C', [], {}, {}, {variance: 9})]).map(s => s.name), ['C', 'A', 'B']);
 });
-test('typed hours below minimum crew, blank or not a number are refused with a clear reason', () => {
-  assert.equal(C.checkHours(store(), '95.5'), 95.5);
-  for (const bad of ['', 'abc', '-4']) assert.throws(() => C.checkHours(store(), bad), /Enter the hours/);
-  assert.throws(() => C.checkHours(store(), '50'), /minimum crew is 60 hours/);
+test('a week shortened by closures says which days, and nothing when no store closed', () => {
+  const shut = n => store(n, [], {}, {}, {closed_dates: ['2027-03-05']});assert.match(C.shortWeek([shut('A'), shut('B'), shut('C')]), /^All 3 stores were closed Friday, Mar 5\. Sales were lower/);assert.match(C.shortWeek([shut('A'), store('B')]), /^A was closed Friday, Mar 5\./);assert.equal(C.shortWeek([store('A')]), '');
 });
-test('the saved draft keeps shifts already assigned, the closed days and the revision', () => {
-  const s = store({run: {id: 'r', revision: 4, status: 'draft', assignments: [{day: 0}]}}, {closed_dates: ['2027-03-12']}), body = C.draftBody(s, 90);
-  assert.deepEqual([body.wallet_id, body.week_start, body.projected_sales, body.confirmed_hours, body.revision, body.closed_dates, body.assignments], ['w-Maple', '2027-03-08', 8000, 90, 4, ['2027-03-12'], [{day: 0}]]);
-  assert.equal(body.last_week_sales, undefined);assert.equal(C.draftBody(store(), 90).revision, undefined);
+test('a day with no comparison is asked about once, after the open question, and not for approved or closed stores', () => {
+  const gap = {no_compare: [{date: FRI, last_date: '2026-03-12', last_sales: 3, holiday: true}], by_day: [], estimates: []}, s = (n, x = {}) => store(n, NO_FRI, x, {sales: gap}), shut = s('Shut'), waiting = s('Wait', {status: 'waiting'});shut.this_week.days[4].open = false;waiting.this_week.days[4].confirmed_open = false;
+  assert.deepEqual(C.noCompare([s('A'), s('B'), shut, waiting, done(s('Done'), NO_FRI)]).map(g => [g.date, g.stores.map(x => x.name)]), [[FRI, ['A', 'B']]]);
 });
-test('messages unlock once every store that could be drafted is decided', () => {
-  assert.equal(C.unlocked([approved(store(), 100), over]), false);assert.equal(C.unlocked([approved(store(), 100), {...over, status: 'missing'}]), true);
-  assert.equal(C.unlocked([{...over, status: 'missing'}]), false);assert.equal(C.unlocked([]), false);
+test('typed dollars and hours are read as people write them, and nonsense is refused', () => {
+  assert.deepEqual(['$8,250', '8250.5', ' 9 000 '].map(C.amount), [8250, 8250.5, 9000]);assert.deepEqual(['', 'abc', '-4', '0', '9999999'].map(C.amount), [null, null, null, null, null]);assert.deepEqual(['15.5', '', '0', '-1', 'x', '301'].map(C.dayHours), [15.5, 0, 0, null, null, null]);
 });
-test('one message per manager, each line taken from the decision', () => {
-  const m = C.messages([approved(store({manager: 'Sam'}), 100), approved(over, 100, {manager: 'Sam'}), approved(none, 100, {manager: 'Lee'}), {...store({name: 'Oak', manager: 'Lee'}), status: 'missing'}]);
-  assert.deepEqual(m.map(x => [x.to, x.stores]), [['Sam', ['Maple', 'Cedar']], ['Lee', ['Birch']]]);
-  assert.equal(m[0].text, "Hi Sam, here is the plan for Mar 8–13.\n\nMaple: your schedule is approved as published, 100 hours.\nCedar: please trim the schedule from 108 to 100 hours.\n\nIf something doesn't work for your team, reply here before changing the schedule.");
-  assert.match(m[1].text, /Birch: no shifts are published yet\. Please publish up to 100 hours today\./);
+test('going over the labor goal needs a reason, filled in only when the rules or a picked option explain it', () => {
+  const s = store('A'), over = store('B', [20, 20, 20, 20, 0, 35]);
+  assert.equal(C.reasonFor(s, draft(s)).needed, false);assert.match(C.reasonFor(store('C', [15, 15, 15, 15, 15, 28]), draft(store('C', [15, 15, 15, 15, 15, 28]))).automatic, /Within 4 hours of the 100-hour guide/);
+  assert.match(C.reasonFor(over, draft(over, {option: 'move'})).automatic, /Move hours to Friday, 115 hours/);assert.deepEqual(C.reasonFor(s, draft(s, {days: [30, 30, 30, 30, 30, 30, 0]})), {needed: true, automatic: null});
+  const low = store('D', [18, 18, 18, 18, 18, 20], {}, {minimum_hours: 110});assert.match(C.reasonFor(low, draft(low)).automatic, /^Minimum crew/);
 });
-test('with no manager saved, stores are kept apart instead of guessing who runs them', () => {
-  const m = C.messages([approved(store(), 100), approved(over, 108)]);
-  assert.deepEqual(m.map(x => [x.to, x.stores]), [[null, ['Maple']], [null, ['Cedar']]]);assert.match(m[0].text, /^Hi, here is the plan/);
+test('what is saved carries the days, the sales in use, the closed days and the revision', () => {
+  const s = store('A', NO_FRI, {run: {id: 'r', revision: 4, assignments: [{day: 0}]}}, {closed_dates: ['2027-03-09']}), b = C.draftBody(s, draft(s, {sales: 7900.123}));
+  assert.deepEqual([b.wallet_id, b.projected_sales, b.confirmed_hours, b.day_hours, b.closed_dates, b.revision, b.assignments], ['w-A', 7900.12, 98, [15, 15, 15, 15, 18, 20, 0], ['2027-03-09'], 4, [{day: 0}]]);
 });
-test('closed and still-empty days are said in the message', () => {
-  assert.match(C.messages([approved(store({}, {closed_dates: ['2027-03-12'], days: days([15, 15, 15, 15, 0, 25], [4]), published_hours: 85}), 85)])[0].text, /85 hours\. Closed Friday\./);
-  assert.match(C.messages([approved(empty, 100)])[0].text, /Friday has no shifts yet\. Please add them and keep the week to 100 hours\./);
-  assert.match(C.messages([approved(store({}, {published_hours: 55}), 60)])[0].text, /approved at 55 hours, with room for up to 60\./);
+test('it says when the goal cannot be reached at minimum crew and what sales would take', () => {
+  const s = store('A', [18, 18, 18, 18, 18, 30], {}, {minimum_hours: 120});assert.equal(C.unreachable(s, draft(s)), '25% is not reachable this week. Minimum crew is 120 hours, which puts labor near 30%. It would take about $9,600 in sales, $1,600 more than expected.');assert.equal(C.unreachable(store('B'), draft(store('B'))), '');
 });
-test('stores waiting on the shared question sit after the ones needing a call, offer nothing yet, and hold back the messages', () => {
-  const waiting = {...empty, name: 'Fir', status: 'waiting', decision: null};
-  assert.deepEqual(C.order([store(), waiting, over]).map(s => s.name), ['Cedar', 'Fir', 'Maple']);assert.deepEqual(C.choices(waiting), []);assert.equal(C.unlocked([approved(store(), 100), waiting]), false);
+test('one message per area manager, uncovered day first, then every day, then timesheets', () => {
+  const a = done(store('Maple', [15, 15, 15, 15, 0, 30], {manager: 'Sam'}, {}, {unapproved_entries: 6}), [15, 15, 15, 15, 18, 22, 0]), b = done(store('Cedar', undefined, {manager: 'Sam'}), [15, 15, 15, 15, 15, 25, 0]), m = C.messages([a, b]);
+  assert.equal(m.ready.length, 1);assert.equal(m.ready[0].text, "Hi Sam, here is the plan for Mar 8–13.\n\nCedar\nMon 15, Tue 15, Wed 15, Thu 15, Fri 15, Sat 25. 100 hours in all.\nThat is your schedule as published.\n\nMaple\nFriday has no one scheduled. Please add 18 hours first.\nMon 15, Tue 15, Wed 15, Thu 15, Fri 18, Sat 22 (was 30). 100 hours in all.\nPlease also approve last week's 6 open timesheet entries.\n\nIf something doesn't work for your team, reply here before you change the schedule.");
 });
-test('a day already answered as open asks only for the hours', () => {
-  assert.deepEqual(C.choices({...empty, decision: {...empty.decision, confirmed_open: true}}), [{label: 'Approve 100 hours', hours: 100}]);
+test('a manager waits until all their stores are approved, and unnamed stores are kept apart', () => {
+  const full = [15, 15, 15, 15, 15, 25, 0], m = C.messages([done(store('A', undefined, {manager: 'Sam'}), full), store('B', undefined, {manager: 'Sam'}), done(store('C'), full), done(store('D'), full), store('E', [], {status: 'missing'})]);
+  assert.deepEqual(m.held.map(x => [x.to, x.left]), [['Sam', ['B']]]);assert.deepEqual(m.ready.map(x => [x.to, x.stores]), [[null, ['C']], [null, ['D']]]);assert.match(m.ready[0].text, /^Hi, here is the plan/);
 });
-test('the saved percent for payroll tax and delivery counts toward the goal', () => {
-  const s = store({cost: {rate: 16, fixed: 0, salaried_hours: 0, other_percent: 6}});assert.equal(C.percentAt(s, 95), 25);assert.equal(C.reasonFor(s, 95).needed, false);assert.equal(C.reasonFor(s, 96).needed, true);
+test('the reader\'s own stores are listed without a message', () => {
+  const m = C.messages([store('A', undefined, {manager: 'Robin'}), store('B', undefined, {manager: 'robin vale'}), store('C', undefined, {manager: 'Robin Hart'}), store('D')], 'Robin Vale');assert.deepEqual(m.own, ['A', 'B']);assert.deepEqual(m.held.map(x => x.to), ['Robin Hart', null]);assert.deepEqual(C.messages([store('A')], null).own, []);
 });
-test('one answer covers every store asked, one store can differ, and changing it asks again', () => {
-  const q = {date: '2027-03-12', stores: [{wallet_id: 'a'}, {wallet_id: 'b'}], closed: [], open: []}, week = {a: ['2027-03-09'], b: []};
-  const all = C.answer({closed: {}, open: {}}, q, {a: 'closed', b: 'closed'}, week);assert.deepEqual(all, {closed: {a: ['2027-03-09', '2027-03-12'], b: ['2027-03-12']}, open: {}});
-  const split = C.answer({closed: {}, open: {}}, q, {a: 'closed', b: 'open'}, week);assert.deepEqual(split.open, {b: ['2027-03-12']});assert.deepEqual(split.closed.b, []);
-  assert.deepEqual(C.answer(all, q, {a: null, b: null}, {a: ['2027-03-09', '2027-03-12'], b: ['2027-03-12']}), {closed: {a: ['2027-03-09'], b: []}, open: {a: [], b: []}});
-  assert.deepEqual(C.answer({closed: {}, open: {}}, q, {a: 'closed'}, week).closed, {a: ['2027-03-09', '2027-03-12']}, 'a store left blank is not answered for');
+test('messages say what else a manager needs: room, open shifts, closed days, a thin day, nothing published', () => {
+  const say = s => C.messages([s]).ready[0].text, days = [15, 15, 15, 15, 18, 20, 0];
+  assert.match(say(done(store('A', NO_FRI, {}, {unfilled_hours: 8}), days, 110)), /room for up to 110 hours[^]*8 published hours have no one on them/);assert.match(say(done(store('A', [15, 15, 15, 15, 3, 20]), days)), /Friday has only 3 hours\. Please bring it to 18 hours first\./);
+  assert.match(say(done(store('A', []), days)), /No shifts are published yet\. Please publish these today\./);const shut = store('A', NO_FRI, {}, {closed_dates: [FRI]});shut.this_week.days[4].open = false;assert.match(say(done(shut, [15, 15, 15, 15, 0, 20, 0])), /Closed Friday\./);
+  assert.match(say(done(store('A'), null, 90)), /approved at 90 hours/);
+});
+test('the preview data covers every group', () => {
+  const week = {action: 'sunday_review', week_start: '2027-03-08'}, first = sundayReview(week);assert.ok(first.shared_closed[0].stores.length > 1);
+  for (const x of first.stores) sundayReview({action: 'sunday_answer', wallet_id: x.wallet_id, answer: {closed_dates: [], open_dates: [FRI], pace: {}, sales: null}});
+  assert.deepEqual(C.grouped(sundayReview(week).stores).map(g => g.key), ['judgment', 'trim', 'add', 'ready', 'missing']);
 });

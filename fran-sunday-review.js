@@ -1,191 +1,262 @@
-/* Sunday review: last week read back, this week drafted, one decision per store, then the messages for managers. Copy only: nothing here sends anything. */
+/* Sunday review in four steps: last week, sales, hours day by day, and the messages for area managers. Copy only: nothing here sends anything. */
 (() => {
   "use strict";
-  const E = escapeHtml, C = window.FranSundayReviewCore, H = C.hours, page = document.createElement("section");
+  const E = escapeHtml, C = window.FranSundayReviewCore, D = window.FranSundayHours, H = C.hours, money = C.money, page = document.createElement("section");
   page.id = "page-sunday-review"; page.className = "page";
   document.querySelector("#view-wallet .main").append(page);
-  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", people = null;
-  const closed = {}, opened = {}, split = {}, errors = {}, asking = {}, typed = {}, edits = {};
-  const money = (v) => "$" + Math.round(v).toLocaleString("en-US"), known = (v, f) => (v === null || v === undefined ? '<span class="sr-unknown">Not known yet</span>' : E(f(v)));
-  const agent = () => window.FranLaborAgent, find = (id) => data.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
-  const variance = (v) => (Math.abs(v) < 0.05 ? "On schedule" : H(Math.abs(v)) + (v > 0 ? " over schedule" : " under schedule"));
-  const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet");
-  const LABEL = { decide: "Needs your call", ready: "Ready to approve", missing: "Not drafted yet", waiting: "Waiting on the closed-day answer" };
+  // choice: what this person set for each store. closed and opened hold their open and closed answers, which the server also keeps with the week.
+  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", people = null, saving = Promise.resolve(), unsaved = false;
+  const choice = {}, closed = {}, opened = {}, typed = {}, editing = {}, split = {}, errors = {}, asking = {}, edits = {}, timers = {};
+  const known = (v, f) => (v === null || v === undefined ? '<span class="sr-unknown">Not known yet</span>' : E(f(v))), big = (v) => Number(H(v)).toLocaleString("en-US");
+  const agent = () => window.FranLaborAgent, find = (id) => data.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
+  const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
+  const draft = (s) => D.draftWeek(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(errors[key]) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
 
-  const fact = (label, value) => "<div><dt>" + E(label) + "</dt><dd>" + value + "</dd></div>";
-  function lastWeek(s) {
-    const w = s.last_week, notes = [
-      w.missing_sales.length ? "No saved sales for " + C.days(w.missing_sales) + "." : "", w.closed_dates.length ? "Closed " + C.days(w.closed_dates) + "." : "",
-      w.problem_entries ? plural(w.problem_entries, "timesheet entry", "timesheet entries") + " left out, such as a missed clock-out." : "", w.breaks_not_read ? "Breaks were not read for " + plural(w.breaks_not_read, "entry", "entries") + ", so hours may be slightly high." : ""].filter(Boolean);
-    return '<div class="sr-week"><h3>Last week <span>' + E(C.span(w.start, w.end)) + "</span></h3><dl>" + fact("Sales", known(w.sales, money)) + fact("Hours worked", known(w.worked_hours, H)) +
-      fact("Labor", w.labor_percent === null ? known(null) : E(w.labor_percent + "%") + "<small>" + (w.labor_pay_dates ? "crew pay " + E(C.span(w.labor_pay_dates.start, w.labor_pay_dates.end)) : "estimate") + ", goal " + E(H(s.goal_percent)) + "%</small>") + fact("Against schedule", known(w.variance, variance)) + "</dl>" +
-      (notes.length ? '<p class="sr-note">' + E(notes.join(" ")) + "</p>" : "") + "</div>";
-  }
-  function bars(s) {
-    const shown = s.this_week.days.filter((d) => d.usually_open || d.hours > 0), top = Math.max(1, ...shown.map((d) => d.hours || 0));
-    return '<ol class="sr-bars" aria-label="Published hours by day">' + shown.map((d) => { const none = d.open && d.hours === 0, text = !d.open && !d.hours ? "Closed" : d.hours === null ? "?" : H(d.hours);
-      return "<li" + (none ? ' class="none"' : "") + '><b>' + text + '</b><i style="--h:' + Math.round(((d.hours || 0) / top) * 100) + '%"></i><span>' + d.day.slice(0, 3) + "</span></li>"; }).join("") + "</ol>";
-  }
-  function thisWeek(s) {
-    const w = s.this_week;
-    return '<div class="sr-week"><h3>This week <span>' + E(C.span(w.start, w.end)) + "</span></h3><dl>" + fact("Expected sales", known(w.expected_sales, money)) + fact("Guide hours", known(w.guide_hours, H)) +
-      fact("Published hours", known(w.published_hours, H) + (w.unfilled_hours ? "<small>" + E(H(w.unfilled_hours)) + " still unfilled</small>" : "")) + "</dl>" + (w.published_hours === null ? "" : bars(s)) + "</div>";
-  }
-  const button = (s, c, first) => '<button class="btn ' + (first ? "btn-primary" : "btn-ghost") + '" data-sr-choice="' + E(s.wallet_id) + '" ' + (c.closed ? 'data-closed="' + E(c.closed.join(",")) + '"' : 'data-hours="' + c.hours + '"') + (busy ? " disabled" : "") + ">" + E(c.label) + "</button>";
-  function decision(s) {
-    const id = E(s.wallet_id), error = errors[s.wallet_id] ? '<p class="sr-error" role="alert">' + E(errors[s.wallet_id]) + "</p>" : "";
-    if (s.status === "approved") return '<div class="sr-call done"><p>Approved at <b>' + E(H(s.approved_hours)) + " hours</b>" + (C.percentAt(s, s.approved_hours) === null ? "" : ", labor near " + C.percentAt(s, s.approved_hours) + "%") + '.</p><button class="btn btn-ghost" data-sr-change="' + id + '"' + (busy ? " disabled" : "") + ">Change</button>" + error + "</div>";
-    if (s.status === "missing") return '<div class="sr-call"><p>' + E(s.missing.join(" ")) + '</p><button class="btn btn-ghost" data-sr-planner="' + id + '">Plan it by hand</button></div>';
-    if (s.status === "waiting") return '<div class="sr-call"><p>Answer the closed-day question at the top, and this store is drafted to match.</p>' + error + "</div>";
-    const ask = asking[s.wallet_id];
-    if (ask) return '<form class="sr-call" data-sr-reason="' + id + '"><label for="why-' + id + '"><b>' + E(H(ask.hours)) + " hours puts labor near " + C.percentAt(s, ask.hours) + "%, above the " + E(H(s.goal_percent)) + '% goal. Why is it right this week?</b></label><input id="why-' + id + '" name="reason" maxlength="300" required value="' + E(ask.reason || "") + '" placeholder="For example, training two new bakers">' +
-      '<div class="sr-actions"><button class="btn btn-primary"' + (busy ? " disabled" : "") + ">Approve " + E(H(ask.hours)) + ' hours</button><button type="button" class="btn btn-ghost" data-sr-cancel="' + id + '">Cancel</button></div>' + error + "</form>";
-    const d = s.decision, marked = s.this_week.closed_dates;
-    return '<form class="sr-call" data-sr-set="' + id + '">' + (d ? "<p><b>" + E(d.question) + "</b></p><p>" + E(d.reason) + "</p>" : "<p>At " + E(H(s.approve_hours)) + " hours, labor lands near " + C.percentAt(s, s.approve_hours) + "%.</p>") +
-      (marked.length ? '<p class="sr-note">' + E(C.days(marked)) + (marked.length > 1 ? ' are' : ' is') + ' marked closed. <button type="button" class="sr-link" data-sr-unclose="' + id + '">Undo</button></p>' : "") +
-      '<div class="sr-actions">' + C.choices(s).map((c, i) => button(s, c, i === 0 && !!d)).join("") + '<span class="sr-set"><label for="set-' + id + '">or set</label><input id="set-' + id + '" name="hours" inputmode="decimal" autocomplete="off" value="' + E(typed[s.wallet_id] || "") + '"><span>hours</span><button class="btn btn-ghost"' + (busy ? " disabled" : "") + ">Set</button></span></div>" + error + "</form>";
-  }
-  const store = (s) => '<section class="sr-store" id="sr-' + E(s.wallet_id) + '" tabindex="-1" aria-labelledby="srh-' + E(s.wallet_id) + '"><header><h2 id="srh-' + E(s.wallet_id) + '">' + E(s.name) + '</h2><span class="sr-status ' + s.status + '">' + (s.status === "approved" ? "Approved at " + E(H(s.approved_hours)) + " hours" : LABEL[s.status]) + "</span></header>" +
-    '<div class="sr-weeks">' + lastWeek(s) + thisWeek(s) + "</div>" + decision(s) + "</section>";
+  const step = (n, title, lead, body) => '<section class="sr-step" id="sr-step-' + n + '" tabindex="-1" aria-labelledby="sr-h-' + n + '"><header><span class="sr-n">Step ' + n + '</span><h2 id="sr-h-' + n + '">' + E(title) + "</h2>" + (lead ? "<p>" + E(lead) + "</p>" : "") + "</header>" + body + "</section>";
 
-  function figures() {
-    const t = data.summary, l = t.last_week, out = (names) => (names.length ? "leaves out " + names.join(", ") : "");
-    const card = (label, value, note) => "<div><dt>" + label + "</dt><dd>" + value + "</dd><p>" + E(note) + "</p></div>";
-    return '<dl class="sr-figures">' + card("Stores approved", t.approved + " of " + t.total, t.missing ? plural(t.missing, "store") + " missing data" : "") + card("Last week's sales", known(l.sales, money), out(l.sales_left_out)) +
-      card("Last week's labor", l.labor_percent === null ? known(null) : l.labor_percent + "%", l.labor_percent === null ? "" : "goal " + l.goal_percent + "%" + (l.labor_estimated ? ", estimate" : "") + (l.labor_left_out.length ? ", " + out(l.labor_left_out) : "")) +
-      card("Hours planned", H(data.stores.reduce((n, s) => n + (s.approved_hours ?? s.this_week.published_hours ?? 0), 0)), "approved, or published until you decide") + "</dl>";
+  // Step 1
+  function lastWeek() {
+    const l = data.summary.last_week, stores = data.stores, start = stores[0].last_week.start, end = stores.map((s) => s.last_week.end).sort().at(-1), late = stores.filter((s) => s.last_week.unapproved_entries), parts = l.labor_parts;
+    const out = (what, names) => (names.length ? what + " leave" + (what === "Labor" ? "s" : "") + " out " + C.list(names) + "." : ""), PARTS = [["crew", "Crew pay"], ["salary", "Manager salary"], ["other", "Payroll tax and delivery"]];
+    const gap = l.variance === null ? "" : Math.abs(l.variance) < 0.05 ? "on schedule" : H(Math.abs(l.variance)) + (l.variance > 0 ? " over" : " under") + " the " + big(l.scheduled_hours) + " scheduled";
+    const figure = (label, value, note) => "<div><dt>" + label + "</dt><dd>" + value + "</dd><p>" + E(note) + "</p></div>", short = C.shortWeek(stores);
+    const notes = [...stores.filter((s) => s.last_week.missing_sales.length).map((s) => s.name + " has no saved sales for " + C.days(s.last_week.missing_sales) + "."), out("Sales", l.sales_left_out.filter((n) => !stores.find((s) => s.name === n).last_week.missing_sales.length)), out("Labor", l.labor_left_out)];
+    const wrong = sum(stores.map((s) => s.last_week.problem_entries)), unread = sum(stores.map((s) => s.last_week.breaks_not_read));
+    if (wrong) notes.push(plural(wrong, "timesheet entry", "timesheet entries") + " left out, such as a missed clock-out."); if (unread) notes.push("Breaks were not read for " + plural(unread, "entry", "entries") + ", so hours may be slightly high.");
+    const row = (s) => { const w = s.last_week, v = w.variance; return '<tr><th scope="row">' + E(s.name) + '</th><td class="sr-wide">' + known(w.sales, money) + "</td><td>" + known(w.worked_hours, H) + "</td><td>" + known(w.scheduled_hours, H) + '</td><td class="' + (v > D.LIMITS.over ? "sr-over" : "") + '">' + known(v, signed) + "</td><td>" + known(w.labor_percent, (x) => x + "%") + '</td><td class="sr-wide">' + (w.unapproved_entries || "None") + "</td></tr>"; };
+    return step(1, "Last week, " + C.span(start, end), "", (short ? '<p class="sr-callout">' + E(short) + "</p>" : "") + '<dl class="sr-figures">' + figure("Sales", known(l.sales, money), "") + figure("Hours worked", known(l.worked_hours, big), gap) + figure("Labor", known(l.labor_percent, (x) => x + "%"), l.goal_percent === null ? "" : "goal " + H(l.goal_percent) + "%" + (l.labor_estimated ? ", estimate" : "")) + "</dl>" +
+      (parts ? '<div class="sr-split"><div class="sr-bar" aria-hidden="true">' + PARTS.map(([k]) => '<i class="' + k + '" style="flex-grow:' + parts[k].percent + '"></i>').join("") + "</div><ul>" + PARTS.map(([k, name]) => '<li><i class="' + k + '" aria-hidden="true"></i><span>' + name + "</span> <b>" + parts[k].percent + "%</b> <small>" + E(money(parts[k].cost)) + "</small></li>").join("") + "</ul></div>" : "") +
+      '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col" class="sr-wide">Sales</th><th scope="col">Worked</th><th scope="col">Scheduled</th><th scope="col">Difference</th><th scope="col">Labor</th><th scope="col" class="sr-wide">Timesheets to approve</th></tr></thead><tbody>' + C.byOverrun(stores).map(row).join("") + "</tbody></table>" +
+      (late.length ? '<p class="sr-note"><b>' + plural(l.unapproved_entries, "timesheet entry is", "timesheet entries are") + " not approved</b> at " + E(C.list(late.map((s) => s.name + " (" + s.last_week.unapproved_entries + ")"))) + ". Hours can still change. Each manager's message asks for theirs.</p>" : "") + (notes.filter(Boolean).length ? '<p class="sr-note">' + E(notes.filter(Boolean).join(" ")) + "</p>" : ""));
   }
-  function messages() {
-    if (!C.unlocked(data.stores)) return '<section class="sr-messages locked"><h2>Messages for managers</h2><p>Ready once every store above is decided.</p></section>';
-    const all = C.messages(data.stores), left = data.stores.filter((s) => s.status === "missing").map((s) => s.name);
-    return '<section class="sr-messages"><h2>Check what each manager will read.</h2><p>Edit anything, then copy it into a text or email. FranWallet does not send these.' + (all.some((m) => !m.to) ? " Stores without a saved manager name each get their own message." : "") + (left.length ? " No message for " + E(left.join(", ")) + ", which " + (left.length > 1 ? "are" : "is") + " not planned yet." : "") + "</p>" +
-      all.map((m) => { const e = edits[m.key], text = e && e.base === m.text ? e.text : m.text; return '<div class="sr-message"><label for="msg-' + E(m.key) + '"><b>' + E(m.to || m.stores[0]) + "</b>" + (m.to ? " <span>" + E(m.stores.join(", ")) + "</span>" : "") + '</label><textarea id="msg-' + E(m.key) + '" data-sr-message="' + E(m.key) + '" rows="' + (text.split("\n").length + 2) + '">' + E(text) + '</textarea><button class="btn btn-ghost" data-sr-copy="' + E(m.key) + '">Copy message</button></div>'; }).join("") + "</section>";
-  }
-  // An approved week keeps its answer until it is reopened.
+
+  // One question for every store that left the same day empty. A store can still be answered on its own. An approved week keeps its answer until it is reopened.
   const changeable = (q) => [...q.closed, ...q.open].filter((s) => find(s.wallet_id).status !== "approved");
-  // One question for every store that left the same day empty. A store can still be answered on its own.
-  function sharedQuestions() {
-    const off = busy ? " disabled" : "";
+  function dayQuestions() {
     return (data.shared_closed || []).map((q) => {
-      const names = (list) => E(list.map((s) => s.name).join(", ")), day = E(C.days([q.date]) + ", " + C.span(q.date, q.date).split("–")[0]);
-      const said = (q.closed.length ? "<p><b>Closed " + day + ":</b> " + names(q.closed) + "</p>" : "") + (q.open.length ? "<p><b>Open " + day + ":</b> " + names(q.open) + "</p>" : "");
-      const answered = said ? '<div class="sr-call sr-answered"><div>' + said + "</div>" + (changeable(q).length ? '<button class="btn btn-ghost" data-sr-reask="' + q.date + '"' + off + ">Change</button>" : "") + "</div>" : "";
+      const names = (l) => E(C.list(l.map((s) => s.name))), day = E(C.dayOf(q.date)), said = [q.open.length ? "<b>Open " + day + ":</b> " + names(q.open) + "." : "", q.closed.length ? "<b>Closed " + day + ":</b> " + names(q.closed) + "." : ""].filter(Boolean).join(" ");
+      const answered = said ? '<p class="sr-answered">' + said + (changeable(q).length ? ' <button type="button" class="sr-link" data-sr-reask="' + q.date + '"' + off() + ">Change</button>" : "") + "</p>" : "";
       if (!q.stores.length) return answered;
-      const row = (s) => { const pick = split[q.date]?.[s.wallet_id], radio = (value, label) => '<label><input type="radio" name="' + E(s.wallet_id) + '" value="' + value + '"' + (pick === value ? " checked" : "") + "> " + label + "</label>"; return "<fieldset><legend>" + E(s.name) + "</legend>" + radio("closed", "Closed") + radio("open", "Open") + "</fieldset>"; };
-      return '<form class="sr-call sr-shared" data-sr-shared="' + q.date + '"><h2>' + E(q.question) + "</h2><p>No shifts are published that day. Closed days come out of expected sales and hours.</p><p>" + names(q.stores) + '</p><div class="sr-actions"><button type="button" class="btn btn-primary" data-sr-day="' + q.date + '" data-pick="closed"' + off + ">Yes, closed</button>" +
-        '<button type="button" class="btn btn-ghost" data-sr-day="' + q.date + '" data-pick="open"' + off + ">No, open</button></div>" + (q.stores.length > 1 ? "<details" + (split[q.date] ? " open" : "") + "><summary>Answer store by store</summary>" + q.stores.map(row).join("") + '<button class="btn btn-ghost"' + off + ">Save these answers</button></details>" : "") + "</form>" + answered;
+      const row = (s) => { const pick = split[q.date]?.[s.wallet_id], radio = (value, label) => '<label><input type="radio" name="' + E(s.wallet_id) + '" value="' + value + '"' + (pick === value ? " checked" : "") + "> " + label + "</label>"; return "<fieldset><legend>" + E(s.name) + "</legend>" + radio("open", "Open") + radio("closed", "Closed") + "</fieldset>"; };
+      return '<form class="sr-ask" data-sr-shared="' + q.date + '"><h3>' + E(q.question) + "</h3><p>No shifts are published that day at " + names(q.stores) + '. Sales and hours both depend on the answer.</p><div class="sr-actions"><button type="button" class="btn btn-primary" data-sr-day="' + q.date + '" data-pick="open"' + off() + ">" + (q.stores.length > 1 ? "All open" : "Open") + '</button><button type="button" class="btn btn-ghost" data-sr-day="' + q.date + '" data-pick="closed"' + off() + ">" + (q.stores.length > 1 ? "All closed" : "Closed") + "</button></div>" +
+        (q.stores.length > 1 ? "<details" + (split[q.date] ? " open" : "") + "><summary>Answer store by store</summary>" + q.stores.map(row).join("") + '<button class="btn btn-ghost"' + off() + ">Save these answers</button></details>" : "") + "</form>" + answered;
     }).join("");
+  }
+
+  // Step 2
+  function paceQuestions() {
+    return C.noCompare(data.stores).map((g) => {
+      const now = (s) => of(s.wallet_id).pace[g.date] ?? 1, all = new Set(g.stores.map(now)), one = all.size === 1 ? [...all][0] : null, set = g.stores.some((s) => g.date in of(s.wallet_id).pace), n = g.stores.length;
+      const why = g.holiday ? (n === data.stores.length && n > 1 ? "Every store" : n > 3 ? n + " stores" : C.list(g.stores.map((s) => s.name))) + (n > 1 && !(n === data.stores.length) ? " were" : " was") + " closed or took almost nothing on this date last year." : "The matching " + C.days([g.date]) + " last year was " + C.dayOf(g.last_date).split(", ")[1] + ", when " + (n > 3 ? n + " stores" : C.list(g.stores.map((s) => s.name))) + " took almost nothing.";
+      const pick = (id, value, label, on) => '<button type="button" class="sr-pick" aria-pressed="' + on + '" data-sr-pace="' + value + '" data-date="' + g.date + '"' + (id ? ' data-store="' + E(id) + '"' : "") + off() + ">" + label + "</button>";
+      return '<div class="sr-ask"><h3>' + E(C.dayOf(g.date)) + " has no comparable day last year</h3><p>" + E(why) + " It is left out of the comparison, and the other days are used instead. How busy do you expect it to be?</p>" + '<div class="sr-actions" role="group" aria-label="How busy ' + E(C.dayOf(g.date)) + ' will be">' + C.PACE.map(([v, label]) => pick("", v, label, one === v && set)).join("") + "</div>" +
+        (n > 1 ? "<details" + (split["pace" + g.date] || all.size > 1 ? " open" : "") + '><summary data-sr-fold="pace' + g.date + '">Set it store by store</summary>' + g.stores.map((s) => '<div class="sr-row"><span>' + E(s.name) + '</span><span class="sr-picks" role="group" aria-label="' + E(s.name) + '">' + C.PACE.map(([v, label]) => pick(s.wallet_id, v, label, now(s) === v)).join("") + "</span></div>").join("") + "</details>" : "") + "</div>";
+    }).join("");
+  }
+  function sales() {
+    const all = data.stores.filter((s) => s.this_week.sales || s.approved?.sales).map((s) => ({ s, d: draft(s) })), left = data.stores.filter((s) => !all.some((x) => x.s === s));
+    const row = ({ s, d }) => {
+      const id = s.wallet_id, mine = of(id).sales !== null, done = d.group === "approved", bad = errors["sales" + id];
+      if (!d.sales) return "";
+      return '<tr><th scope="row"><label for="sales-' + E(id) + '">' + E(s.name) + "</label></th><td>" + (done ? E(money(d.sales.used)) : '<span class="sr-money">$<input id="sales-' + E(id) + '" data-sr-sales="' + E(id) + '" inputmode="numeric" autocomplete="off" value="' + E(typed[id] ?? Math.round(d.sales.used).toLocaleString("en-US")) + '"' + (bad ? ' aria-invalid="true"' : "") + "></span>" + (mine ? '<button type="button" class="sr-link" data-sr-reset="' + E(id) + '">Back to ' + E(money(d.sales.start)) + "</button>" : "") + problem("sales" + id)) +
+        '</td><td class="sr-wide">' + (done ? "Approved" : Math.round(d.sales.high - d.sales.low) < 50 ? "One estimate" : E(money(d.sales.low) + " to " + money(d.sales.high))) + "</td><td>" + known(d.guide?.hours, H) + "</td><td>" + known(d.hours, H) + "</td><td>" + known(d.percent, (x) => x + "%") + "</td></tr>";
+    };
+    const priced = all.filter((x) => x.d.sales), planned = priced.filter((x) => x.d.hours !== null && x.s.cost), used = sum(planned.map((x) => x.d.sales.used)), full = planned.length === priced.length;
+    const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(sum(priced.map((x) => x.d.sales.used)))) + '</td><td class="sr-wide"></td><td>' + E(big(sum(priced.map((x) => x.d.guide?.hours || 0)))) + "</td><td>" + (full ? E(big(sum(planned.map((x) => x.d.hours)))) : known(null)) + "</td><td>" + (full && used ? (Math.round((sum(planned.map((x) => D.costAt(x.s.cost, x.d.hours, x.d.sales.used))) / used) * 1000) / 10) + "%" : known(null)) + "</td></tr>";
+    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "Each starting number sits between two estimates: the last three full weeks, and the same week last year adjusted for this year's trend. Change any of them and the hours below follow.", dayQuestions() + paceQuestions() +
+      (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Range</th><th scope="col">Guide hours</th><th scope="col">Drafted hours</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
+      (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". Step 3 says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""));
+  }
+
+  // Step 3
+  const TEXT = {
+    judgment: ["Needs your judgment", "Pick what fits. The first option is the suggested one.", "Approve these"], trim: ["Add the day, trim the longest days", "Covering the day takes the week over its guide, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
+    add: ["Just add the day", "The rest of the week stands as published.", "Approve these"], ready: ["Right as published", "Every open day is covered and the week is near its guide.", "Approve these"],
+    waiting: ["Waiting on your answer in step 2", "Say whether the day is open, and these are drafted to match."], missing: ["Not planned yet", "Something these stores need is not saved."], approved: ["Approved", ""] };
+  function strip(s, d) {
+    const id = s.wallet_id, edit = editing[id], w = s.this_week, marked = w.closed_dates;
+    return '<ol class="sr-days">' + w.days.map((day, i) => {
+      if (!day.usually_open && !day.hours && !d.days[i]) return "";
+      const was = day.hours ?? 0, gap = d.uncovered.includes(i), name = '<span class="sr-day">' + day.day.slice(0, 3) + "</span>";
+      if (!day.open) return '<li class="closed">' + name + "<b>Closed</b>" + (marked.includes(day.date) && d.group !== "approved" ? '<button type="button" class="sr-link" data-sr-openday="' + E(id) + '" data-date="' + day.date + '"' + off() + ">Undo</button>" : "<small>&nbsp;</small>") + "</li>";
+      return '<li class="' + (gap ? "gap" : "") + '">' + name + (edit ? '<input id="day-' + E(id) + "-" + i + '" data-sr-dayhours="' + E(id) + '" data-i="' + i + '" inputmode="decimal" autocomplete="off" aria-label="' + day.day + ' hours" value="' + E(edit[i]) + '">' : "<b>" + E(H(d.days[i])) + "</b>") + "<small>" + (w.published_hours === null ? "" : gap && !was ? "was empty" : gap ? "was " + H(was) : signed(d.days[i] - was)) + "</small></li>";
+    }).join("") + "</ol>";
+  }
+  function card({ s, d }) {
+    const id = E(s.wallet_id), ask = asking[s.wallet_id], done = d.group === "approved", w = s.this_week, change = w.published_hours === null || d.hours === null ? null : Math.round((d.hours - w.published_hours) * 10) / 10;
+    const head = '<header><h4 id="srh-' + id + '">' + E(s.name) + "</h4>" + (d.hours === null || d.hours === undefined ? "" : "<p><b>" + E(H(d.hours)) + " hours</b>" + (change === null ? "" : " <span>" + (Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published") + "</span>") + (d.percent === null ? "" : " <span>labor near " + d.percent + "%</span>") + "</p>") + "</header>", open = '<section class="sr-store" id="sr-' + id + '" tabindex="-1" aria-labelledby="srh-' + id + '">';
+    if (d.group === "missing") return open + head + "<p>" + E(d.reasons.join(" ")) + '</p><div class="sr-actions"><button class="btn btn-ghost" data-sr-planner="' + id + '">Plan it by hand</button></div>' + "</section>";
+    if (d.group === "waiting") return open + head + problem(s.wallet_id) + "</section>";
+    const options = d.options.length && !done ? '<fieldset class="sr-options"><legend class="sr-hide">Choose for ' + E(s.name) + "</legend>" + d.options.map((o, i) => '<label class="' + (d.picked?.key === o.key ? "on" : "") + '"><input type="radio" id="opt-' + id + "-" + o.key + '" name="opt-' + id + '" data-sr-option="' + id + '" value="' + o.key + '"' + (d.picked?.key === o.key ? " checked" : "") + off() + "><span><b>" + E(o.label) + "</b>" + (i === 0 ? " <em>Suggested</em>" : "") + "<small>" + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + "</small></span></label>").join("") + "</fieldset>" : "";
+    const notes = done ? [] : [C.unreachable(s, d), d.budget > d.hours + 0.5 ? "This is " + H(d.budget - d.hours) + " under the store's minimum crew of " + H(d.budget) + ". The manager is told there is room for more." : "", d.guide.rule === "maximum" ? "The guide stops at this store's saved maximum of " + H(d.guide.hours) + " hours." : ""].filter(Boolean);
+    const touched = d.edited || editing[s.wallet_id] || d.picked, actions = done ? '<button class="btn btn-ghost" data-sr-change="' + id + '"' + off() + ">Change</button>" : ask ? "" : (editing[s.wallet_id] ? '<button class="btn btn-ghost" data-sr-done="' + id + '">Done editing</button>' : '<button class="btn btn-ghost" data-sr-edit="' + id + '"' + off() + ">Edit days</button>") + (touched ? '<button class="btn btn-ghost" data-sr-undo="' + id + '"' + off() + ">Undo</button>" : "");
+    const why = ask ? '<form class="sr-why" data-sr-reason="' + id + '"><label for="why-' + id + '"><b>' + E(H(d.hours)) + " hours puts labor near " + d.percent + "%, above the " + E(H(s.goal_percent)) + '% goal. Why is it right this week?</b></label><input id="why-' + id + '" name="reason" maxlength="300" required value="' + E(ask.reason || "") + '" placeholder="For example, training two new bakers"><div class="sr-actions"><button class="btn btn-primary"' + off() + ">Approve " + E(H(d.hours)) + ' hours</button><button type="button" class="btn btn-ghost" data-sr-cancel="' + id + '">Cancel</button></div></form>' : "";
+    return open + head + (d.reasons.length ? '<p class="sr-reason">' + E(d.reasons.join(" ")) + "</p>" : "") + options + (d.days ? strip(s, d) : "") + notes.map((n) => '<p class="sr-note">' + E(n) + "</p>").join("") + (actions ? '<div class="sr-actions">' + actions + "</div>" : "") + why + problem(s.wallet_id) + "</section>";
+  }
+  function hoursStep(groups) {
+    const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0;
+    return step(3, "Hours, day by day", done === total ? "Every store is approved." : done ? done + " of " + total + " stores approved. The change from the published schedule is under each day." : "The change from the published schedule is under each day.", groups.map((g) => {
+      const [title, lead, verb] = TEXT[g.key], n = g.stores.length, unpicked = g.key === "judgment" ? g.stores.filter((x) => !x.d.picked && !x.d.edited).length : 0;
+      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + (n === 1 ? "Pick an option to approve it." : plural(unpicked, "store still needs", "stores still need") + " a pick.") + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + (busy || unpicked ? " disabled" : "") + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : "") + "</div>" + g.stores.map(card).join("") + "</div>";
+    }).join(""));
+  }
+
+  // Step 4
+  function messages() {
+    const m = C.messages(data.stores, data.viewer), box = (x) => { const e = edits[x.key], text = e && e.base === x.text ? e.text : x.text; return '<div class="sr-message"><label for="msg-' + E(x.key) + '"><b>' + E(x.to || x.stores[0]) + "</b> <span>" + E(x.to ? C.list(x.stores) : "to the manager") + '</span></label><textarea id="msg-' + E(x.key) + '" data-sr-message="' + E(x.key) + '" rows="' + (text.split("\n").length + 3) + '">' + E(text) + '</textarea><button class="btn btn-ghost" data-sr-copy="' + E(x.key) + '">Copy message</button></div>'; };
+    const waiting = m.held.map((x) => "<li><b>" + E(x.to || x.stores[0]) + "</b> " + E(x.to ? "waits for " + C.list(x.left) : "waits for your approval") + "</li>").join("");
+    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + settings());
+  }
+  function settings() {
+    const mine = data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id)); if (!mine.length) return "";
+    return '<details class="sr-settings"' + (split.settings ? " open" : "") + '><summary data-sr-fold="settings">Area managers and normal crew</summary><p>The name goes on the message. Stores with the same name share one. A normal day\'s crew fills an open day that has under ' + D.LIMITS.thin + " hours.</p>" + mine.map((s) => { const id = E(s.wallet_id); return '<form class="sr-row" data-sr-store="' + id + '"><span>' + E(s.name) + '</span><label>Area manager <input id="mgr-' + id + '" name="manager_name" maxlength="120" autocomplete="off" value="' + E(typed["mgr" + s.wallet_id] ?? s.manager ?? "") + '"></label><label>Normal day <input id="norm-' + id + '" name="normal_day_hours" inputmode="decimal" autocomplete="off" value="' + E(typed["norm" + s.wallet_id] ?? H(s.this_week.normal_day_hours)) + '"> hours</label><button class="btn btn-ghost"' + off() + ">Save</button>" + problem("store" + s.wallet_id) + "</form>"; }).join("") + "</details>";
   }
   function recipients() {
     if (!people?.available || !people.people.length) return "";
-    const person = (p) => '<div class="sr-person"><div><b>' + E(p.email) + "</b><span>" + E(p.stores.join(", ")) + '</span></div><button class="btn btn-ghost" role="switch" aria-checked="' + p.on + '" aria-label="Sunday email for ' + E(p.email) + '" data-sr-person="' + E(p.email) + '"' + (busy ? " disabled" : "") + ">" + (p.on ? "On" : "Off") + "</button></div>";
-    return '<section class="sr-people"><h2>Who gets the Sunday email</h2><p>You always get it. Turn it on for anyone who already has access to your stores. They see only the stores you shared with them.</p>' + people.people.map(person).join("") + (errors.people ? '<p class="sr-error" role="alert">' + E(errors.people) + "</p>" : "") + "</section>";
+    const person = (p) => '<div class="sr-person"><div><b>' + E(p.email) + "</b><span>" + E(C.list(p.stores)) + '</span></div><button class="btn btn-ghost" role="switch" aria-checked="' + p.on + '" aria-label="Sunday email for ' + E(p.email) + '" data-sr-person="' + E(p.email) + '"' + off() + ">" + (p.on ? "On" : "Off") + "</button></div>";
+    return '<section class="sr-people"><h2>Who gets the Sunday email</h2><p>You always get it. Turn it on for anyone who already has access to your stores. They see only the stores you shared with them.</p>' + people.people.map(person).join("") + problem("people") + "</section>";
   }
   function sources() {
     const s = data.sources, b = data.stores.map((x) => x.this_week.basis).filter(Boolean), saved = data.stores.filter((x) => x.last_week.labor_basis === "estimate"), dated = saved.map((x) => x.last_week.labor_basis_as_of).filter(Boolean).sort()[0], paid = data.stores.map((x) => x.last_week.labor_pay_dates).filter(Boolean);
-    return '<details class="sr-sources"><summary>Where these numbers come from</summary><ul>' + [
+    return '<details class="sr-sources"' + (split.sources ? " open" : "") + '><summary data-sr-fold="sources">Where these numbers come from</summary><ul>' + [
       "Sales: net sales from the Crumbl dashboard, saved daily. Last saved " + when(s.sales_read_at) + ".", "Hours and shifts: When I Work, with unpaid breaks taken out of both. Schedule last read " + when(s.schedule_read_at) + ", timesheets " + when(s.hours_read_at) + ".",
-      "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend where that week is saved in full" : "; last year's matching week is not saved in full, so it is not used") + ". Weeks shortened by a closed day are skipped.",
+      "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. A day that was closed or near zero last year is left out and takes the change the other days show" : "; last year's matching week is not saved well enough to use") + ". Recent weeks shortened by a closed day are skipped.",
       "Guide hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
-      ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
+      ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. Shifts worked by a salaried manager count as hours but add no crew pay. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
       ...(saved.length ? ["Labor marked estimate uses the store's saved hourly cost" + (dated ? ", some of it from " + C.span(dated, dated).split("–")[0] : "") + ", because no recent payroll is saved."] : []),
-      "A store needs your call when nothing is published, an open day has no shifts, or published hours are more than " + s.over_hours + " over the guide.",
+      "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over its guide is trimmed or needs your judgment.",
       ...(data.closed_stores.length ? ["Left out: " + data.closed_stores.map((x) => x.name + " (" + x.reason + ")").join(", ") + "."] : []), ...(data.not_set_up.length ? ["No labor settings yet: " + data.not_set_up.join(", ") + "."] : [])].map((x) => "<li>" + E(x) + "</li>").join("") + "</ul></details>";
   }
-  function heading() {
-    const t = data.summary, q = (data.shared_closed || []).filter((x) => x.stores.length).length;
-    if (q) return (q === 1 ? "Start with one question" : "Start with " + q + " questions") + (t.decide ? ", then the " + t.decide + (t.decide === 1 ? " store that needs you." : " stores that need you.") : ".");
-    return t.decide ? "Start with the " + t.decide + (t.decide === 1 ? " that needs you." : " that need you.") : t.ready ? (t.ready === 1 ? "One store left, and it looks right." : t.ready + " stores left, and they look right.") : t.approved ? "Every store that could be drafted is approved." : "There is not enough saved data to draft this week.";
+  function progress(groups) {
+    const asks = (data.shared_closed || []).some((q) => q.stores.length), done = groups.find((g) => g.key === "approved")?.stores.length || 0, m = C.messages(data.stores, data.viewer);
+    return '<nav class="sr-nav" aria-label="Steps"><ol>' + [["Last week", "ready to read"], ["Sales", asks ? "one answer needed" : "starting numbers set"], ["Hours", done + " of " + data.stores.length + " approved"], ["Messages", m.ready.length + " of " + (m.ready.length + m.held.length) + " ready"]].map(([a, b], i) => '<li><button type="button" data-sr-goto="' + (i + 1) + '"><b>' + (i + 1) + ". " + a + "</b><span>" + b + "</span></button></li>").join("") + "</ol></nav>";
   }
   function render() {
-    const active = document.activeElement, id = page.contains(active) ? active.id : "", caret = id && "selectionStart" in active ? active.selectionStart : null;
-    const top = '<header class="sr-top"><button class="la-back" data-sr-planner="">← Full planner</button><button class="btn btn-ghost" data-sr-refresh' + (busy ? " disabled" : "") + ">Refresh</button></header>";
+    const active = document.activeElement, id = page.contains(active) ? active.id : "", caret = id && active.type !== "radio" && "selectionStart" in active ? active.selectionStart : null;
+    const top = '<header class="sr-top"><button class="la-back" data-sr-planner="">← Full planner</button><button class="btn btn-ghost" data-sr-refresh' + off() + ">Refresh</button></header>";
     if (!data) page.innerHTML = top + (failure ? '<div class="sr-empty"><h1>The Sunday review could not load.</h1><p role="alert">' + E(failure) + "</p></div>" : '<div class="sr-empty"><p role="status">Reading last week and drafting this one…</p></div>');
     else if (!data.stores.length) page.innerHTML = top + '<div class="sr-empty"><h1>No store has labor settings yet.</h1><p>Set a labor goal and minimum hours in the full planner, and the next review will be drafted for you.</p></div>';
     else {
-      const all = C.order(data.stores), first = all.filter((s) => s.status === "decide" || s.status === "missing" || s.status === "waiting"), ready = all.filter((s) => s.status === "ready"), done = all.filter((s) => s.status === "approved");
-      page.innerHTML = top + '<div class="sr-head"><h1>' + E(heading()) + "</h1><p>Last week is reviewed and " + E(C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1))) + ' is drafted. You make the final call on hours.</p></div><p class="sr-live" role="status">' + E(busy || status) + "</p>" + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + sharedQuestions() + figures() + first.map(store).join("") +
-        (ready.length ? '<div class="sr-rest"><div><h2>' + (first.length ? "The rest look right as published." : "These look right as published.") + "</h2><p>" + E(ready.map((s) => s.name).join(", ")) + '</p></div><button class="btn btn-primary" data-sr-all' + (busy ? " disabled" : "") + ">Approve " + (ready.length === 1 ? "this store" : "these " + ready.length) + "</button></div>" + ready.map(store).join("") : "") + done.map(store).join("") + messages() + recipients() + sources();
+      const groups = C.grouped(data.stores, choice);
+      page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + ".</h1><p>Last week is read back and this week is drafted. You make the final call, and managers hear nothing until you approve and copy their message.</p></div>" + progress(groups) + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + lastWeek() + sales() + hoursStep(groups) + messages() + recipients() + sources() + '<p class="sr-live" role="status">' + E(busy || status) + "</p>";
     }
     if (id) { const el = document.getElementById(id); el?.focus({ preventScroll: true }); if (caret !== null && el?.setSelectionRange) el.setSelectionRange(caret, caret); }
   }
+
+  const answerOf = (id) => { const w = find(id).this_week; return { closed_dates: closed[id] || w.closed_dates, open_dates: opened[id] || w.days.filter((d) => d.confirmed_open).map((d) => d.date), pace: of(id).pace, sales: of(id).sales }; };
+  // Answers are saved one after another, so the last thing a person set is what stays.
+  function keep(id) {
+    if (!data.saves_answers) { unsaved = true; return Promise.resolve(); }
+    const from = scope, body = { wallet_id: id, week_start: week, answer: answerOf(id) };
+    saving = saving.catch(() => {}).then(() => (from === scope ? agent().api("sunday_answer", body) : null)); return saving;
+  }
+  // Typing recalculates at once and saves shortly after the last key.
+  function keepSoon(id) { clearTimeout(timers[id]); const from = scope; timers[id] = setTimeout(() => { delete timers[id]; if (from !== scope || !data) return; keep(id).catch((error) => { if (from !== scope) return; errors["sales" + id] = "Not saved: " + error.message; render(); }); }, 700); }
+  const flush = () => { for (const id of Object.keys(timers)) { clearTimeout(timers[id]); delete timers[id]; keep(id).catch(() => {}); } return saving.catch(() => {}); };
   async function load() {
     const mine = ++ticket, body = { week_start: week };
-    if (Object.keys(closed).length) body.closed_dates = closed;
-    if (Object.keys(opened).length) body.open_dates = opened;
+    if (unsaved) { body.closed_dates = closed; body.open_dates = opened; }
     const next = await agent().api("sunday_review", body);
-    if (mine === ticket) { data = next; failure = ""; }
+    if (mine !== ticket) return;
+    data = next; failure = "";
+    // What was saved is the starting point. When nothing can be saved, what this page holds stays.
+    if (!unsaved) for (const s of data.stores) { const c = of(s.wallet_id); c.sales = s.choice.sales; c.pace = { ...s.choice.pace }; }
   }
   // One change at a time, and the page always ends on what the server says was saved.
   async function run(label, id, fn) {
     if (busy) return;
     busy = label; status = ""; if (id) delete errors[id]; render();
     const from = scope;
-    try { await fn(); } catch (error) { if (id) errors[id] = error.message; else failure = error.message; }
-    try { if (from === scope) await load(); } catch (error) { failure = error.message; }
-    busy = ""; if (from !== scope) return;
-    render(); if (id) document.getElementById("sr-" + id)?.focus({ preventScroll: true });
+    try { await flush(); if (from === scope) await fn(); } catch (error) { if (from === scope) { if (id) errors[id] = error.message; else failure = error.message; } }
+    const kept = failure;
+    try { if (from === scope) await load(); } catch (error) { if (from === scope) failure = error.message; }
+    if (from !== scope) return;
+    failure ||= kept; busy = ""; render(); if (id) document.getElementById("sr-" + id)?.focus({ preventScroll: true });
   }
+  /** picks: open, closed or null (ask again) for one date, by store. A new answer drops that store's edits, because its days are drafted again. */
   function answer(date, picks) {
-    const q = data.shared_closed.find((x) => x.date === date), week = Object.fromEntries(data.stores.map((s) => [s.wallet_id, s.this_week.closed_dates])), next = C.answer({ closed, open: opened }, q, picks, week);
-    return run("Redrafting…", "", async () => { Object.assign(closed, next.closed); Object.assign(opened, next.open); delete split[date]; });
+    return run("Drafting the hours…", "", async () => {
+      for (const [id, pick] of Object.entries(picks)) {
+        const now = answerOf(id), without = (l) => l.filter((d) => d !== date); closed[id] = [...without(now.closed_dates), ...(pick === "closed" ? [date] : [])]; opened[id] = [...without(now.open_dates), ...(pick === "open" ? [date] : [])];
+        clear(id); await keep(id);
+      }
+      delete split[date];
+    }).then(() => { if (!unsaved) for (const id of Object.keys(picks)) { delete closed[id]; delete opened[id]; } });
   }
-  async function save(s, hours, reason) {
-    const why = C.reasonFor(s, hours), saved = await agent().api("draft", C.draftBody(s, hours));
+  const clear = (id) => { delete of(id).days; delete of(id).option; delete editing[id]; delete asking[id]; };
+  async function save(s, d, reason) {
+    const why = C.reasonFor(s, d), saved = await agent().api("draft", C.draftBody(s, d));
     await agent().api("confirm", { wallet_id: s.wallet_id, run_id: saved.run.id, revision: saved.run.revision, confirm: true, acknowledge_forecast: true, exception_reason: reason || why.automatic, note: "Approved in the Sunday review." }).catch((error) => {
       // Approving also checks the store's own saved cost. If that needs a reason, ask for one instead of failing.
       if (!/^Record why/.test(error.message)) throw error;
-      asking[s.wallet_id] = { hours }; throw Error("The planner's saved labor cost also puts this over the goal. Say why it is right and approve again.");
+      asking[s.wallet_id] = {}; throw Error("The planner's saved labor cost also puts this over the goal. Say why it is right and approve again.");
     });
-    delete asking[s.wallet_id]; delete errors[s.wallet_id]; delete typed[s.wallet_id]; delete closed[s.wallet_id]; delete opened[s.wallet_id];
+    clear(s.wallet_id); delete errors[s.wallet_id];
   }
-  function approve(s, hours, reason) {
-    const why = C.reasonFor(s, hours);
-    if (why.needed && !why.automatic && !reason) { asking[s.wallet_id] = { hours }; delete errors[s.wallet_id]; render(); document.getElementById("why-" + s.wallet_id)?.focus(); return; }
-    return run("Approving " + s.name + "…", s.wallet_id, async () => { await save(s, hours, reason); status = s.name + " approved at " + H(hours) + " hours."; });
+  function approve(key) {
+    const group = C.grouped(data.stores, choice).find((g) => g.key === key)?.stores || [], stuck = group.filter((x) => x.s.wallet_id in editing && editing[x.s.wallet_id].some((t) => C.dayHours(t) === null)), ask = group.filter((x) => { const why = C.reasonFor(x.s, x.d); return why.needed && !why.automatic; });
+    if (stuck.length) { for (const x of stuck) errors[x.s.wallet_id] = "Enter hours for each day."; return render(); }
+    for (const x of ask) asking[x.s.wallet_id] ??= {};
+    const go = group.filter((x) => !ask.includes(x)); if (!go.length) { render(); return document.getElementById("why-" + ask[0].s.wallet_id)?.focus(); }
+    return run("Approving…", "", async () => {
+      const from = scope; let ok = 0; for (const { s, d } of go) { if (from !== scope) return; try { await save(s, d); ok++; } catch (error) { errors[s.wallet_id] = error.message; } }
+      status = plural(ok, "store") + " approved." + (ask.length ? " " + C.list(ask.map((x) => x.s.name)) + " needs a reason first." : "") + (ok < go.length ? " The others say why above." : "");
+    });
   }
   page.addEventListener("click", (event) => {
-    const hit = (name) => event.target.closest("[data-sr-" + name + "]"), el = event.target.closest("button"); if (!el) return;
-    if (hit("refresh")) return run("Refreshing…", "", async () => {});
-    if (hit("planner")) return agent().open(week, el.dataset.srPlanner);
-    if (hit("all")) return run("Approving…", "", async () => {
-      let ok = 0; const ready = data.stores.filter((s) => s.status === "ready");
-      for (const s of ready) try { await save(s, s.approve_hours); ok++; } catch (error) { errors[s.wallet_id] = error.message; }
-      status = ok === ready.length ? plural(ok, "store") + " approved." : ok + " of " + ready.length + " approved. The others say why below.";
-    });
-    if (hit("choice")) { const s = find(el.dataset.srChoice); if (!el.dataset.closed) return approve(s, Number(el.dataset.hours)); return run("Redrafting " + s.name + "…", s.wallet_id, async () => { closed[s.wallet_id] = [...new Set([...s.this_week.closed_dates, ...el.dataset.closed.split(",")])]; }); }
-    if (hit("unclose")) { const id = el.dataset.srUnclose; return run("Redrafting…", id, async () => { closed[id] = []; }); }
-    if (hit("day")) { const q = data.shared_closed.find((x) => x.date === el.dataset.srDay); return answer(q.date, Object.fromEntries(q.stores.map((s) => [s.wallet_id, el.dataset.pick]))); }
-    if (hit("reask")) { const q = data.shared_closed.find((x) => x.date === el.dataset.srReask); return answer(q.date, Object.fromEntries(changeable(q).map((s) => [s.wallet_id, null]))); }
-    if (hit("person")) {
-      const email = el.dataset.srPerson, on = el.getAttribute("aria-checked") !== "true"; delete errors.people;
+    const fold = event.target.closest("[data-sr-fold]"); if (fold) { split[fold.dataset.srFold] = !fold.parentElement.open; return; }
+    const el = event.target.closest("button"); if (!el) return; const x = el.dataset, has = (name) => name in x;
+    if (has("srRefresh")) return run("Refreshing…", "", async () => {});
+    if (has("srPlanner")) return flush().then(() => agent().open(week, x.srPlanner));
+    if (has("srGoto")) { const to = document.getElementById("sr-step-" + x.srGoto); to.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return to.focus({ preventScroll: true }); }
+    if (has("srGroup")) return approve(x.srGroup);
+    if (has("srDay")) { const q = data.shared_closed.find((v) => v.date === x.srDay); return answer(q.date, Object.fromEntries(q.stores.map((s) => [s.wallet_id, x.pick]))); }
+    if (has("srReask")) { const q = data.shared_closed.find((v) => v.date === x.srReask); return answer(q.date, Object.fromEntries(changeable(q).map((s) => [s.wallet_id, null]))); }
+    if (has("srOpenday")) return answer(x.date, { [x.srOpenday]: null });
+    if (has("srPace")) { const ids = x.store ? [x.store] : C.noCompare(data.stores).find((g) => g.date === x.date).stores.map((s) => s.wallet_id); return run("Saving…", "", async () => { for (const id of ids) { of(id).pace = { ...of(id).pace, [x.date]: Number(x.srPace) }; await keep(id); } }); }
+    if (has("srReset")) { const id = x.srReset; of(id).sales = null; delete typed[id]; delete errors["sales" + id]; keepSoon(id); render(); return document.getElementById("sales-" + id)?.focus(); }
+    if (has("srEdit")) { const id = x.srEdit; editing[id] = draft(find(id)).days.map(H); render(); return page.querySelector('[data-sr-dayhours="' + CSS.escape(id) + '"]')?.focus(); }
+    if (has("srDone")) { const id = x.srDone; if (editing[id].some((t) => C.dayHours(t) === null)) errors[id] = "Enter hours for each day."; else { delete editing[id]; delete errors[id]; } render(); return document.getElementById("sr-" + id)?.focus({ preventScroll: true }); }
+    if (has("srUndo")) { clear(x.srUndo); delete errors[x.srUndo]; render(); return document.getElementById("sr-" + x.srUndo)?.focus({ preventScroll: true }); }
+    if (has("srCancel")) { delete asking[x.srCancel]; return render(); }
+    if (has("srChange")) { const s = find(x.srChange); return run("Reopening " + s.name + "…", s.wallet_id, async () => { const back = s.approved; await agent().api("reopen", { wallet_id: s.wallet_id, run_id: s.run.id, revision: s.run.revision }); if (back.days) of(s.wallet_id).days = back.days; }); }
+    if (has("srPerson")) {
+      const email = x.srPerson, on = el.getAttribute("aria-checked") !== "true"; delete errors.people;
       return run("Saving…", "", async () => { try { people = await agent().api("sunday_recipients", { email, on }); status = email + (on ? " will get the Sunday email." : " will not get the Sunday email."); } catch (error) { errors.people = error.message; } });
     }
-    if (hit("cancel")) { delete asking[el.dataset.srCancel]; return render(); }
-    if (hit("change")) { const s = find(el.dataset.srChange); return run("Reopening " + s.name + "…", s.wallet_id, () => agent().api("reopen", { wallet_id: s.wallet_id, run_id: s.run.id, revision: s.run.revision })); }
-    if (hit("copy")) { const text = document.getElementById("msg-" + el.dataset.srCopy).value; navigator.clipboard.writeText(text).then(() => { el.textContent = "Copied"; }, () => { el.textContent = "Select the text and copy it"; }); }
+    if (has("srCopy")) { const text = document.getElementById("msg-" + x.srCopy).value; navigator.clipboard.writeText(text).then(() => { el.textContent = "Copied"; }, () => { el.textContent = "Select the text and copy it"; }); }
   });
   page.addEventListener("submit", (event) => {
-    event.preventDefault(); const form = event.target;
-    if (form.dataset.srShared) { const picks = split[form.dataset.srShared]; return picks && answer(form.dataset.srShared, picks); }
-    if (form.dataset.srReason) { const id = form.dataset.srReason, reason = form.elements.reason.value.trim(); if (!reason) return; asking[id].reason = reason; return approve(find(id), asking[id].hours, reason); }
-    const s = find(form.dataset.srSet); try { return approve(s, C.checkHours(s, form.elements.hours.value)); } catch (error) { errors[s.wallet_id] = error.message; render(); }
+    event.preventDefault(); const form = event.target, x = form.dataset;
+    if (x.srShared) { const picks = split[x.srShared]; return picks && answer(x.srShared, picks); }
+    if (x.srReason) { const s = find(x.srReason), d = draft(s), reason = form.elements.reason.value.trim(); if (!reason) return; asking[s.wallet_id].reason = reason; return run("Approving " + s.name + "…", s.wallet_id, async () => { await save(s, d, reason); status = s.name + " approved at " + H(d.hours) + " hours."; }); }
+    if (x.srStore) {
+      const id = x.srStore, s = find(id), normal = Number(form.elements.normal_day_hours.value), body = { wallet_id: id, manager_name: form.elements.manager_name.value.trim() }; delete errors["store" + id];
+      if (!(normal >= 4 && normal <= 200)) { errors["store" + id] = "Enter between 4 and 200 hours for a normal day."; return render(); }
+      if (normal !== s.this_week.normal_day_hours) body.normal_day_hours = normal;
+      return run("Saving…", "", async () => { try { await agent().api("sunday_store", body); delete typed["mgr" + id]; delete typed["norm" + id]; status = "Saved for " + s.name + "."; } catch (error) { errors["store" + id] = error.message; } });
+    }
   });
   page.addEventListener("input", (event) => {
-    const t = event.target;
-    if (t.name === "hours") typed[t.form.dataset.srSet] = t.value; if (t.name === "reason") asking[t.form.dataset.srReason].reason = t.value;
-    if (t.type === "radio") (split[t.form.dataset.srShared] ??= {})[t.name] = t.value;
-    if (t.dataset.srMessage) { const m = C.messages(data.stores).find((x) => x.key === t.dataset.srMessage); edits[m.key] = { base: m.text, text: t.value }; }
+    const t = event.target, x = t.dataset;
+    if (x.srSales) { const id = x.srSales, v = C.amount(t.value); typed[id] = t.value; if (v === null) { errors["sales" + id] = "Enter a dollar amount."; } else { delete errors["sales" + id]; of(id).sales = v; keepSoon(id); } return render(); }
+    if (x.srDayhours) { const id = x.srDayhours; editing[id][Number(x.i)] = t.value; const v = editing[id].map(C.dayHours); if (!v.includes(null)) { of(id).days = v; delete errors[id]; } return render(); }
+    if (x.srOption) { const id = x.srOption, o = draft(find(id)).options.find((v) => v.key === t.value); if (o.closed) { const picks = o.closed; return run("Drafting the hours…", id, async () => { const now = answerOf(id); closed[id] = [...now.closed_dates, ...picks]; opened[id] = now.open_dates.filter((d) => !picks.includes(d)); clear(id); await keep(id); if (!unsaved) { delete closed[id]; delete opened[id]; } }); } clear(id); of(id).option = o.key; return render(); }
+    if (t.name === "reason") asking[t.form.dataset.srReason].reason = t.value; if (t.name === "manager_name") typed["mgr" + t.form.dataset.srStore] = t.value; if (t.name === "normal_day_hours") typed["norm" + t.form.dataset.srStore] = t.value;
+    if (t.type === "radio" && t.form?.dataset.srShared) (split[t.form.dataset.srShared] ??= {})[t.name] = t.value;
+    if (x.srMessage) { const m = C.messages(data.stores, data.viewer).ready.find((v) => v.key === x.srMessage); edits[m.key] = { base: m.text, text: t.value }; }
   });
-  function reset() { ticket++; data = null; failure = status = busy = ""; people = null; for (const o of [closed, opened, split, errors, asking, typed, edits]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
+  // Leaving a sales box puts the number back in its usual form.
+  page.addEventListener("focusout", (event) => { const id = event.target.dataset?.srSales; if (id && typed[id] !== undefined && !errors["sales" + id]) { delete typed[id]; event.target.value = Math.round(draft(find(id)).sales.used).toLocaleString("en-US"); } });
+  function reset() { ticket++; data = null; failure = status = busy = ""; people = null; unsaved = false; for (const id of Object.keys(timers)) clearTimeout(timers[id]); for (const o of [choice, closed, opened, typed, editing, split, errors, asking, edits, timers]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
   async function open(start) {
     reset(); scope = agent().scope(); week = start; switchTab("sunday-review"); render();
-    const from = scope;
+    const from = scope, mine = ticket;
     try { await load(); } catch (error) { failure = error.message; }
     render();
     // Owners also choose who else gets the email, from the people they gave access. If that cannot be read, the review works without it.
     const setting = await agent().api("sunday_recipients", {}).catch(() => null);
-    if (from === scope && data && setting) { people = setting; render(); }
+    if (from === scope && ticket >= mine && data && setting) { people = setting; render(); }
   }
   // Another person or store group signed in: nothing from the last one may stay on the page.
   window.addEventListener("fran:location", () => { if (scope !== null && scope !== agent().scope()) { scope = null; reset(); } });

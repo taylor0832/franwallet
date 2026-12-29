@@ -74,6 +74,13 @@ test('team records are escaped, and people without a team see nothing new', asyn
   for (const x of [{}, { item: 'b2' }, { edit: { ...team.items[0], item_id: team.items[0].id } }, { team: null }]) assert.ok(!out(x).includes('<img'));
   v.team = null;const page = html(v, ui());assert.ok(!page.includes('Team list') && !page.includes('Give to team'));
 });
+test('giving a task to the team shows exactly what they will see first, and it can be reworded', async () => {
+  const { api, v, out } = await teamPage(), t = v.first[0], page = html(v, ui({ share: { id: t.id, title: t.title, due_on: t.due_on } })), form = page.slice(page.indexOf('data-form="share"')).split('</form>')[0];
+  assert.match(form, /Your team will see only this title and date/);assert.ok(form.includes('name="title"') && !form.includes(t.source_label) && !form.includes(t.quote));
+  assert.ok(!html(v, ui({ share: { id: t.id, title: '"><img src=x>', due_on: '' } })).includes('<img'));
+  await api({ action: 'share_task', task_id: t.id, title: 'Send the sales report', due_on: null });const team = await api({ action: 'team' }), i = team.items.find((x) => x.id === 's' + t.id);
+  assert.equal(i.title, 'Send the sales report');assert.ok(!JSON.stringify(i).includes('Dana'));assert.ok(out({ team }).includes('Send the sales report'));
+});
 test('finished items show the day they were paid, and can be undone', async () => {
   const { api, team, out } = await teamPage(), after = await api({ action: 'save_item', item_id: 'b1', version: team.items[0].version, status: 'done', paid_on: '2026-12-28' }), page = out({ team: after });
   assert.match(page, /Finished in the last week · 1/);assert.match(page, /paid Dec 28/);assert.match(page, /data-act="t_reopen"/);

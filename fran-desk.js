@@ -32,8 +32,10 @@ function taskHtml(t, v, ui, now) {
   const from = t.source_label ? (NAME[t.source] ? NAME[t.source] + ' · ' : '') + (t.source_url ? `<a href="${E(t.source_url)}" target="_blank" rel="noopener noreferrer">${E(t.source_label)}</a>` : E(t.source_label)) : 'Added by hand';
   const reply = t.reply && !ui.evening, writing = ui.compose?.task_id === t.id;
   return `<li data-task="${E(t.id)}"><h3>${name}</h3>${ui.evening ? '' : `<p>${from}</p>${t.quote ? `<blockquote>${E(t.quote)}</blockquote>` : ''}`}
-    ${writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}${v.team && !ui.evening ? btn('share', 'Give to team', 'fdk-quiet') : ''}</div>`}</li>`;
+    ${ui.share?.id === t.id ? shareHtml(ui.share) : writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}${v.team && !ui.evening ? btn('share', 'Give to team', 'fdk-quiet') : ''}</div>`}</li>`;
 }
+/** What the team will see, checked and editable first: the title can carry private wording too. */
+const shareHtml = (s) => `<form class="fdk-compose" data-form="share"><p>Your team will see only this title and date. They won’t see the message, who it’s from or a link to it.</p><label>What the team will see<input name="title" required maxlength="200" value="${E(s.title)}" autocomplete="off"></label><label>Due<input type="date" name="due_on" value="${E(s.due_on)}"></label><p class="fdk-problem" role="alert">${E(s.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main">Give to team</button>${btn('unshare', 'Cancel', 'fdk-quiet')}</div></form>`;
 /** Everything that will be sent is on screen, with who it comes from on the button. */
 function composeHtml(ui, v) {
   const c = ui.compose, from = live(v, c.provider), open = [...String(c.body || '').matchAll(/\[[^\]\n]{1,80}\]/g)].length;
@@ -149,7 +151,7 @@ function demo() {
     if (b.action === 'find_people') return { people: [{ id: 'U0000BEN1', label: 'Ben' }, { id: 'C0000OPS1', label: '#operations' }].filter((p) => p.label.toLowerCase().includes(b.query.toLowerCase())) };
     if (b.action === 'prepare_message') { const m = { id: String(messages.length), provider: b.provider, to: b.to, label: b.label || b.to, subject: b.subject, body: b.body, fingerprint: 'x', status: 'draft', task_id: b.task_id, item_id: b.item_id };messages.unshift(m);return { message: m }; }
     if (b.action === 'send_message') { const m = messages.find((y) => y.id === b.message_id);m.status = 'sent';m.sent_at = new Date().toISOString();const y = tasks.find((z) => z.id === m.task_id);if (y) { tasks = tasks.filter((z) => z !== y);done.unshift(y); }const i = items.find((z) => z.id === m.item_id);if (i) i.wrote = { by: 'You', to: m.label, at: m.sent_at }; }
-    if (b.action === 'share_task') { tasks = tasks.filter((y) => y !== x);items.push(it('s' + x.id, 'todo', x.title, { due_on: x.due_on, source: x.source, source_label: x.source_label })); }
+    if (b.action === 'share_task') { tasks = tasks.filter((y) => y !== x);items.push(it('s' + x.id, 'todo', b.title, { due_on: b.due_on })); }
     const rank = (y) => y.due_on && y.due_on <= day ? 0 : y.kind === 'do' ? 2 : 1, now = tasks.filter((y) => !y.due_on || y.due_on <= day).sort((p, q) => rank(p) - rank(q));
     const view = { day, brief: { headline: 'Dana needs the December sales report today.', sources: [] }, first: now.slice(0, 3), more: now.slice(3), later: tasks.filter((y) => y.due_on > day), done_today: [...done], messages, connections, prefs, people, sending: 'on', team: { yours: items.filter((i) => i.owner_id === 'me' && i.status === 'open').length, next: items.find((i) => i.owner_id === 'me' && i.status === 'open') || null } };
     return b.action === 'send_message' ? { status: 'sent', today: view } : view;
@@ -163,8 +165,8 @@ async function network(body) {
   if (!r.ok || j.error) throw Object.assign(Error(), { code: j.error });return j; // no code: we don't know what happened
 }
 function mount(host, { api = network, isDemo = false, go = (u) => location.assign(u), first = null } = {}) {
-  let v = first, find = 0;const ui = { open: {}, evening: false, compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null };
-  const paint = () => { host.innerHTML = html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value;const w = host.querySelector('[data-form=word]');if (w && ui.compose) ui.compose.ask = w.elements.ask.value;const e = host.querySelector('[data-form=item]');if (e && ui.edit) Object.assign(ui.edit, Object.fromEntries(new FormData(e))); };
+  let v = first, find = 0;const ui = { open: {}, evening: false, compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null, share: null };
+  const paint = () => { host.innerHTML = html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value;const w = host.querySelector('[data-form=word]');if (w && ui.compose) ui.compose.ask = w.elements.ask.value;const e = host.querySelector('[data-form=item]');if (e && ui.edit) Object.assign(ui.edit, Object.fromEntries(new FormData(e)));const s = host.querySelector('[data-form=share]');if (s && ui.share) Object.assign(ui.share, Object.fromEntries(new FormData(s))); };
   const run = async (body, say = '') => { try { v = await api(body);ui.say = say;paint();return true; } catch (e) { keep();ui.say = wording(e.code);paint();return false; } };
   const task = (e) => { const id = e.closest('[data-task]')?.dataset.task;return [...v.first, ...v.more, ...v.later, ...v.done_today].find((t) => t.id === id); };
   const item = (e) => { const id = e.closest('[data-item]')?.dataset.item;return [...ui.team.items, ...ui.team.ended].find((i) => i.id === id); };
@@ -174,7 +176,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     catch (e) { keep();if (e.code === 'ITEM_CHANGED') { try { ui.team = await api({ action: 'team' });ui.edit = ui.paying = null; } catch { /* the message below still holds */ } } if (ui.edit) ui.edit.problem = wording(e.code);ui.say = ui.edit ? '' : wording(e.code);paint();return false; }
   };
   const change = (b, x, say) => { const i = item(b);return runTeam({ action: 'save_item', item_id: i.id, version: i.version, ...x }, say); }, blank = (kind) => () => { ui.edit = { kind, amount_state: 'unchecked', owner_id: '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); };
-  const teamOff = () => { ui.team = ui.edit = ui.paying = ui.compose = ui.item = null; };
+  const teamOff = () => { ui.team = ui.edit = ui.paying = ui.compose = ui.item = ui.share = null; };
   const outcome = async (r, team) => { if (team) try { ui.team = await api({ action: 'team' }); } catch { /* the list shows again on the next visit */ } ui.say = r.status === 'sent' ? team ? 'Sent. It stays on the list until you finish it.' : 'Sent.' : r.status === 'unknown' ? 'We can’t tell if that was sent. Check your sent messages before trying again.' : 'That was not sent. ' + wording(r.error);v = r.today;paint(); };
   const acts = {
     team: async () => { teamOff();ui.evening = false;if (!await runTeam({ action: 'team' })) return;host.querySelector('h1').focus(); },
@@ -183,10 +185,10 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     t_done: (b) => change(b, { status: 'done' }, 'Done. You can undo it under Finished.'), t_agree: (b) => change(b, { amount_state: 'agreed' }, 'Counted in what’s left to pay.'), t_take: (b) => change(b, { owner_id: ui.team.me }, 'It’s yours.'), t_reopen: (b) => change(b, { status: 'open' }, 'Back on the list.'),
     t_edit: (b) => { const i = item(b);ui.item = i.id;ui.edit = { ...i, item_id: i.id, amount: i.amount_cents ? (i.amount_cents / 100).toFixed(2) : '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); },
     t_write: (b) => { const i = item(b), mail = i.contact_email || !live(v, 'slack');ui.item = i.id;ui.edit = ui.paying = null;ui.compose = { item_id: i.id, provider: mail ? 'google' : 'slack', to: mail ? i.contact_email || '' : '', label: mail ? i.contact_name || i.contact_email || '' : '', ...i.starter };ui.say = '';paint();(host.querySelector('[name=ask]') || host.querySelector('.fdk-send [name=body]'))?.focus(); },
-    share: async (b) => { await run({ action: 'share_task', task_id: task(b).id }, 'It’s on the team list now.'); },
+    share: (b) => { const t = task(b);ui.at = t.id;ui.share = { id: t.id, title: t.title, due_on: t.due_on || '' };ui.compose = null;ui.say = '';paint();host.querySelector('[data-form=share] [name=title]')?.focus(); }, unshare: () => { ui.share = null;paint(); },
     start: () => { const back = ui.team;teamOff();ui.evening = false;ui.say = '';return back ? run({ action: 'view' }) : paint(); }, evening: () => { teamOff();ui.evening = true;ui.compose = null;ui.say = '';paint(); },
     brief: async () => { ui.busy = true;ui.say = '';paint();ui.busy = false;const ok = await run({ action: 'brief' });if (ok) host.querySelector('h1').focus(); },
-    open: (b) => { ui.at = task(b).id;ui.compose = null;ui.say = '';paint();host.querySelector(`[data-task="${CSS.escape(ui.at)}"] .fdk-acts button`)?.focus(); },
+    open: (b) => { ui.at = task(b).id;ui.compose = ui.share = null;ui.say = '';paint();host.querySelector(`[data-task="${CSS.escape(ui.at)}"] .fdk-acts button`)?.focus(); },
     done: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'done' }, 'Done. You can undo it under Wrap up.'), drop: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'dismissed' }, 'Dropped. It won’t come back.'),
     tomorrow: (b) => run({ action: 'update_task', task_id: task(b).id, due_on: addDays(v.day, 1) }, 'Moved to tomorrow.'), reopen: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'open' }),
     all_tomorrow: async () => { for (const t of [...v.first, ...v.more]) if (!await run({ action: 'update_task', task_id: t.id, due_on: addDays(v.day, 1) })) return;ui.say = 'Everything still open is set for tomorrow.';paint(); },
@@ -211,6 +213,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     e.preventDefault();const f = e.target, d = Object.fromEntries(new FormData(f));
     if (f.dataset.form === 'task') return run({ action: 'add_task', title: d.title, due_on: d.due_on || null }, 'Added.');
     if (f.dataset.form === 'person') return run({ action: 'add_person', provider: 'google', to: d.to });
+    if (f.dataset.form === 'share') { keep();const s = ui.share;if (s.busy) return;s.busy = true;try { v = await api({ action: 'share_task', task_id: s.id, title: s.title, due_on: s.due_on || null });ui.share = null;ui.say = 'It’s on the team list now.'; } catch (x) { s.busy = false;s.problem = wording(x.code); } return paint(); }
     if (f.dataset.form === 'paid') return change(f, { status: 'done', paid_on: d.paid_on }, 'Saved as paid. You can undo it under Finished.');
     if (f.dataset.form === 'item') { keep();const { kind, item_id, version } = ui.edit;return runTeam({ action: 'save_item', kind, item_id, version, ...d }, item_id ? 'Saved.' : 'Added.'); }
     if (f.dataset.form === 'word') {

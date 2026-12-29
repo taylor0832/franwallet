@@ -374,7 +374,9 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
       const on = ui.box.connection.status === 'active';if (on && !(Date.now() - Date.parse(ui.box.sorted_at) < 5 * 6e4)) return await checkMail(true);if (ui.letter || !on) paint();else await settle();
     } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; }
   };
-  if (v) paint();return { load, ui };
+  /** Another page asks for one email: show that one, not the next in line. */
+  const openLetter = async (id) => { ui.rules = false;ui.letter = id;ui.mail = null;await load();const k = ui.box && boxOf(ui.box, id);if (k) { ui.tab = k;await openMail(ui.box[k].find((t) => t.id === id)); } };
+  if (v) paint();return { load, ui, openLetter };
 }
 
 // ---------- wallet.html: Today and Email above the other pages, only where they are switched on for this person ----------
@@ -402,8 +404,9 @@ function attach() {
     const pages = [...(first.inbox ? [add('email', 'Email', { email: true, wide: () => matchMedia('(min-width:901px)').matches })] : []), ...(first.shared ? [] : [add('today', 'Today', { first })])];if (!pages.length) return;
     on = { who, pages: pages.reverse() };place();if (landing) window.switchTab(landing);
   };
+  window.FranDesk.openMail = (id) => { const p = on?.pages.find((x) => x.route === 'email');if (!p) return;landing = null;p.view.ui.letter = id;p.view.ui.mail = null;window.switchTab('email');p.view.openLetter(id); };
   const place = () => { if (nav.hidden) on.pages.forEach((p) => nav.before(p.button));else if (nav.firstChild !== on.pages[0].button) nav.prepend(...on.pages.map((p) => p.button)); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, core: { html, readable, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();
+window.FranDesk = { mount, demo, api: network, core: { html, readable, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();
 })();

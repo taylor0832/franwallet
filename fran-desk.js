@@ -6,7 +6,7 @@
 const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAME = { google: 'Gmail', slack: 'Slack', granola: 'Granola' }, KIND = { google: 'email', slack: 'Slack message' };
 const ERRORS = {
-  UNAUTHORIZED: 'Your FranWallet session ended. Sign in again.', NOTHING_CONNECTED: 'Connect Gmail, Slack or Granola first.', BRIEF_JUST_MADE: 'Your brief was refreshed a moment ago.',
+  UNAUTHORIZED: 'Your FranWallet session ended. Sign in again.', NOTHING_CONNECTED: 'Connect Gmail, Slack or Granola first.', BRIEF_JUST_MADE: 'Your brief was refreshed a moment ago.', BRIEF_LIMIT_REACHED: 'That’s all the refreshes for today. Your list still works, and tomorrow’s brief will be fresh.',
   BRIEF_UNAVAILABLE: 'The brief could not be written just now. Your list is unchanged. Try again in a few minutes.', CLAUDE_NOT_SET_UP: 'The brief isn’t set up yet. Your list still works.', SERVICE_NOT_SET_UP: 'That connection isn’t set up in FranWallet yet.',
   MESSAGE_RECIPIENT_INVALID: 'Check who this goes to. Use one email address, or pick someone from Slack.', MESSAGE_EMPTY: 'Write the message first.', MESSAGE_SUBJECT_MISSING: 'Add a subject.', MESSAGE_TOO_LONG: 'That message is too long to send from here.',
   MESSAGE_CHANGED: 'This message changed since you read it. Nothing was sent. Read it again, then send.', MESSAGE_ALREADY_HANDLED: 'This message was already handled. Nothing was sent again.', SENDING_NOT_OPEN_YET: 'Nothing was sent. During the trial you can message only yourself.',

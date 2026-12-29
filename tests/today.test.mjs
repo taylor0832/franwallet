@@ -1,0 +1,44 @@
+// Today: what the page shows and what it asks the server to do. Made-up people and messages; no network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const window = { addEventListener() {} }, context = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl });
+vm.runInContext(read('fran-desk.js'), context);
+const { core: { html, due, wording }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+
+test('three tasks at most are shown first, one of them open; the rest stay folded', async () => {
+  const v = await demo()({ action: 'view' }), out = html(v, ui()), first = out.slice(0, out.indexOf('more when you'));
+  assert.equal((first.match(/data-task=/g) || []).length, 3);assert.equal((first.match(/data-act="done"/g) || []).length, 1);assert.match(out, /<summary>2 more when you’re ready/);assert.match(out, /<summary>1 set for later/);
+});
+test('the send button names the account, and nothing is sent while a [blank] is left', async () => {
+  const v = await demo()({ action: 'view' }), t = v.first[0], out = html(v, ui({ compose: { task_id: t.id, provider: 'google', to: t.reply.to, subject: t.reply.subject, body: t.reply.text } }));
+  assert.match(out, /Send email from you@example\.com/);assert.match(out, /Fill in the parts in \[brackets\]/);assert.match(read('fran-desk.js'), /test\(c\.body\)\) \{ c\.problem/);
+  v.connections[0].can_send = false;assert.match(html(v, ui({ compose: { provider: 'google', body: '' } })), /can only read you@example\.com/);
+});
+test('text from messages is escaped, and only https links are followed by the server’s rules', async () => {
+  const v = await demo()({ action: 'view' }), bad = '<img src=x onerror=alert(1)>';Object.assign(v.first[0], { title: bad, quote: bad, source_label: bad });v.brief.headline = bad;v.connections[0].account = bad;v.messages = [{ id: '1', provider: 'google', to: bad, label: bad, subject: bad, body: bad, status: 'draft', by_app: true }];
+  assert.ok(!html(v, ui({ open: { accounts: true } })).includes('<img'));
+});
+test('a message prepared in a connected app waits here in full; an unclear one never offers to send again', async () => {
+  const v = await demo()({ action: 'view' }), m = { id: '1', provider: 'google', to: 'dana@example.com', label: 'Dana', subject: 'Hello', body: 'The whole text', status: 'draft', by_app: true };v.messages = [m];
+  let out = html(v, ui());assert.match(out, /Dana \(dana@example\.com\)/);assert.match(out, /The whole text/);assert.match(out, /data-act="approve"/);
+  m.status = 'unknown';out = html(v, ui());assert.match(out, /may have been sent/);assert.ok(!out.includes('data-act="approve"'));
+});
+test('a failed source and a lapsed sign-in are said plainly; nobody connected yet sees three choices', async () => {
+  const v = await demo()({ action: 'view' });v.brief.sources = [{ provider: 'slack', error: 'X' }];v.connections[0].status = 'reauthorization_required';const out = html(v, ui());assert.match(out, /Slack couldn’t be read/);assert.match(out, /Gmail needs you to sign in again/);
+  v.connections.forEach((c) => { c.status = 'not_connected'; });v.brief = null;assert.match(html(v, ui()), /Connect your own accounts/);
+  assert.equal(due('2026-12-28', '2026-12-29'), 'Overdue');assert.equal(due('2026-12-30', '2026-12-29'), 'Tomorrow');assert.ok(!/sent/i.test(wording(undefined)), 'an unknown error never claims that nothing was sent');
+});
+test('the return page takes the code out of the address before anything loads, then finishes once', async () => {
+  const page = read('connect-return.html');assert.ok(page.indexOf('DESK_RETURN') < page.indexOf('src='));
+  const run = async (search, { user = { id: 'u' }, reply = {} } = {}) => {
+    const ids = { status: {}, back: { hidden: true } }, calls = [], went = [], w = { URLSearchParams, location: { search, pathname: '/connect-return', replace: (u) => went.push(u) }, history: { replaceState: () => { w.location.search = ''; } }, document: { getElementById: (i) => ids[i] },
+      supabase: { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) }, functions: { invoke: async (n, { body }) => { calls.push([n, body, w.location.search]);return reply.error ? { error: { context: { json: async () => reply } } } : { data: reply }; } } }) } };
+    w.window = w;const c = vm.createContext(w);vm.runInContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], c);vm.runInContext(read('connect-return.js'), c);await new Promise((r) => setTimeout(r, 5));return { ids, went, calls: JSON.parse(JSON.stringify(calls)) };
+  };
+  let r = await run('?code=a&state=b');assert.deepEqual(r.calls, [['my-desk', { action: 'finish', code: 'a', state: 'b' }, '']]);assert.deepEqual(r.went, ['/wallet?today=1']);
+  r = await run('?error=access_denied');assert.equal(r.calls.length, 0);assert.match(r.ids.status.textContent, /Nothing was changed/);
+  r = await run('?code=a&state=b', { user: null });assert.equal(r.calls.length, 0);r = await run('?code=a&state=b', { reply: { error: 'SIGN_IN_EXPIRED' } });assert.match(r.ids.status.textContent, /connect again/);assert.equal(r.went.length, 0);
+});

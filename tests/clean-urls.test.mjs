@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';
 const read=p=>fs.readFileSync(p,'utf8');
-const pages=['wallet','start','skills','support','privacy','terms','guides','wheniwork','fran-launch-video','waitlist'];
+const pages=['wallet','start','skills','support','privacy','terms','guides','wheniwork','connect-return','fran-launch-video','waitlist'];
 const run=(url,extra={})=>{const u=new URL(url);let shown=null;vm.runInNewContext(read('fran-clean-url.js'),{window:{},location:{hostname:u.hostname,pathname:u.pathname,search:u.search,hash:u.hash},history:{state:{k:1},replaceState:(s,_,next)=>{assert.deepEqual(s,{k:1});shown=next;}},...extra});return shown;};
 test('old addresses become clean ones without losing sign-in or payment details',()=>{
  assert.equal(run('https://franwallet.com/wallet.html'),'/wallet');

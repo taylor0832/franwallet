@@ -1138,6 +1138,7 @@ footer a{color:var(--g500)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="fran-co-admins.js?v=20261229-co-admin-2"></script>
 <script>
 /* ---- PostHog (Fran Wallet org · project 531033) ---- */
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -1341,7 +1342,7 @@ function loadPlaidJs(){
 // Matching account labels across Plaid items need review; last four alone are not proof.
 async function duplicateAccountGroups(){
   const { data: rows } = await sb.from('bank_connections')
-    .select('item_id,wallet_id,institution,accounts,last_synced').eq('member_id', walletDataOwner());
+    .select('item_id,wallet_id,institution,accounts,last_synced').in('member_id', walletDataOwners());
   if(!rows || rows.length < 2) return [];
   const byKey = new Map();
   rows.forEach(r=>{
@@ -1372,7 +1373,7 @@ async function renderBanks(){
   $('card-tx').classList.add('hidden');$('card-liab').classList.add('hidden');
   $('tx-summary')?.replaceChildren();$('tx-list')?.replaceChildren();$('liab-list')?.replaceChildren();
   const { data: rows } = await scope(
-    sb.from('bank_connections').select('item_id,institution,accounts,balances,last_synced').eq('member_id', walletDataOwner()));
+    sb.from('bank_connections').select('item_id,institution,accounts,balances,last_synced').in('member_id', walletDataOwners()));
   if(renderEpoch!==WALLET_EPOCH)return;
   const ul = $('bank-list'); ul.innerHTML='';
   const dash = $('bank-dash'); dash.innerHTML='';
@@ -1479,7 +1480,7 @@ async function renderLiabilities(linkedItems=[]){
   const renderEpoch=WALLET_EPOCH;
   const card = $('card-liab');card.classList.add('hidden');$('liab-list').replaceChildren();
   if(isAllWallets() || !linkedItems.length)return;
-  const { data: rows } = await sb.from('member_liabilities').select('data').eq('member_id', walletDataOwner()).eq('wallet_id',WALLET_ID);
+  const { data: rows } = await sb.from('member_liabilities').select('data').in('member_id', walletDataOwners()).eq('wallet_id',WALLET_ID);
   if(renderEpoch!==WALLET_EPOCH)return;
   const items = (rows||[]).flatMap(r=>{
     const d = r.data || {};
@@ -1736,7 +1737,7 @@ async function renderQbo(){
     $('qbo-dash').innerHTML = `<div class="skel" style="height:150px;margin-top:12px"></div>
       <div class="mgrid-3"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div>`;
   }
-  let { data: rows } = await scope(sb.from('qbo_connections').select('*').eq('member_id', walletDataOwner()));
+  let { data: rows } = await scope(sb.from('qbo_connections').select('*').in('member_id', walletDataOwners()));
   if(renderEpoch!==WALLET_EPOCH)return;
   const ul = $('qbo-list'); ul.innerHTML='';
   const dash = $('qbo-dash'); dash.innerHTML='';
@@ -1792,7 +1793,7 @@ async function renderQbo(){
   let alerts = [];
   try{
     const { data: al } = await scope(sb.from('qbo_alerts').select('company,rule,month_label,message,created_at')
-      .eq('member_id', walletDataOwner())).order('created_at',{ascending:false}).limit(6);
+      .in('member_id', walletDataOwners())).order('created_at',{ascending:false}).limit(6);
     alerts = al || [];
   }catch(_){}
   QBO_DATA = { rows, multi, portfolio, conn, s0, pl, bs, M, CF, detail, alerts };
@@ -2477,9 +2478,9 @@ async function renderOverview(){
   // Fetch every connection once, unfiltered: the dashboard needs the active wallet's slice,
   // and the switcher needs to know what each OTHER wallet has connected.
   const [{ data: qboAll }, { data: gustoAll }, { data: banksAll }] = await Promise.all([
-    sb.from('qbo_connections').select('wallet_id,realm_id,snapshot').eq('member_id', walletDataOwner()),
-    sb.from('gusto_connections').select('wallet_id,snapshot').eq('member_id', walletDataOwner()),
-    sb.from('bank_connections').select('wallet_id,accounts').eq('member_id', walletDataOwner()),
+    sb.from('qbo_connections').select('wallet_id,realm_id,snapshot').in('member_id', walletDataOwners()),
+    sb.from('gusto_connections').select('wallet_id,snapshot').in('member_id', walletDataOwners()),
+    sb.from('bank_connections').select('wallet_id,accounts').in('member_id', walletDataOwners()),
   ]);
   if(renderEpoch!==WALLET_EPOCH)return;
   CONN = { qbo: qboAll||[], gusto: gustoAll||[], banks: banksAll||[] };
@@ -2588,7 +2589,8 @@ $('tour-skip').addEventListener('click', ()=>tourEnd(false));
 
 // The wallets table is the source of truth. members.wallet_name is the pre-migration
 // carrier, kept only to seed the first wallet's name.
-const walletDataOwner = ()=>activeWallet()?.team_role==='team_member'?activeWallet().member_id:ME.id;
+// Records are stored under a wallet's owner, so a team member or co-admin reads them by the owner's id.
+const walletDataOwners = ()=>window.FranCoAdmins.owners(WALLETS,activeWallet(),ME.id);
 async function loadWallets(){
   try{
     const { data, error } = await sb.from('wallets').select('*').eq('member_id', ME.id).order('created_at',{ascending:true});
@@ -2601,6 +2603,7 @@ async function loadWallets(){
     if(session){const response=await fetch(SUPABASE_URL+'/functions/v1/location',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'list_locations'})});
       if(response.ok){const granted=await response.json();for(const w of granted.locations||[])if(!WALLETS.some(x=>x.id===w.id))WALLETS.push(w);}}
   }catch(_){ /* Own locations remain available during a temporary grant lookup failure. */ }
+  WALLETS = window.FranCoAdmins.merge(WALLETS, await window.FranCoAdmins.mine());
 
     // A new account stays location-less until the owner completes the guided setup.
     // Silently creating "My wallet" skipped the goal, operating status, state and
@@ -2622,7 +2625,7 @@ function setActiveWallet(id, opts={}){
   // A location switch starts a new context. Reset before notifying integrations so
   // an intentional deep link (for example, a support-email callback) can still
   // replace Home with its requested destination.
-  if(!opts.silent) switchTab('dashboard');
+  if(!opts.silent) switchTab(window.FranHome?'home':'dashboard');
   window.dispatchEvent(new CustomEvent('fran:location',{detail:null}));
   if(window.refreshLocation)window.refreshLocation(true);
   for(const key of ['card-tx','card-liab','bank-preview','gusto-preview','qbo-preview','ramp-preview'])$(key)?.classList.add('hidden');
@@ -2676,17 +2679,22 @@ function buildWsMenu(){
   }
   if(WALLETS.length > 1)
     html += wsItem('all', '🏪', 'All locations — portfolio', `${WALLETS.filter(w=>!['management','holding'].includes(w.wallet_type)).length} stores · portfolio`, isAllWallets());
-  html += WALLETS.map(w=>wsItem(w.id, '🏪', w.name, [w.state, w.team_role==='team_member'?'Team member':w.access_role==='reviewer'?'Read-only reviewer':w.access_role==='payroll_editor'?'Payroll import access':connSummary(w.id)].filter(Boolean).join(' · '), WALLET_ID===w.id)).join('');
-  if(!isAllWallets() && !activeWallet()?.access_role)
+  html += WALLETS.map(w=>wsItem(w.id, '🏪', w.name, [w.state, w.co_admin?'Co-admin':w.team_role==='team_member'?'Team member':w.access_role==='reviewer'?'Read-only reviewer':w.access_role==='payroll_editor'?'Payroll import access':connSummary(w.id)].filter(Boolean).join(' · '), WALLET_ID===w.id)).join('');
+  if(!isAllWallets() && !activeWallet()?.access_role && !activeWallet()?.co_admin)
     html += `<button type="button" class="ws-item" data-loc="__rename"><div class="ws-icon" style="background:var(--g300)">✎</div>
       <div class="ws-info"><div class="ws-name">Rename this wallet</div><div class="ws-meta">Shown across your dashboard and reports</div></div></button>`;
+  if(WALLETS.some(w=>!w.access_role&&!w.team_role&&!w.co_admin))
+    html += `<button type="button" class="ws-item" data-loc="__coadmins"><div class="ws-icon" style="background:var(--g300)">＋</div>
+      <div class="ws-info"><div class="ws-name">Co-admins</div><div class="ws-meta">People who can run your wallets with you</div></div></button>`;
   m.setAttribute('role','dialog');m.setAttribute('aria-label','Wallet switcher');
-  m.innerHTML = '<div class="ws-actions"><button type="button" class="btn btn-primary" data-loc="__add">＋ Add wallet</button></div><div class="ws-scroll" role="group" aria-label="Saved wallets">'+html+'</div>';
+  m.innerHTML = '<div class="ws-actions"><button type="button" class="btn btn-primary" data-loc="__add">＋ Add wallet</button><button type="button" class="btn ws-close">Close</button></div><div class="ws-scroll" role="group" aria-label="Saved wallets">'+html+'</div>';
+  m.querySelector('.ws-close').onclick=()=>{toggleWsMenu(false);$('sb-ws').focus();};
   m.querySelectorAll('[data-loc]').forEach(el=>el.addEventListener('click', ()=>{
     const v = el.dataset.loc;
     toggleWsMenu(false);
     if(v === '__add'){ openWalletModal('create'); return; }
     if(v === '__rename'){ openWalletModal('rename'); return; }
+    if(v === '__coadmins'){ window.FranCoAdmins.open(); return; }
     if(v !== WALLET_ID) setActiveWallet(v);
   }));
 }
@@ -2970,8 +2978,8 @@ function gustoStatus(msg, kind){
 async function renderGusto(){
   const renderEpoch=WALLET_EPOCH;
   const [{ data: rows }, { data: qboRows }] = await Promise.all([
-    scope(sb.from('gusto_connections').select('*').eq('member_id', walletDataOwner())),
-    scope(sb.from('qbo_connections').select('snapshot').eq('member_id', walletDataOwner())),
+    scope(sb.from('gusto_connections').select('*').in('member_id', walletDataOwners())),
+    scope(sb.from('qbo_connections').select('snapshot').in('member_id', walletDataOwners())),
   ]);
   if(renderEpoch!==WALLET_EPOCH)return;
   const ul = $('gusto-list'); ul.innerHTML='';
@@ -3661,15 +3669,15 @@ if(FRAN_LABOR_DEMO){
 <link rel="stylesheet" href="fran-room-builder.css?v=20261224-months-1">
 <script src="fran-financing-core.js?v=6eac1373770e"></script>
 <link rel="stylesheet" href="fran-incorporate.css?v=20261226-signup-1"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20261226-signup-1"></script><script src="fran-lifecycle.js?v=20261226-signup-1"></script>
-<script src="fran-workspace.js?v=20261224-parent-loans-1"></script>
+<script src="fran-workspace.js?v=20261229-co-admin-1"></script>
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
 <script src="fran-billing.js?v=f51bb55e5066"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6"></script>
 <script src="fran-concierge.js?v=20261226-signup-1"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261125-audit-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-wallet-experience.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261224-all-3"><script src="fran-service-commerce.js?v=20261223-wallet2"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
-<link rel="stylesheet" href="fran-portfolio.css?v=20261010-3"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20261125-brand-1"></script>
+<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261229-home"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-wallet-experience.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261224-all-3"><script src="fran-service-commerce.js?v=20261229-open"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
+<link rel="stylesheet" href="fran-portfolio.css?v=20261010-3"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20261229-home"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-2"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="fran-labor-agent.css?v=20261023-readiness-1"><link rel="stylesheet" href="fran-labor-guide.css?v=20261009-done-2"><script src="fran-labor-agent-core.js?v=20261023-inspection-2"></script><script>/* The labor demo fixture loads only on its demo link (wallet.html?demo=1&labor=1). */if(typeof FRAN_LABOR_DEMO!=='undefined'&&FRAN_LABOR_DEMO)document.write('<script src="fran-labor-agent-demo.js?v=20261009-done-2"><\/script>');</script><script src="fran-labor-guide.js?v=20261009-done-2"></script><script src="fran-labor-agent.js?v=20261023-inspection-2"></script>
 <link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-1"><script src="fran-onboarding.js?v=20261125-brand-1"></script>
@@ -3684,7 +3692,10 @@ if(FRAN_LABOR_DEMO){
 <link rel="stylesheet" href="fran-journey.css?v=20261226-signup-1"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
 <link rel="stylesheet" href="fran-routines.css?v=20261224-all-3"><script src="fran-routines.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-3"><script src="fran-profile.js?v=20261224-all-3"></script>
-<link rel="stylesheet" href="fran-bills.css?v=20261224-1"><script src="fran-bills.js?v=20261224-1"></script>
+<link rel="stylesheet" href="fran-bills.css?v=20261224-1"><script src="fran-bills.js?v=20261229-co-admin-1"></script>
+<link rel="stylesheet" href="fran-desk.css?v=20261229-5"><script src="fran-desk.js?v=20261229-7"></script>
+<link rel="stylesheet" href="fran-home.css?v=20261229-1"><script src="fran-home.js?v=20261229-2"></script>
+<link rel="stylesheet" href="fran-open.css?v=20261229-1"><script src="fran-open.js?v=20261229-1"></script>
 <script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20261226-signup-1"></script>
 <script src="fran-bloomfield-pilot.js?v=20261021-1"></script>
 <script src="fran-rehearsal-core.js?v=20261028-rehearsal-1"></script><script>if(new URLSearchParams(location.search).get('rehearsal')==='1')document.write('<script src="fran-formation-rehearsal.js?v=20261106-after-inc-1"><\/script>');</script>

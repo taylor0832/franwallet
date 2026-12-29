@@ -1,6 +1,9 @@
 {
   "name": "FranWallet",
   "short_name": "FranWallet",
+  "id": "/wallet",
+  "start_url": "/wallet?today=1",
+  "scope": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png?v=20261128-layered",

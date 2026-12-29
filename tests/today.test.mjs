@@ -26,9 +26,10 @@ test('a message prepared in a connected app waits here in full; an unclear one n
   let out = html(v, ui());assert.match(out, /Dana \(dana@example\.com\)/);assert.match(out, /The whole text/);assert.match(out, /data-act="approve"/);
   m.status = 'unknown';out = html(v, ui());assert.match(out, /may have been sent/);assert.ok(!out.includes('data-act="approve"'));
 });
-test('a failed source and a lapsed sign-in are said plainly; nobody connected yet sees three choices', async () => {
+test('a failed source and a lapsed sign-in are said plainly; before anything is connected there is one next step, the person’s own Claude', async () => {
   const v = await demo()({ action: 'view' });v.brief.sources = [{ provider: 'slack', error: 'X' }];v.connections[0].status = 'reauthorization_required';const out = html(v, ui());assert.match(out, /Slack couldn’t be read/);assert.match(out, /Gmail needs you to sign in again/);
-  v.connections.forEach((c) => { c.status = 'not_connected'; });v.brief = null;assert.match(html(v, ui()), /Connect your own accounts/);
+  v.connections.forEach((c) => { c.status = 'not_connected'; });v.brief = null;let first = html(v, ui());assert.match(first, /Use my Claude/);assert.match(first, /Or connect your accounts/);
+  v.connections.forEach((c) => { c.available = false; });v.brief_here = false;v.prefs.apps_access = 'send';first = html(v, ui());assert.match(first, /Make my FranWallet brief for today/);assert.ok(!/data-act="(connect|brief|morning)"/.test(first), 'nothing that isn’t set up is offered');
   assert.equal(due('2026-12-28', '2026-12-29'), 'Overdue');assert.equal(due('2026-12-30', '2026-12-29'), 'Tomorrow');assert.ok(!/sent/i.test(wording(undefined)), 'an unknown error never claims that nothing was sent');
 });
 test('the return page takes the code out of the address before anything loads, then finishes once', async () => {

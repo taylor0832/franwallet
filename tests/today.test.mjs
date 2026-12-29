@@ -62,6 +62,12 @@ test('asking for wording is a separate form from sending, so Enter there can not
   const { team, out } = await teamPage(), i = team.items.find((x) => x.id === 'b1'), page = out({ compose: { item_id: 'b1', provider: 'google', to: i.contact_email, ...i.starter } });
   const word = page.slice(page.indexOf('data-form="word"'), page.indexOf('data-form="send"'));assert.ok(word.includes('name="ask"') && word.includes('</form>'));assert.match(page, /Send email from you@example\.com/);
 });
+test('without FranWallet’s own Claude key the message box stays and the wording request goes; a service that isn’t set up is not offered', async () => {
+  const { v, team, out } = await teamPage(), i = team.items.find((x) => x.id === 'b1'), compose = { item_id: 'b1', provider: 'google', to: i.contact_email, ...i.starter };
+  v.brief_here = false;let page = out({ compose });assert.ok(!page.includes('data-form="word"') && !page.includes('Write it for me'));assert.match(page, /name="body"/);assert.match(page, /Send email from you@example\.com/);
+  const g = v.connections.find((c) => c.provider === 'google');g.status = 'not_connected';assert.match(out({ compose }), /Connect Gmail/);
+  g.available = false;page = out({ compose });assert.ok(!page.includes('Connect Gmail'));assert.match(page, /Gmail isn’t set up in FranWallet yet/);
+});
 test('team records are escaped, and people without a team see nothing new', async () => {
   const { team, v, out } = await teamPage(), bad = '<img src=x onerror=alert(1)>';for (const i of team.items) Object.assign(i, { title: bad, vendor: bad, store: bad, notes: bad, invoice_no: bad, wrote: { by: bad, to: bad, at: '2026-12-29' }, source_url: 'https://a.example', source_label: bad });team.people[0].name = bad;v.team.next.title = bad;
   for (const x of [{}, { item: 'b2' }, { edit: { ...team.items[0], item_id: team.items[0].id } }, { team: null }]) assert.ok(!out(x).includes('<img'));

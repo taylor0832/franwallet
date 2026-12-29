@@ -10,5 +10,5 @@
  const {data, error} = await client.functions.invoke('my-desk', {body:{action:'finish', code:r.code, state:r.state}});
  let code = data?.error;if (error) {try {code = (await error.context.json()).error;} catch {code = 'UNKNOWN';}}
  if (!code) return location.replace('/wallet?today=1');
- stop({SIGN_IN_EXPIRED:'That sign-in timed out or was already used. Open Today and connect again.', NOTHING_ALLOWED:'Nothing was allowed on that screen, so the account was not connected.'}[code] || 'The account could not be connected. Open Today and try again.');
+ stop({SIGN_IN_EXPIRED:'That sign-in timed out or was already used. Open Today and connect again.', WRONG_MAILBOX:'That was a different Google account, so nothing was connected. Open Today, go to Inbox and sign in as the shared address.', NOTHING_ALLOWED:'Nothing was allowed on that screen, so the account was not connected.'}[code] || 'The account could not be connected. Open Today and try again.');
 })();

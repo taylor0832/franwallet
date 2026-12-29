@@ -85,3 +85,33 @@ test('finished items show the day they were paid, and can be undone', async () =
   const { api, team, out } = await teamPage(), after = await api({ action: 'save_item', item_id: 'b1', version: team.items[0].version, status: 'done', paid_on: '2026-12-28' }), page = out({ team: after });
   assert.match(page, /Finished in the last week · 1/);assert.match(page, /paid Dec 28/);assert.match(page, /data-act="t_reopen"/);
 });
+
+// ---------- the shared inbox ----------
+const inboxPage = async () => { const api = demo(), v = await api({ action: 'view' }), box = await api({ action: 'inbox' });return { api, v, box, out: (y = {}) => html(v, ui({ box, ...y })) }; };
+const letter = async (api, id) => { const data = await api({ action: 'inbox_open', thread_id: id });return { id, data, body: '', cc: [], to: data.people[0].email }; };
+test('inbox: one next email is open, everything else is folded behind a count', async () => {
+  const { out, v } = await inboxPage(), page = out(), first = page.slice(0, page.indexOf('<details'));
+  assert.equal((first.match(/data-mail=/g) || []).length, 1);assert.match(page, /4 emails to handle/);for (const x of ['Nobody has these yet · 1', 'Held for leads · 1', 'With someone else · 1', 'Waiting on an answer · 1', 'Nothing to do · 1']) assert.ok(page.includes(x), x);
+  assert.ok(!page.includes('Accounts and settings') && !page.includes('Get my brief'));v.inbox = false;assert.ok(!html(v, ui()).includes('data-act="inbox"'), 'people without a shared inbox see nothing new');
+});
+test('an answer is never one press: first the form, then exactly what will be sent, then the send button that names the mailbox', async () => {
+  const { api, out } = await inboxPage(), mail = await letter(api, 'm1');let page = out({ mail });assert.match(page, /Check before sending/);assert.ok(!page.includes('data-act="m_send"'));assert.match(page, /forwarded by You/);
+  mail.check = (await api({ action: 'inbox_prepare', thread_id: 'm1', to: mail.to, cc: ['kim@example.com'], body: 'Tuesday at 9 works.' })).message;page = out({ mail });
+  for (const x of ['This is exactly what will be sent', 'pat@example.com', 'Copy to <b>kim@example.com', 'Re: Sink at Northside', 'Tuesday at 9 works.', '&gt; Can we come Tuesday', 'Send from office@stores.example']) assert.ok(page.includes(x), x);
+});
+test('until sending is switched on, the answer can only be copied', async () => {
+  const { api, box, out } = await inboxPage(), mail = await letter(api, 'm1');mail.check = (await api({ action: 'inbox_prepare', thread_id: 'm1', to: mail.to, cc: [], body: 'Hi' })).message;box.sending = 'off';const page = out({ mail });assert.ok(!page.includes('data-act="m_send"'));assert.match(page, /Copy the answer/);
+});
+test('held email says why and is not offered to Claude; an address that takes no replies gets no form', async () => {
+  const { api, out } = await inboxPage(), mail = await letter(api, 'm4');let page = out({ letter: 'm4', mail });assert.match(page, /looks like a legal email, so only leads can see it/);assert.ok(!page.includes('data-act="m_draft"'));assert.match(page, /name="body"/);
+  mail.data.people = [];page = out({ letter: 'm4', mail });assert.match(page, /doesn’t take replies/);assert.ok(!page.includes('data-form="mail"'));
+});
+test('a team member sees no rules or hand-over; before it is connected only a lead can connect it', async () => {
+  const { box, out } = await inboxPage();Object.assign(box, { lead: false, rules: undefined, stores: undefined, topics: undefined });let page = out();assert.ok(!page.includes('Who gets what') && !page.includes('data-act="m_owner"'));
+  Object.assign(box, { open: [], next: null, connection: { status: 'not_connected' } });page = out();assert.match(page, /A lead has to connect it/);assert.ok(!page.includes('data-act="connect"'));Object.assign(box, { lead: true, rules: [], stores: [], topics: [] });assert.match(out(), /Connect office@stores\.example/);
+});
+test('email text is escaped, links must be https, and an unclear send is never offered again', async () => {
+  const { api, box, out } = await inboxPage(), bad = '<img src=x onerror=alert(1)>', mail = await letter(api, 'm1');for (const t of [...box.open, ...box.waiting, ...box.quiet]) Object.assign(t, { title: bad, from: bad, subject: bad, store: bad });
+  Object.assign(mail, { body: bad });Object.assign(mail.data, { url: 'javascript:alert(1)', people: [{ email: bad, label: bad }, { email: 'b', label: bad }], messages: [{ from: bad, at: '2026-12-29', text: bad, forwarded_by: bad, note: bad }] });box.people[1].name = bad;box.replies = [{ id: '1', thread_id: 'm1', status: 'unknown', label: bad }];
+  let page = out({ mail });assert.ok(!page.includes('<img') && !page.includes('javascript:'));assert.match(page, /may have been sent/);mail.check = { id: '1', to: bad, label: bad, cc: [bad], subject: bad, body: bad };assert.ok(!out({ mail }).includes('<img'));
+});

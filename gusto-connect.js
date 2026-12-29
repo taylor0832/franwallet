@@ -27,20 +27,37 @@ async function api(body) {
 const months = () => {const now = new Date();return [3, 2, 1, 0].map(n => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1)).toISOString().slice(0, 7));};
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-US', {month:'long', timeZone:'UTC'});
 const money = (n) => n.toLocaleString('en-US', {style:'currency', currency:'USD'});
+let names = new Map();
+const companyName = (id) => !id ? 'Not in Gusto' : names.get(id) || 'Needs its Gusto login again';
+/** Choosing a company is a screen of its own: every company is a visible button, and nothing is saved here. */
+function pick(row) {
+ const show = (picking) => {el('picker').hidden = !picking;el('stores').hidden = picking;};
+ el('picker-title').textContent = 'Which Gusto company pays ' + row.dataset.name + '?';status('');
+ el('choices').replaceChildren(...[...new Set([...names.keys(), row.dataset.company, ''])].map(id => {
+  const choice = document.createElement('button'), used = id && rows().find(r => r !== row && r.dataset.company === id);
+  choice.type = 'button';choice.textContent = companyName(id);choice.ariaPressed = String(id === row.dataset.company);
+  if (used) {const note = document.createElement('small');note.textContent = 'Now matched to ' + used.dataset.name;choice.append(note);}
+  choice.onclick = () => {
+   if (id !== row.dataset.company) {row.dataset.company = id;row.querySelector('span').textContent = companyName(id);row.querySelector('small').textContent = '';el('load').hidden = true;}
+   show(false);row.querySelector('button').focus();
+  };
+  return choice;
+ }));
+ el('back').onclick = () => {show(false);row.querySelector('button').focus();};
+ show(true);el('picker-title').focus();
+}
 function render(view) {
- el('connect').hidden = view.status === 'active';el('stores').hidden = view.status !== 'active';el('load').hidden = true;
+ el('picker').hidden = true;el('connect').hidden = view.status === 'active';el('stores').hidden = view.status !== 'active';el('load').hidden = true;
  if (view.status !== 'active') return status(view.status === 'reauthorization_required' ? MESSAGES.GUSTO_SIGN_IN_REQUIRED : '');
- const names = new Map(view.companies.map(c => [c.company_uuid, c.name]));
+ names = new Map(view.companies.map(c => [c.company_uuid, c.name]));
  el('list').replaceChildren(...view.wallets.map(wallet => {
   const saved = view.stores.find(s => s.wallet_id === wallet.id), suggested = view.companies.find(c => c.suggested_wallet_id === wallet.id);
   const row = document.createElement('div');row.className = 'store';row.dataset.wallet = wallet.id;row.dataset.name = wallet.name;row.dataset.saved = saved?.company_uuid || '';
-  const label = document.createElement('label'), select = document.createElement('select'), note = document.createElement('small');
-  label.textContent = wallet.name;select.add(new Option('Not in Gusto', ''));
-  if (saved && !names.has(saved.company_uuid)) select.add(new Option('Needs its Gusto login again', saved.company_uuid));
-  for (const [value, name] of names) select.add(new Option(name, value));
-  select.value = saved?.company_uuid || suggested?.company_uuid || '';select.onchange = () => {el('load').hidden = true;note.textContent = '';};
-  note.textContent = saved && !saved.connected ? 'Needs its Gusto login again' : saved?.last_error ? MESSAGES[saved.last_error] || 'Last read failed: ' + saved.last_error : saved?.last_success_at ? 'Last read ' + new Date(saved.last_success_at).toLocaleString() : saved ? 'Matched, not read yet' : select.value ? 'Suggested match' : '';
-  label.append(select);row.append(label, note);return row;
+  const label = document.createElement('strong'), company = document.createElement('span'), change = document.createElement('button'), note = document.createElement('small');
+  label.textContent = wallet.name;change.type = 'button';change.className = 'secondary';change.textContent = 'Change';change.ariaLabel = 'Change the Gusto company for ' + wallet.name;change.onclick = () => pick(row);
+  row.dataset.company = saved?.company_uuid || suggested?.company_uuid || '';company.textContent = companyName(row.dataset.company);
+  note.textContent = saved && !saved.connected ? 'Needs its Gusto login again' : saved?.last_error ? MESSAGES[saved.last_error] || 'Last read failed: ' + saved.last_error : saved?.last_success_at ? 'Last read ' + new Date(saved.last_success_at).toLocaleString() : saved ? 'Matched, not read yet' : suggested ? 'Suggested match' : '';
+  row.append(label, company, change, note);return row;
  }));
  status(view.sign_in_again ? 'Connected. One earlier Gusto login needs you to sign in again: choose “Add another Gusto login”.' : 'Connected to Gusto.');
 }
@@ -73,11 +90,11 @@ el('begin').onclick = begin;el('another').onclick = begin;
 const rows = () => [...document.querySelectorAll('.store')];
 /** Save changed matches. Stores set to “Not in Gusto” stop updating; payroll already saved stays. */
 async function match() {
- const chosen = rows().filter(r => r.querySelector('select').value), values = chosen.map(r => r.querySelector('select').value);
+ const chosen = rows().filter(r => r.dataset.company), values = chosen.map(r => r.dataset.company);
  if (new Set(values).size !== values.length) throw Error('Two stores are matched to the same Gusto company.');
- const changed = rows().filter(r => r.querySelector('select').value !== r.dataset.saved);
+ const changed = rows().filter(r => r.dataset.company !== r.dataset.saved);
  for (const row of changed) if (row.dataset.saved) {await api({action:'unmatch', wallet_id:row.dataset.wallet});row.dataset.saved = '';}
- for (const row of changed) {const value = row.querySelector('select').value;if (value) {await api({action:'match', wallet_id:row.dataset.wallet, company_uuid:value});row.dataset.saved = value;}}
+ for (const row of changed) {const value = row.dataset.company;if (value) {await api({action:'match', wallet_id:row.dataset.wallet, company_uuid:value});row.dataset.saved = value;}}
  if (!chosen.length) throw Error('Match at least one store first.');
  return chosen;
 }
@@ -97,7 +114,7 @@ const compared = (list) => {
 el('check').onclick = guard(async () => {
  const chosen = await match(), failed = await each(chosen, 'Checking', async (wallet_id) => compared((await api({action:'check', wallet_id, months:months()})).months));
  el('load').hidden = failed.length === chosen.length;
- status(failed.length ? 'Could not check: ' + failed.join(', ') + '. Nothing has been saved.' : 'Checked. Nothing has been saved yet. If the companies look right, bring payroll in.');
+ status(failed.length ? 'Could not check: ' + failed.join(', ') + '. No payroll has been saved.' : 'Checked. No payroll has been saved yet. If the companies look right, bring payroll in.');
 });
 el('load').onclick = guard(async () => {
  const chosen = await match(), m = months(), failed = await each(chosen, 'Bringing in', async (wallet_id) => {let n = 0;for (const pair of [m.slice(0, 2), m.slice(2)]) n += (await api({action:'load', wallet_id, months:pair})).months.reduce((s, x) => s + x.saved, 0);return 'Up to date: ' + n + (n === 1 ? ' payroll' : ' payrolls') + ' saved';});

@@ -2,10 +2,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const html=fs.readFileSync('gusto-connect.html','utf8'),js=fs.readFileSync('gusto-connect.js','utf8');
 const tick=async()=>{for(let i=0;i<60;i++)await new Promise(r=>setImmediate(r));};
-class Node{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.hidden=false;this.textContent='';this.value='';this.options=[];}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}add(o){this.options.push(o);}all(){return this.children.flatMap(c=>[c,...(c.all?.()||[])]);}querySelector(s){return this.all().find(n=>n.tag===s);}}
+class Node{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.hidden=false;this.textContent='';this.value='';}focus(){}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}all(){return this.children.flatMap(c=>[c,...(c.all?.()||[])]);}querySelector(s){return this.all().find(n=>n.tag===s);}}
 async function page({search='',user={id:'u'},reply}){
  const ids=Object.fromEntries([...html.matchAll(/id="([\w-]+)"/g)].map(m=>[m[1],new Node(m[1])])),calls=[],went=[];
- const w={URLSearchParams,location:{search,pathname:'/gusto-connect',assign:u=>went.push(u)},history:{replaceState:(_s,_t,u)=>{w.location.search='';w.shown=u;}},Option:class{constructor(label,value){this.label=label;this.value=value;}},confirm:()=>true,Date,console,
+ const w={URLSearchParams,location:{search,pathname:'/gusto-connect',assign:u=>went.push(u)},history:{replaceState:(_s,_t,u)=>{w.location.search='';w.shown=u;}},confirm:()=>true,Date,console,
   document:{getElementById:id=>ids[id],createElement:t=>new Node(t),querySelectorAll:s=>s==='.store'?ids.list.children:[]},
   supabase:{createClient:()=>{w.searchAtClient=w.location.search;return {auth:{getUser:async()=>({data:{user}})},functions:{invoke:async(name,{body})=>{calls.push(body);assert.equal(name,'gusto-mcp-sync');const r=reply(body);return r.error?{error:{context:{json:async()=>r}}}:{data:r};}}};}}};
  w.window=w;const c=vm.createContext(w);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],c);vm.runInContext(js,c);await tick();
@@ -24,12 +24,16 @@ test('a declined or expired sign-in says so and changes nothing',async()=>{
 });
 test('checking comes before loading, and differences are shown in dollars',async()=>{
  const p=await page({reply:b=>b.action==='check'?{months:b.months.map((month,i)=>({month,runs:2,status:i===1?'differs':'nothing_to_compare',saved_gross:10,gusto_gross:1234.5}))}:b.action==='load'?{months:b.months.map(month=>({month,saved:2}))}:view});
- assert.equal(p.ids.load.hidden,true);assert.equal(p.note(0),'Suggested match');assert.equal(p.rows()[1].querySelector('select').value,'');
+ assert.equal(p.ids.load.hidden,true);assert.equal(p.note(0),'Suggested match');assert.equal(p.rows()[1].querySelector('span').textContent,'Not in Gusto');
  await p.click('check');assert.deepEqual(p.calls.map(c=>c.action),['status','match','check']);assert.match(p.note(0),/^8 payrolls since \w+ 1\. .*\$1,234\.50 in Gusto and \$10\.00 here\.$/);assert.equal(p.ids.load.hidden,false);
- p.rows()[0].querySelector('select').onchange();assert.equal(p.ids.load.hidden,true,'a changed match must be checked again');
+ p.rows()[1].querySelector('button').onclick();assert.equal(p.ids.stores.hidden,true);assert.deepEqual(p.ids.choices.children.map(c=>c.textContent),['Sample One LLC','Sample Two LLC','Not in Gusto']);assert.equal(p.ids.choices.children[0].querySelector('small').textContent,'Now matched to Northside');
+ p.ids.back.onclick();assert.equal(p.ids.stores.hidden,false);assert.equal(p.ids.load.hidden,false,'looking changes nothing');
+ p.rows()[1].querySelector('button').onclick();p.ids.choices.children[1].onclick();assert.equal(p.rows()[1].querySelector('span').textContent,'Sample Two LLC');assert.equal(p.ids.load.hidden,true,'a changed match must be checked again');assert.ok(!p.calls.some(c=>c.company_uuid==='c2'),'choosing saves nothing');
+ p.rows()[1].querySelector('button').onclick();p.ids.choices.children[2].onclick();
  await p.click('load');assert.deepEqual(p.calls.filter(c=>c.action==='load').map(c=>c.months.length),[2,2]);assert.equal(p.note(0),'Up to date: 8 payrolls saved');
 });
 test('two stores can’t share a company, and leaving Gusto starts at Gusto’s address',async()=>{
- const p=await page({reply:b=>b.action==='begin'?{url:'https://mcp.api.gusto.com/oauth/authorize?x=1'}:view});for(const r of p.rows())r.querySelector('select').value='c1';await p.click('check');assert.match(p.ids.status.textContent,/same Gusto company/);assert.ok(!p.calls.some(c=>c.action==='match'));
+ const p=await page({reply:b=>b.action==='begin'?{url:'https://mcp.api.gusto.com/oauth/authorize?x=1'}:view});p.rows()[1].querySelector('button').onclick();p.ids.choices.children[0].onclick();await p.click('check');assert.match(p.ids.status.textContent,/same Gusto company/);assert.ok(!p.calls.some(c=>c.action==='match'));
  await p.click('another');assert.deepEqual(p.went,['https://mcp.api.gusto.com/oauth/authorize?x=1']);
 });
+test('nothing on the page is a dropdown or folds away',()=>assert.doesNotMatch(html+js,/<select|<details|createElement\('(select|details)'\)/));

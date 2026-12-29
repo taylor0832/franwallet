@@ -1,5 +1,5 @@
 /* FranWallet Bills: the calendar suggests each store's bills, and the owner confirms, corrects or stops them.
-   Reads the calendar (`wallet-finance`, get_coming_up). Writes only the owner's answer, to wallet_bills, under the owner's own sign-in.
+   Reads the calendar (`wallet-finance`, get_coming_up). Writes only the owner's answer, to wallet_bills, under the owner, by the owner or a co-admin.
    Demo: wallet.html?bills=demo shows made-up bills and never calls the network.
    API: FranBills.mount(container, walletId, {demo}) */
 (() => {
@@ -65,13 +65,16 @@ async function load(wallet) {
   const { data: { session } } = await sb.auth.getSession();if (!session) throw Error('Sign in again to see this store’s bills.');
   const r = await fetch(SUPABASE_URL + '/functions/v1/wallet-finance', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'get_coming_up', wallet_id: wallet, days: 62 }) });
   const answer = await r.json().catch(() => null);
-  if (r.status === 403) throw Error('Only the store owner can see bills.');
+  if (r.status === 403) throw Error('Only the store owner or a co-admin can see bills.');
   if (!r.ok || !answer?.lines) throw Error('The bills could not be loaded. Try again.');
   // Without the saved answers, a tap could overwrite one the owner already gave.
   if (answer.unavailable?.some((u) => /saved bills|Everything/.test(u.part))) throw Error('Your saved answers could not be loaded. Try again.');
   return answer;
 }
-async function save(r) { const { error } = await sb.from('wallet_bills').upsert(r, { onConflict: 'wallet_id,bill_key' });if (error) throw Error('That did not save. Try again.'); }
+async function save(r) {
+  // A co-admin's answer is saved under the wallet's owner; the database checks that they may.
+  const w = WALLETS.find((x) => x.id === r.wallet_id);if (w?.co_admin) r = { ...r, member_id: w.member_id };
+  const { error } = await sb.from('wallet_bills').upsert(r, { onConflict: 'wallet_id,bill_key' });if (error) throw Error('That did not save. Try again.'); }
 
 function mount(host, wallet, opts = {}) {
   if (!host) return null;

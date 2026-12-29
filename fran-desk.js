@@ -1,6 +1,8 @@
 /* Today: one person's own brief, tasks and messages, from their own Gmail, Slack and Granola.
-   Data: the `my-desk` edge function. The tab appears only for people it is switched on for.
-   Demo: wallet.html?today=demo shows made-up people and messages, never calls the network and sends nothing. */
+   Email: the shared mailbox, on its own page in the same menu. A login several people use gets Email and nothing personal.
+   Nothing here folds away: one thing is open, everything else is a plain list, and choices are buttons.
+   Data: the `my-desk` edge function. The pages appear only for people they are switched on for.
+   Demo: wallet.html?today=demo or ?email=demo shows made-up people and messages, never calls the network and sends nothing. */
 (() => {
 'use strict';
 const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,7 +16,7 @@ const ERRORS = {
   NO_TEAM: 'You’re not on a team list yet.', ITEM_CHANGED: 'Someone else changed this a moment ago, so your change wasn’t saved. This is the latest.', ITEM_NOT_FOUND: 'That is no longer on the team list.', ALREADY_ON_TEAM_LIST: 'That is already on the team list.', OWNER_NOT_ON_TEAM: 'That person is not on this team.',
   AMOUNT_INVALID: 'Check the amount. Use a figure like 1,250.00, or leave it empty.', CONTACT_EMAIL_INVALID: 'Check the email address.', TASK_TITLE_MISSING: 'Say what it is first.', PAID_DATE_MISSING: 'Add the day it was paid.', PAID_DATE_IN_FUTURE: 'The paid date can’t be in the future.',
   WORDING_LIMIT_REACHED: 'That’s all the help with wording for today. You can still write it yourself.', DRAFT_UNAVAILABLE: 'The wording could not be written just now. You can still write it yourself.', SAY_WHAT_YOU_WANT: 'Say in a few words what you want to tell them.',
-  NO_INBOX: 'You’re not on a shared inbox yet.', LEADS_ONLY: 'Only a lead can do that.', EMAIL_NOT_FOUND: 'That email isn’t on your list any more.', HELD_EMAIL: 'This email is private to leads, so Claude won’t write the answer. You can write it yourself.', JUST_SORTED: 'New email was checked a moment ago.',
+  SHARED_LOGIN: 'More than one person uses this sign-in, so personal accounts can’t be connected here. Sign in with your own email for that.', NO_INBOX: 'You’re not on a shared inbox yet.', LEADS_ONLY: 'Only a lead can do that.', EMAIL_NOT_FOUND: 'That email isn’t on your list any more.', HELD_EMAIL: 'This email is private to leads, so Claude won’t write the answer. You can write it yourself.', JUST_SORTED: 'New email was checked a moment ago.',
   CONVERSATION_MOVED: 'Someone wrote in this conversation after you opened it. Nothing was sent. Open the email again to read the latest.', FILL_IN_THE_BRACKETS: 'Fill in the parts in [brackets] first.', ACCOUNT_CANT_READ: 'FranWallet isn’t allowed to read this mailbox. Connect it again and allow reading.', RULE_EMPTY: 'Pick a kind of email or a store.',
   SERVICE_UNREACHABLE: 'That service could not be reached. Try again in a few minutes.', SERVICE_BUSY: 'That service asked us to slow down. Try again in a few minutes.', NOTHING_ALLOWED: 'Nothing was allowed on that screen, so the account wasn’t connected.',
 };
@@ -27,14 +29,17 @@ const live = (v, p) => v.connections.find((c) => c.provider === p && c.status ==
 
 // ---------- page ----------
 const btn = (act, label, cls = '', data = '') => `<button type="button" class="fdk-btn ${cls}" data-act="${act}" ${data}>${label}</button>`;
-/** One task is open at a time; the others are a single line each, so the list never reads as a wall of buttons. */
-function taskHtml(t, v, ui, now) {
-  const tag = due(t.due_on, v.day), open = t.id === now, name = `${E(t.title)}${tag ? ` <i class="${tag === 'Overdue' ? 'fdk-late' : ''}">${E(tag)}</i>` : ''}`;
-  if (!open && !ui.evening) return `<li data-task="${E(t.id)}"><button type="button" class="fdk-row" data-act="open"><h3>${name}</h3></button></li>`;
-  const from = t.source_label ? (NAME[t.source] ? NAME[t.source] + ' · ' : '') + (t.source_url ? `<a href="${E(t.source_url)}" target="_blank" rel="noopener noreferrer">${E(t.source_label)}</a>` : E(t.source_label)) : 'Added by hand';
+/** A question with a few answers, all of them in sight. */
+const choice = (name, label, all, value, x = '') => `<fieldset class="fdk-choice"><legend>${label}</legend><div>${all.map(([k, l]) => `<label><input type="radio" name="${name}" value="${E(k)}" ${String(value ?? '') === String(k) ? 'checked' : ''} ${x}><span>${E(l)}</span></label>`).join('')}</div></fieldset>`;
+/** One line in a list. Pressing it brings it to the top of the page, where there is room to work on it. */
+const row = (kind, id, act, name, line, end = '') => `<li data-${kind}="${E(id)}"><button type="button" class="fdk-row" data-act="${act}"><h3>${name}</h3>${line ? `<p>${line}</p>` : ''}</button>${end}</li>`;
+const named = (title, tag) => `${E(title)}${tag ? ` <i class="${tag === 'Overdue' ? 'fdk-late' : ''}">${E(tag)}</i>` : ''}`;
+const section = (label, inside) => `<section class="fdk-card"><h2>${label}</h2>${inside}</section>`;
+function taskHtml(t, v, ui) {
+  const name = named(t.title, due(t.due_on, v.day)), from = t.source_label ? (NAME[t.source] ? NAME[t.source] + ' · ' : '') + (t.source_url ? `<a href="${E(t.source_url)}" target="_blank" rel="noopener noreferrer">${E(t.source_label)}</a>` : E(t.source_label)) : 'Added by hand';
   const reply = t.reply && !ui.evening, writing = ui.compose?.task_id === t.id;
-  return `<li data-task="${E(t.id)}"><h3>${name}</h3>${ui.evening ? '' : `<p>${from}</p>${t.quote ? `<blockquote>${E(t.quote)}</blockquote>` : ''}`}
-    ${ui.share?.id === t.id ? shareHtml(ui.share) : writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}${v.team && !ui.evening ? btn('share', 'Give to team', 'fdk-quiet') : ''}</div>`}</li>`;
+  return `<div data-task="${E(t.id)}"><h3>${name}</h3>${ui.evening ? '' : `<p>${from}</p>${t.quote ? `<blockquote>${E(t.quote)}</blockquote>` : ''}`}
+    ${ui.share?.id === t.id ? shareHtml(ui.share) : writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}${v.team && !ui.evening ? btn('share', 'Give to team', 'fdk-quiet') : ''}</div>`}</div>`;
 }
 /** What the team will see, checked and editable first: the title can carry private wording too. */
 const shareHtml = (s) => `<form class="fdk-compose" data-form="share"><p>Your team will see only this title and date. They won’t see the message, who it’s from or a link to it.</p><label>What the team will see<input name="title" required maxlength="200" value="${E(s.title)}" autocomplete="off"></label><label>Due<input type="date" name="due_on" value="${E(s.due_on)}"></label><p class="fdk-problem" role="alert">${E(s.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main">Give to team</button>${btn('unshare', 'Cancel', 'fdk-quiet')}</div></form>`;
@@ -54,34 +59,35 @@ function composeHtml(ui, v) {
 // ---------- the team list: shared to-dos and one-time bills ----------
 const money = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const STATE = { unchecked: 'Amount not checked yet', disputed: 'In dispute' };
-function itemHtml(i, t, v, ui, now) {
-  const tag = i.status === 'done' ? '' : due(i.due_on, t.day), late = tag === 'Overdue', bill = i.kind === 'bill', amount = bill ? i.amount_cents ? money(i.amount_cents) : 'No amount yet' : '', name = `${E(i.title)}${tag ? ` <i class="${late ? 'fdk-late' : ''}">${E(tag)}</i>` : ''}`;
-  const owner = t.people.find((p) => p.id === i.owner_id)?.name, line = [amount, i.store, owner ? (i.owner_id === t.me ? 'Yours' : owner) : 'Nobody has this yet'].filter(Boolean).map(E).join(' · ');
-  if (i.id !== now) return `<li data-item="${E(i.id)}"><button type="button" class="fdk-row" data-act="t_open"><h3>${name}</h3><p>${line}</p></button></li>`;
-  if (ui.edit?.item_id === i.id) return `<li data-item="${E(i.id)}">${editHtml(ui.edit, t)}</li>`;
+const itemLine = (i, t) => { const owner = t.people.find((p) => p.id === i.owner_id)?.name;return [i.kind === 'bill' ? i.amount_cents ? money(i.amount_cents) : 'No amount yet' : '', i.store, owner ? (i.owner_id === t.me ? 'Yours' : owner) : 'Nobody has this yet'].filter(Boolean).map(E).join(' · '); };
+const itemRow = (i, t) => row('item', i.id, 't_open', named(i.title, due(i.due_on, t.day)), itemLine(i, t));
+function itemHtml(i, t, v, ui) {
+  const bill = i.kind === 'bill';if (ui.edit?.item_id === i.id) return `<div data-item="${E(i.id)}">${editHtml(ui.edit, t)}</div>`;
   const facts = [bill && i.vendor, bill && i.invoice_no && 'Invoice ' + i.invoice_no, bill && STATE[i.amount_state], i.status === 'waiting' && 'Waiting on someone'].filter(Boolean).map(E).join(' · ');
   const from = i.source_url ? `<p>From <a href="${E(i.source_url)}" target="_blank" rel="noopener noreferrer">${E(i.source_label || NAME[i.source] || 'the source')}</a></p>` : '', wrote = i.wrote ? `<p>${E(i.wrote.by)} wrote to ${E(i.wrote.to)} on ${E(new Date(i.wrote.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}.</p>` : '';
   const settled = !bill || i.amount_state === 'agreed' && i.amount_cents, acts = ui.paying === i.id
     ? `<form class="fdk-compose" data-form="paid"><label>Paid on<input type="date" name="paid_on" required max="${E(t.day)}" value="${E(t.day)}"></label><p>This keeps a record for the team. FranWallet doesn’t move any money.</p><div class="fdk-acts"><button class="fdk-btn fdk-main">Save as paid</button>${btn('t_unpay', 'Cancel', 'fdk-quiet')}</div></form>`
     : ui.compose?.item_id === i.id ? composeHtml(ui, v) : `<div class="fdk-acts">${settled ? bill ? btn('t_pay', 'Mark paid', 'fdk-main') : btn('t_done', 'Done', 'fdk-main') : ''}${btn('t_write', 'Write about it', settled ? '' : 'fdk-main')}${!settled && i.amount_cents ? btn('t_agree', 'Amount is right') : ''}${i.owner_id ? '' : btn('t_take', 'I’ll take it', 'fdk-quiet')}${btn('t_edit', 'Edit', 'fdk-quiet')}</div>`;
-  return `<li data-item="${E(i.id)}"><h3>${name}</h3><p>${line}</p>${facts ? `<p>${facts}</p>` : ''}${i.notes ? `<p class="fdk-body">${E(i.notes)}</p>` : ''}${from}${wrote}${acts}</li>`;
+  return `<div data-item="${E(i.id)}"><h3>${named(i.title, due(i.due_on, t.day))}</h3><p>${itemLine(i, t)}</p>${facts ? `<p>${facts}</p>` : ''}${i.notes ? `<p class="fdk-body">${E(i.notes)}</p>` : ''}${from}${wrote}${acts}</div>`;
 }
+/** Adding asks only for what is needed to start. Editing shows every field at once. */
 function editHtml(e, t) {
-  const bill = e.kind === 'bill', field = (name, label, x = '') => `<label>${label}<input name="${name}" value="${E(e[name])}" autocomplete="off" ${x}></label>`, pick = (name, label, all) => `<label>${label}<select name="${name}">${all.map(([k, l]) => `<option value="${E(k)}" ${String(e[name] ?? '') === k ? 'selected' : ''}>${E(l)}</option>`).join('')}</select></label>`;
+  const bill = e.kind === 'bill', field = (name, label, x = '') => `<label>${label}<input name="${name}" value="${E(e[name])}" autocomplete="off" ${x}></label>`;
   return `<form class="fdk-compose" data-form="item">${field('title', bill ? 'What is it for?' : 'What needs doing?', 'required maxlength="200"')}
-    <div class="fdk-two">${bill ? field('vendor', 'Who gets paid?', 'maxlength="120"') + field('amount', 'Amount', 'inputmode="decimal" placeholder="Leave empty if not known"') : ''}${field('due_on', bill ? 'Pay by' : 'Due', 'type="date"')}${pick('owner_id', 'Who has it?', [['', 'Nobody yet'], ...t.people.map((p) => [p.id, p.name])])}</div>
-    ${bill ? pick('amount_state', 'Is the amount right?', [['unchecked', 'Not checked yet'], ['agreed', 'Yes, we owe this'], ['disputed', 'No, we dispute it']]) : ''}
-    <details ${e.item_id ? 'open' : ''}><summary>More details</summary><div class="fdk-two">${field('store', 'Store', 'maxlength="80"')}${bill ? field('invoice_no', 'Invoice number', 'maxlength="60"') : ''}${field('contact_name', 'Who to write to', 'maxlength="120"')}${field('contact_email', 'Their email', 'type="email"')}${e.item_id ? pick('status', 'Status', [['open', 'Open'], ['waiting', 'Waiting on someone'], ['dropped', 'Take it off the list']]) : ''}</div><label>Notes<textarea name="notes" rows="3" maxlength="1000">${E(e.notes)}</textarea></label></details>
+    <div class="fdk-two">${bill ? field('vendor', 'Who gets paid?', 'maxlength="120"') + field('amount', 'Amount', 'inputmode="decimal" placeholder="Leave empty if not known"') : ''}${field('due_on', bill ? 'Pay by' : 'Due', 'type="date"')}${field('store', 'Store', 'maxlength="80"')}</div>
+    ${choice('owner_id', 'Who has it?', [['', 'Nobody yet'], ...t.people.map((p) => [p.id, p.name])], e.owner_id)}
+    ${bill ? choice('amount_state', 'Is the amount right?', [['unchecked', 'Not checked yet'], ['agreed', 'Yes, we owe this'], ['disputed', 'No, we dispute it']], e.amount_state) : ''}
+    ${e.item_id ? `${choice('status', 'Where is it?', [['open', 'Open'], ['waiting', 'Waiting on someone'], ['dropped', 'Take it off the list']], e.status)}<div class="fdk-two">${bill ? field('invoice_no', 'Invoice number', 'maxlength="60"') : ''}${field('contact_name', 'Who to write to', 'maxlength="120"')}${field('contact_email', 'Their email', 'type="email"')}</div><label>Notes<textarea name="notes" rows="3" maxlength="1000">${E(e.notes)}</textarea></label>` : ''}
     <p class="fdk-problem" role="alert">${E(e.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main">${e.item_id ? 'Save' : bill ? 'Add bill' : 'Add to-do'}</button>${btn('t_close', 'Cancel', 'fdk-quiet')}</div></form>`;
 }
-/** One next step on top. Everything else is folded, with its count, until the person opens it. */
+/** The one to work on is on top. Everything else is a plain list under it. */
 function teamHtml(t, v, ui) {
-  const now = t.items.some((i) => i.id === ui.item) ? ui.item : t.next, first = t.items.find((i) => i.id === t.next), rest = t.items.filter((i) => i.id !== t.next), list = (is) => `<ul>${is.map((i) => itemHtml(i, t, v, ui, now)).join('')}</ul>`;
-  const fold = (key, label, is) => is.length ? `<details class="fdk-more" data-open="${key}" ${ui.open[key] || is.some((i) => i.id === ui.item) ? 'open' : ''}><summary>${label} · ${is.length}</summary><div class="fdk-card">${list(is)}</div></details>` : '';
-  const at = (kind) => rest.filter((i) => i.status === 'open' && i.kind === kind), adding = ui.edit && !ui.edit.item_id;
-  return `<section class="fdk-card"><h2>${first ? 'First' : 'Nothing here needs you'}</h2>${first ? list([first]) : '<p>What’s left is with someone else, or waiting on an answer.</p>'}${adding ? editHtml(ui.edit, t) : `<div class="fdk-acts">${btn('t_bill', 'Add a bill', 'fdk-quiet')}${btn('t_todo', 'Add a to-do', 'fdk-quiet')}</div>`}</section>
-    ${fold('bills', 'Bills', at('bill'))}${fold('todos', 'To-dos', at('todo'))}${fold('waiting', 'Waiting on someone', rest.filter((i) => i.status === 'waiting'))}
-    ${t.ended.length ? `<details class="fdk-more" data-open="ended" ${ui.open.ended ? 'open' : ''}><summary>Finished in the last week · ${t.ended.length}</summary><div class="fdk-card"><ul class="fdk-done">${t.ended.map((i) => `<li data-item="${E(i.id)}"><span>${E(i.title)}${i.paid_on ? ` · paid ${E(shortDay(i.paid_on))}` : i.status === 'dropped' ? ' · taken off' : ''}</span> ${btn('t_reopen', 'Undo', 'fdk-quiet')}</li>`).join('')}</ul></div></details>` : ''}`;
+  const now = t.items.find((i) => i.id === ui.item) || t.items.find((i) => i.id === t.next), rest = t.items.filter((i) => i !== now), adding = ui.edit && !ui.edit.item_id;
+  const list = (label, is) => is.length ? section(label, `<ul>${is.map((i) => itemRow(i, t)).join('')}</ul>`) : '', at = (kind) => rest.filter((i) => i.status === 'open' && i.kind === kind);
+  return `${adding ? section(ui.edit.kind === 'bill' ? 'New bill' : 'New to-do', editHtml(ui.edit, t)) : section(now ? now.id === t.next ? 'Do this first' : 'Working on' : 'Nothing here needs you', now ? itemHtml(now, t, v, ui) : '<p>What’s left is with someone else, or waiting on an answer.</p>')}
+    ${adding ? '' : `<div class="fdk-acts">${btn('t_bill', 'Add a bill')}${btn('t_todo', 'Add a to-do')}</div>`}
+    ${list('Bills', at('bill'))}${list('To-dos', at('todo'))}${list('Waiting on someone', rest.filter((i) => i.status === 'waiting'))}
+    ${t.ended.length ? section('Finished in the last week', `<ul class="fdk-done">${t.ended.map((i) => `<li data-item="${E(i.id)}"><span>${E(i.title)}${i.paid_on ? ` · paid ${E(shortDay(i.paid_on))}` : i.status === 'dropped' ? ' · taken off' : ''}</span> ${btn('t_reopen', 'Undo', 'fdk-quiet')}</li>`).join('')}</ul>`) : ''}`;
 }
 /** Only agreed amounts make the headline. What isn't settled is said next to it, never added in. */
 function teamHead({ totals: s, full }) {
@@ -89,93 +95,96 @@ function teamHead({ totals: s, full }) {
   return [head, more.length ? 'Not counted: ' + more.join(', ') + '.' : ''];
 }
 
-// ---------- the shared inbox: one next email, and nothing goes out until a person has read exactly what will be sent ----------
-const TOPIC = { landlord: 'Landlord', vendor: 'Vendor', insurance: 'Insurance', corporate: 'Corporate', marketing: 'Marketing', staff: 'Staff', money: 'Money', other: 'Other' };
+// ---------- email: the list on the left, the conversation and the answer on the right; nothing goes out until a person has read exactly what will be sent ----------
+const TOPIC = { landlord: 'Landlords', vendor: 'Vendors', insurance: 'Insurance', corporate: 'Corporate', marketing: 'Marketing', staff: 'Staff', money: 'Money', other: 'Everything else' };
 const HOLD = { legal: 'This looks like a legal email', lender: 'This looks like a lender email', staff: 'This is about someone on staff', personal: 'This looks personal', security: 'This is a sign-in or security email', unsorted: 'Claude couldn’t sort this one' };
 const when = (at) => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-function mailHtml(t, b, ui, now) {
-  const tag = ['open', 'waiting'].includes(t.status) ? due(t.due_on, b.day) : '', name = `${E(t.title)}${tag ? ` <i class="${tag === 'Overdue' ? 'fdk-late' : ''}">${E(tag)}</i>` : ''}`, owner = b.people.find((p) => p.id === t.owner_id);
-  const line = [t.from, t.store, t.held ? 'Leads only' : owner ? owner.id === b.me ? 'Yours' : owner.name : 'Nobody has this yet'].filter(Boolean).map(E).join(' · ');
-  if (t.id !== now) return `<li data-mail="${E(t.id)}"><button type="button" class="fdk-row" data-act="m_pick"><h3>${name}</h3><p>${line}</p></button></li>`;
-  const m = ui.mail?.id === t.id ? ui.mail : null, sent = b.replies.find((x) => x.thread_id === t.id && x.status === 'sent');
-  const give = b.lead ? `<label class="fdk-give">Who has it?<select data-act="m_owner"><option value="">Nobody yet</option>${b.people.map((p) => `<option value="${E(p.id)}" ${p.id === t.owner_id ? 'selected' : ''}>${E(p.id === b.me ? 'You' : p.name)}</option>`).join('')}</select></label>` : '';
-  const acts = t.status === 'done' ? btn('m_reopen', 'Put it back', 'fdk-quiet') : `${m ? '' : btn('m_open', 'Open email', 'fdk-main')}${btn('m_done', 'Done', 'fdk-quiet')}${t.status === 'open' ? btn('m_wait', 'Waiting on them', 'fdk-quiet') : btn('m_reopen', 'Back to open', 'fdk-quiet')}`;
-  return `<li data-mail="${E(t.id)}"><h3>${name}</h3><p>${line}</p><p>${E(t.subject)} · ${E(when(t.at))}</p>${t.held ? `<p class="fdk-note">${HOLD[t.held] || 'This is private'}, so only leads can see it. ${b.lead && t.held !== 'security' ? btn('m_share', 'It’s fine to share', 'fdk-quiet') : ''}</p>` : ''}${sent ? `<p>${E(sent.approved_by || 'Someone')} answered ${E(sent.label)} on ${E(when(sent.approved_at))}.</p>` : ''}
-    ${m ? openHtml(m, t, b) : ''}<div class="fdk-acts">${acts}</div>${m || t.status === 'done' || t.held ? '' : give}</li>`;
+const short = (at) => { const d = new Date(at);return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const BOXES = [['open', 'To do', 'Nothing needs an answer'], ['waiting', 'Waiting', 'Nobody owes you an answer'], ['quiet', 'No action', 'Nothing here'], ['done', 'Done', 'Nothing finished this week']];
+const boxOf = (b, id) => BOXES.find(([k]) => b[k].some((t) => t.id === id))?.[0];
+function mailRow(t, b, now) {
+  const tag = ['open', 'waiting'].includes(t.status) ? due(t.due_on, b.day) : '', owner = b.people.find((p) => p.id === t.owner_id), who = t.held ? 'Private' : b.people.length > 1 ? owner ? owner.id === b.me ? 'Yours' : owner.name : 'Nobody has this yet' : '';
+  const line = [t.title === t.subject ? '' : t.subject, t.store, who].filter(Boolean).map(E).join(' · ');
+  return `<li data-mail="${E(t.id)}"><button type="button" data-act="m_open" ${t.id === now ? 'aria-current="true"' : ''}><span class="fdk-from"><b>${E(t.from)}</b><time>${E(short(t.at))}</time></span><span class="fdk-what">${named(t.title, tag)}</span>${line ? `<small>${line}</small>` : ''}</button></li>`;
+}
+function letterHtml(t, b, ui) {
+  const m = ui.mail?.id === t.id ? ui.mail : { id: t.id, loading: true }, sent = b.replies.find((x) => x.thread_id === t.id && x.status === 'sent');
+  const give = b.lead && b.people.length > 1 && !t.held && t.status !== 'done' ? choice('owner', 'Who has it?', [['', 'Nobody yet'], ...b.people.map((p) => [p.id, p.id === b.me ? 'You' : p.name])], t.owner_id, 'data-act="m_owner"') : '';
+  return `<article class="fdk-letter" data-mail="${E(t.id)}">${btn('m_list', '‹ All email', 'fdk-quiet fdk-back')}<header><h2 tabindex="-1">${E(t.subject)}</h2>${t.title === t.subject ? '' : `<p class="fdk-next">${E(t.title)}</p>`}
+    <div class="fdk-acts">${t.status === 'done' ? btn('m_reopen', 'Put it back') : `${btn('m_done', 'Done')}${t.status === 'open' ? btn('m_wait', 'Waiting on them') : btn('m_reopen', 'Back to to-do')}`}${/^https:\/\//.test(m.data?.url || '') ? `<a class="fdk-btn fdk-quiet" href="${E(m.data.url)}" target="_blank" rel="noopener noreferrer">Open in Gmail</a>` : ''}</div></header>
+    ${t.held ? `<p class="fdk-note">${HOLD[t.held] || 'This is private'}, so only leads can see it. ${b.lead && t.held !== 'security' ? btn('m_share', 'It’s fine to share') : ''}</p>` : ''}${give}${sent ? `<p>${E(sent.approved_by || 'Someone')} answered ${E(sent.label)} on ${E(when(sent.approved_at))}.</p>` : ''}${openHtml(m, t, b)}</article>`;
 }
 /** The conversation as it is in the mailbox right now, then the answer. */
 function openHtml(m, t, b) {
   if (m.loading) return '<p role="status">Opening the email…</p>';if (!m.data) return `<p class="fdk-problem" role="alert">${E(m.problem)}</p>`;
-  const d = m.data, one = (x) => `<div class="fdk-mail"><p><b>${E(x.mine ? b.address : x.from)}</b> · ${E(when(x.at))}${x.forwarded_by ? ` · forwarded by ${E(x.forwarded_by)}` : ''}</p>${x.note ? `<p class="fdk-note">${E(x.forwarded_by)} wrote: ${E(x.note)}</p>` : ''}<p class="fdk-body">${E(x.text)}</p></div>`, all = d.messages, old = all.slice(0, -1);
-  const link = /^https:\/\//.test(d.url || '') ? `<p><a href="${E(d.url)}" target="_blank" rel="noopener noreferrer">Open in Gmail</a></p>` : '';
-  return `${old.length ? `<details><summary>${plural(old.length, 'earlier message')}</summary>${old.map(one).join('')}</details>` : ''}${all.length ? one(all.at(-1)) : ''}${link}${answerHtml(m, t, b)}`;
+  const one = (x) => `<div class="fdk-mail${x.mine ? ' fdk-ours' : ''}"><p><b>${E(x.mine ? b.address : x.from)}</b> · ${E(when(x.at))}${x.forwarded_by ? ` · forwarded by ${E(x.forwarded_by)}` : ''}</p>${x.note ? `<p class="fdk-note">${E(x.forwarded_by)} wrote: ${E(x.note)}</p>` : ''}<p class="fdk-body">${E(x.text)}</p></div>`;
+  return m.data.messages.map(one).join('') + answerHtml(m, t, b);
 }
 function answerHtml(m, t, b) {
   const d = m.data;if (!d.people.length) return '<p>This came from an address that doesn’t take replies.</p>';
   if (m.check) {
-    const x = m.check, self = b.sending === 'self';
-    return `<div class="fdk-compose"><h2>This is exactly what will be sent</h2><p>From <b>${E(b.address)}</b><br>To <b>${E(x.label)}</b>${x.label === x.to ? '' : ` (${E(x.to)})`}${x.cc.length ? `<br>Copy to <b>${x.cc.map(E).join(', ')}</b>` : ''}<br>Subject <b>${E(x.subject)}</b></p><p class="fdk-mail fdk-body">${E(x.body)}</p>${b.sending === 'off' ? '<p class="fdk-note">Sending from this inbox isn’t switched on yet. You can copy the answer and send it from Gmail.</p>' : self ? '<p class="fdk-note">During the trial, this inbox can answer only you.</p>' : ''}<p class="fdk-problem" role="alert">${E(m.problem)}</p>
+    const x = m.check;
+    return `<div class="fdk-compose"><h2>This is exactly what will be sent</h2><p>From <b>${E(b.address)}</b><br>To <b>${E(x.label)}</b>${x.label === x.to ? '' : ` (${E(x.to)})`}${x.cc.length ? `<br>Copy to <b>${x.cc.map(E).join(', ')}</b>` : ''}<br>Subject <b>${E(x.subject)}</b></p><p class="fdk-mail fdk-body">${E(x.body)}</p>${b.sending === 'off' ? '<p class="fdk-note">Sending from FranWallet isn’t switched on yet. Copy the answer and paste it into Gmail.</p>' : b.sending === 'self' ? '<p class="fdk-note">During the trial, this inbox can answer only you.</p>' : ''}<p class="fdk-problem" role="alert">${E(m.problem)}</p>
       <div class="fdk-acts">${b.sending === 'off' ? btn('m_copy', 'Copy the answer', 'fdk-main') : btn('m_send', m.sending ? 'Sending…' : 'Send from ' + E(b.address), 'fdk-main', m.sending ? 'disabled' : '')}${btn('m_back', 'Change it', 'fdk-quiet', m.sending ? 'disabled' : '')}</div></div>`;
   }
-  const others = d.people.filter((p) => p.email !== m.to), open = /\[[^\]\n]{1,200}\]/.test(m.body);
-  return `<form class="fdk-compose" data-form="mail">${d.people.length > 1 ? `<label>To<select name="to" data-act="m_to">${d.people.map((p) => `<option value="${E(p.email)}" ${p.email === m.to ? 'selected' : ''}>${E(p.label === p.email ? p.email : `${p.label} (${p.email})`)}</option>`).join('')}</select></label>` : `<p class="fdk-to">To <b>${E(d.people[0].label)}</b></p>`}
-    ${others.length ? `<details ${m.cc.length ? 'open' : ''}><summary>Send a copy to others in this conversation</summary>${others.map((p) => `<label class="fdk-check"><input type="checkbox" name="cc" value="${E(p.email)}" ${m.cc.includes(p.email) ? 'checked' : ''}> ${E(p.label)}</label>`).join('')}</details>` : ''}
+  const others = d.people.filter((p) => p.email !== m.to), open = /\[[^\]\n]{1,200}\]/.test(m.body), help = b.claude !== false && !t.held;
+  return `<form class="fdk-compose" data-form="mail">${d.people.length > 1 ? choice('to', 'Reply to', d.people.map((p) => [p.email, p.label]), m.to, 'data-act="m_to"') : `<p class="fdk-to">Reply to <b>${E(d.people[0].label)}</b></p>`}
+    ${others.length ? `<fieldset class="fdk-choice"><legend>Send a copy to</legend><div>${others.map((p) => `<label><input type="checkbox" name="cc" value="${E(p.email)}" ${m.cc.includes(p.email) ? 'checked' : ''}><span>${E(p.label)}</span></label>`).join('')}</div></fieldset>` : ''}
     <label>Your answer<textarea name="body" rows="7" maxlength="8000" required>${E(m.body)}</textarea></label>${open ? '<p class="fdk-note">Fill in the parts in [brackets] before you send.</p>' : ''}<p class="fdk-problem" role="alert">${E(m.problem)}</p>
-    <div class="fdk-acts">${m.body || t.held ? '' : btn('m_draft', m.wording ? 'Writing…' : 'Write it for me', 'fdk-main', m.wording ? 'disabled' : '')}<button class="fdk-btn ${m.body || t.held ? 'fdk-main' : ''}">Check before sending</button>${m.body && !t.held ? btn('m_draft', m.wording ? 'Writing…' : 'Write it again', 'fdk-quiet', m.wording ? 'disabled' : '') : ''}</div></form>`;
+    <div class="fdk-acts"><button class="fdk-btn fdk-main">Review and send</button>${help ? btn('m_draft', m.wording ? 'Writing…' : m.body ? 'Write it again' : 'Write it for me', '', m.wording ? 'disabled' : '') : ''}</div></form>`;
 }
-function rulesHtml(b, ui) {
-  const who = (id) => id === b.me ? 'You' : b.people.find((p) => p.id === id)?.name || 'Nobody', pick = (name, label, all) => `<label>${label}<select name="${name}">${all.map(([k, l]) => `<option value="${E(k)}">${E(l)}</option>`).join('')}</select></label>`;
-  return `<details class="fdk-more" data-open="rules" ${ui.open.rules ? 'open' : ''}><summary>Who gets what</summary>${b.rules.length ? `<ul class="fdk-accounts">${b.rules.map((r) => `<li><div><b>${E([r.topic ? TOPIC[r.topic] : 'Everything', r.store && 'for ' + r.store].filter(Boolean).join(' '))}</b><p>${E(who(r.owner_id))}</p></div>${btn('m_unrule', 'Remove', 'fdk-quiet', `data-topic="${E(r.topic || '')}" data-store="${E(r.store || '')}"`)}</li>`).join('')}</ul>` : '<p>No rules yet, so new email waits for a lead to hand it out.</p>'}
-    <form class="fdk-compose" data-form="rule"><div class="fdk-two">${pick('topic', 'Kind of email', [['', 'Any kind'], ...b.topics.map((t) => [t, TOPIC[t] || t])])}${pick('store', 'Store', [['', 'Any store'], ...b.stores.map((x) => [x, x])])}${pick('owner_id', 'Goes to', b.people.map((p) => [p.id, p.id === b.me ? 'You' : p.name]))}</div><div class="fdk-acts"><button class="fdk-btn">Add rule</button></div></form>
-    ${b.connection.status === 'active' ? `<div class="fdk-acts">${btn('m_off', 'Disconnect ' + E(b.address), 'fdk-quiet')}</div>` : ''}</details>`;
+/** Its own page: every kind of email and every store, with the people who can have it next to each. */
+function rulesHtml(b) {
+  const people = b.people.map((p) => [p.id, p.id === b.me ? 'You' : p.name]), owner = (topic, store) => b.rules.find((r) => (r.topic || '') === topic && (r.store || '') === store)?.owner_id || '';
+  const line = (label, topic, store) => `<li><b>${E(label)}</b><div class="fdk-pick" role="group" aria-label="${E(label)} goes to">${[['', 'Nobody'], ...people].map(([id, name]) => `<button type="button" data-act="m_rule" data-topic="${E(topic)}" data-store="${E(store)}" data-id="${E(id)}" aria-pressed="${owner(topic, store) === id}">${E(name)}</button>`).join('')}</div></li>`;
+  const both = b.rules.filter((r) => r.topic && r.store), grid = (rows) => `<ul class="fdk-grid">${rows.join('')}</ul>`;
+  return `${b.people.length > 1 ? section('Who gets each kind of email', grid(b.topics.map((t) => line(TOPIC[t] || t, t, '')))) + (b.stores.length ? section('Who gets each store', '<p>The kind of email decides first. The store decides when no kind is set.</p>' + grid(b.stores.map((x) => line(x, '', x)))) : '') + (both.length ? section('Exceptions', grid(both.map((r) => line(`${TOPIC[r.topic]} for ${r.store}`, r.topic, r.store)))) : '') : ''}
+    ${section('Mailbox', `<ul class="fdk-accounts"><li><div><b>${E(b.address)}</b><p>${b.connection.status === 'active' ? 'Connected' : 'Not connected'}</p></div>${b.connection.status === 'active' ? btn('m_off', 'Disconnect') : btn('connect', 'Connect', 'fdk-main', 'data-id="inbox"')}</li></ul>`)}`;
 }
-function inboxHtml(b, ui) {
-  if (b.connection.status !== 'active' && !b.open.length) return `<section class="fdk-card"><h2>${b.connection.status === 'not_connected' ? 'Connect the shared inbox' : 'The shared inbox needs a new sign-in'}</h2>${b.lead ? `<p>Sign in to Google as ${E(b.address)}. FranWallet reads new email there and puts each one on someone’s list. Nothing is sent until one of you approves it.</p><div class="fdk-acts">${btn('connect', 'Connect ' + E(b.address), 'fdk-main', 'data-id="inbox"')}</div>` : '<p>A lead has to connect it first.</p>'}</section>${b.lead ? rulesHtml(b, ui) : ''}`;
-  const every = [...b.open, ...b.waiting, ...b.quiet, ...b.done], now = every.some((t) => t.id === ui.letter) ? ui.letter : b.next, first = b.open.find((t) => t.id === b.next), rest = b.open.filter((t) => t.id !== b.next), list = (ts) => `<ul>${ts.map((t) => mailHtml(t, b, ui, now)).join('')}</ul>`;
-  const fold = (key, label, ts) => ts.length ? `<details class="fdk-more" data-open="${key}" ${ui.open[key] || ts.some((t) => t.id === ui.letter) ? 'open' : ''}><summary>${label} · ${ts.length}</summary><div class="fdk-card">${list(ts)}</div></details>` : '';
-  const trouble = b.replies.filter((x) => ['failed', 'unknown'].includes(x.status));
-  return `${b.connection.status === 'active' ? '' : `<p class="fdk-note">New email isn’t coming in. ${b.lead ? btn('connect', 'Connect ' + E(b.address), '', 'data-id="inbox"') : 'A lead has to sign in again.'}</p>`}${b.last_error ? '<p class="fdk-note">The last check for new email didn’t finish. Nothing was lost. Check again in a few minutes.</p>' : ''}
-    ${trouble.map((x) => `<p class="fdk-note">${x.status === 'unknown' ? `The answer to ${E(x.label)} may have been sent. Look in the mailbox’s Sent folder before writing again.` : `The answer to ${E(x.label)} was not sent.`}</p>`).join('')}
-    <section class="fdk-card"><h2>${first ? 'First' : 'No email needs you'}</h2>${first ? list([first]) : '<p>New email shows up here when it needs someone.</p>'}</section>
-    ${fold('m_yours', 'Yours', rest.filter((t) => t.owner_id === b.me && !t.held))}${fold('m_none', 'Nobody has these yet', rest.filter((t) => !t.owner_id && !t.held))}${fold('m_held', 'Held for leads', rest.filter((t) => t.held))}${fold('m_others', 'With someone else', rest.filter((t) => t.owner_id && t.owner_id !== b.me && !t.held))}${fold('m_wait', 'Waiting on an answer', b.waiting)}${fold('m_quiet', 'Nothing to do', b.quiet)}${fold('m_done', 'Finished in the last week', b.done)}
-    ${b.lead ? rulesHtml(b, ui) : ''}`;
+function emailHtml(ui) {
+  const b = ui.box, on = b.connection.status === 'active', every = BOXES.flatMap(([k]) => b[k]), empty = !on && !every.length;
+  const head = (title, more, bar = '') => `<div class="fdk fdk-wide ph-no-capture ${ui.letter && !ui.rules ? 'fdk-reading' : ''}"><header><p>${E(more)}</p><h1 tabindex="-1">${E(title)}</h1>${bar ? `<div class="fdk-bar">${bar}</div>` : ''}</header><p class="fdk-say" role="status">${E(ui.say)}</p>`;
+  if (ui.rules) return head('Email settings', b.address) + `<div class="fdk-acts">${btn('m_rules_off', '‹ Back to email')}</div>${rulesHtml(b)}</div>`;
+  if (empty) return head('Email', b.address) + section(b.connection.status === 'not_connected' ? 'Connect ' + E(b.address) : 'The mailbox needs a new sign-in', b.lead ? `<p>Choose ${E(b.address)} on the Google screen. New email shows up here, and you answer it here. Nothing is sent until you press send.</p><div class="fdk-acts">${btn('connect', 'Connect with Google', 'fdk-main', 'data-id="inbox"')}</div>` : '<p>A lead has to connect it first.</p>') + '</div>';
+  const tab = ui.tab || 'open', list = b[tab], now = every.find((t) => t.id === ui.letter), trouble = b.replies.filter((x) => ['failed', 'unknown'].includes(x.status));
+  const notes = `${on ? '' : `<p class="fdk-note">New email isn’t coming in. ${b.lead ? btn('connect', 'Sign in to Google again', '', 'data-id="inbox"') : 'A lead has to sign in again.'}</p>`}${b.last_error ? '<p class="fdk-note">The last check for new email didn’t finish. Nothing was lost.</p>' : ''}${b.private ? `<p class="fdk-note">${plural(b.private, 'email')} held back because ${b.private === 1 ? 'it looks' : 'they look'} private. ${b.private === 1 ? 'It is' : 'They are'} still in Gmail, and a lead sees ${b.private === 1 ? 'it' : 'them'} here when signed in with their own email.</p>` : ''}
+    ${trouble.map((x) => `<p class="fdk-note">${x.status === 'unknown' ? `The answer to ${E(x.label)} may have been sent. Look in the mailbox’s Sent folder before writing again.` : `The answer to ${E(x.label)} was not sent.`}</p>`).join('')}`;
+  return head(inboxHead(b), `${b.address}${b.sorted_at ? ' · checked ' + short(b.sorted_at) : ''}${ui.demo ? ' · Made-up example. Nothing here is sent.' : ''}`, `<div class="fdk-seg" role="group" aria-label="Email">${BOXES.map(([k, l]) => `<button type="button" data-act="m_tab" data-id="${k}" aria-pressed="${tab === k}">${l}${b[k].length ? ` <span>${b[k].length}</span>` : ''}</button>`).join('')}</div>${on ? btn('m_sort', ui.busy ? 'Checking…' : 'Check for new email', 'fdk-quiet', ui.busy ? 'disabled' : '') : ''}${b.lead ? btn('m_rules', 'Settings', 'fdk-quiet') : ''}`) + `${notes}
+    <div class="fdk-inbox"><ul class="fdk-list" aria-label="${E(BOXES.find(([k]) => k === tab)[1])}">${list.map((t) => mailRow(t, b, ui.letter)).join('') || `<li class="fdk-none">${BOXES.find(([k]) => k === tab)[2]}.</li>`}</ul>${now ? letterHtml(now, b, ui) : '<div class="fdk-letter fdk-none"><p>Pick an email to read it.</p></div>'}</div></div>`;
 }
-const inboxHead = (b) => b.connection.status === 'not_connected' ? 'One inbox for the whole team' : b.open.length ? `${plural(b.open.length, 'email')} to handle` : 'The inbox is clear';
+const inboxHead = (b) => b.open.length ? `${plural(b.open.length, 'email')} to handle` : 'The inbox is clear';
 function waitingHtml(v) {
   const list = v.messages.filter((m) => m.status === 'draft' && m.by_app || m.status === 'unknown' || m.status === 'failed');if (!list.length) return '';
   return `<section class="fdk-card"><h2>Waiting for your OK</h2><ul>${list.map((m) => `<li data-message="${E(m.id)}"><p>${m.status === 'unknown' ? 'This may have been sent. Check your sent messages before writing again.' : m.status === 'failed' ? 'This was not sent.' : 'Prepared in a connected app. Not sent yet.'}</p><h3>To ${E(m.label)}${m.label !== m.to && m.provider === 'google' ? ` (${E(m.to)})` : ''}</h3>${m.subject ? `<p><b>${E(m.subject)}</b></p>` : ''}<p class="fdk-body">${E(m.body)}</p><div class="fdk-acts">${m.status === 'draft' ? btn('approve', 'Send ' + KIND[m.provider], 'fdk-main') : ''}${btn('discard', m.status === 'draft' ? 'Don’t send' : 'Clear', 'fdk-quiet')}</div></li>`).join('')}</ul></section>`;
 }
-function accountsHtml(v, ui) {
-  const row = (c) => `<li><div><b>${NAME[c.provider]}</b><p>${c.status === 'active' ? E(c.account) + (c.provider === 'granola' || !c.can_send ? ' · read only' : ' · reads, and sends when you press send') : c.status === 'reauthorization_required' ? 'Needs you to sign in again' : { google: 'Your inbox, and sending from your address', slack: 'Messages to you, and sending as you', granola: 'Next steps from your meeting notes' }[c.provider]}</p></div>${c.status === 'active' ? btn('disconnect', 'Disconnect', 'fdk-quiet', `data-id="${c.provider}"`) : btn('connect', c.status === 'reauthorization_required' ? 'Sign in again' : 'Connect', 'fdk-main', `data-id="${c.provider}"`)}</li>`;
-  const shown = v.connections.filter((c) => c.available !== false || c.status !== 'not_connected'), list = shown.length ? `<ul class="fdk-accounts">${shown.map(row).join('')}</ul>` : '';
+function accountsHtml(v) {
+  const account = (c) => `<li><div><b>${NAME[c.provider]}</b><p>${c.status === 'active' ? E(c.account) + (c.provider === 'granola' || !c.can_send ? ' · read only' : ' · reads, and sends when you press send') : c.status === 'reauthorization_required' ? 'Needs you to sign in again' : { google: 'Your inbox, and sending from your address', slack: 'Messages to you, and sending as you', granola: 'Next steps from your meeting notes' }[c.provider]}</p></div>${c.status === 'active' ? btn('disconnect', 'Disconnect', 'fdk-quiet', `data-id="${c.provider}"`) : btn('connect', c.status === 'reauthorization_required' ? 'Sign in again' : 'Connect', 'fdk-main', `data-id="${c.provider}"`)}</li>`;
+  const shown = v.connections.filter((c) => c.available !== false || c.status !== 'not_connected'), list = shown.length ? `<ul class="fdk-accounts">${shown.map(account).join('')}</ul>` : '';
   const apps = v.prefs.apps_access;
-  return `<details class="fdk-more" data-open="accounts" ${ui.open.accounts ? 'open' : ''}><summary>Accounts and settings</summary>${list}
-    ${v.brief_here === false || !v.connections.some((c) => c.status === 'active') ? '' : `<label class="fdk-check"><input type="checkbox" data-act="morning" ${v.prefs.morning_brief ? 'checked' : ''}> Have my brief ready each morning</label>`}
-    <label>In Claude and other connected apps<select data-act="apps">${[['off', 'Keep Today private'], ['read', 'Let them read my list and brief'], ['send', 'Let them write my brief, add tasks and prepare messages']].map(([k, l]) => `<option value="${k}" ${apps === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    ${apps === 'send' ? `<p>An app can send only to people on this list. Anything else waits here for your OK.</p><ul class="fdk-accounts">${v.people.map((p) => `<li><div><b>${E(p.label)}</b><p>${NAME[p.provider]}${p.label !== p.recipient && p.provider === 'google' ? ' · ' + E(p.recipient) : ''}</p></div>${btn('unperson', 'Remove', 'fdk-quiet', `data-id="${E(p.recipient)}" data-provider="${p.provider}"`)}</li>`).join('') || '<li><p>Nobody yet.</p></li>'}</ul><form data-form="person" class="fdk-add"><input name="to" type="email" required aria-label="Email address to allow" placeholder="Email address to allow"><button class="fdk-btn">Allow</button></form>` : ''}</details>`;
+  return `${list ? section('Accounts', list) : ''}${v.brief_here === false || !v.connections.some((c) => c.status === 'active') ? '' : section('Morning brief', `<label class="fdk-check"><input type="checkbox" data-act="morning" ${v.prefs.morning_brief ? 'checked' : ''}> Have my brief ready each morning</label>`)}
+    ${section('Claude and other connected apps', choice('apps', 'What they can do here', [['off', 'Nothing. Keep Today private'], ['read', 'Read my list and brief'], ['send', 'Write my brief, add tasks and prepare messages']], apps, 'data-act="apps"') + (apps === 'send' ? `<p>An app can send only to people on this list. Anything else waits here for your OK.</p><ul class="fdk-accounts">${v.people.map((p) => `<li><div><b>${E(p.label)}</b><p>${NAME[p.provider]}${p.label !== p.recipient && p.provider === 'google' ? ' · ' + E(p.recipient) : ''}</p></div>${btn('unperson', 'Remove', 'fdk-quiet', `data-id="${E(p.recipient)}" data-provider="${p.provider}"`)}</li>`).join('') || '<li><p>Nobody yet.</p></li>'}</ul><form data-form="person" class="fdk-add"><input name="to" type="email" required aria-label="Email address to allow" placeholder="Email address to allow"><button class="fdk-btn">Allow</button></form>` : ''))}`;
 }
 /** Before the first brief: one next step. The person's own Claude does the reading, on their own plan, so nothing else has to be set up. */
 const SAY_THIS = 'Make my FranWallet brief for today.';
 function startHtml(v) {
   const on = v.prefs.apps_access === 'send', here = v.connections.some((c) => c.available !== false) && v.brief_here !== false;
-  return `<section class="fdk-card"><h2>${on ? 'Now ask Claude' : 'Get your first brief'}</h2>${on ? `<p>Open Claude, where FranWallet and your email, Slack or meeting notes are connected, and say:</p><blockquote>${SAY_THIS}</blockquote><div class="fdk-acts">${btn('copy_ask', 'Copy', 'fdk-main')}${btn('look', 'I’ve done that', 'fdk-quiet')}</div>` : `<p>Your own Claude can read your email, Slack and meeting notes and put what matters here. It runs on your Claude plan, and only you see the result.</p><p>This also lets apps connected to your FranWallet add tasks and prepare messages. You can turn it off under Accounts and settings.</p><div class="fdk-acts">${btn('own_claude', 'Use my Claude', 'fdk-main')}</div>`}${here ? '<p>Or connect your accounts to FranWallet under Accounts and settings, below.</p>' : ''}</section>`;
+  return `<section class="fdk-card"><h2>${on ? 'Now ask Claude' : 'Get your first brief'}</h2>${on ? `<p>Open Claude, where FranWallet and your email, Slack or meeting notes are connected, and say:</p><blockquote>${SAY_THIS}</blockquote><div class="fdk-acts">${btn('copy_ask', 'Copy', 'fdk-main')}${btn('look', 'I’ve done that', 'fdk-quiet')}</div>` : `<p>Your own Claude can read your email, Slack and meeting notes and put what matters here. It runs on your Claude plan, and only you see the result.</p><p>This also lets apps connected to your FranWallet add tasks and prepare messages. You can turn it off under Settings.</p><div class="fdk-acts">${btn('own_claude', 'Use my Claude', 'fdk-main')}</div>`}${here ? `<div class="fdk-acts">${btn('settings', 'Or connect Gmail and Slack here')}</div>` : ''}</section>`;
 }
 function html(v, ui) {
   const failed = (v.brief?.sources || []).filter((s) => s.error).map((s) => NAME[s.provider]), some = v.connections.some((c) => c.status === 'active'), lapsed = v.connections.filter((c) => c.status === 'reauthorization_required');
-  const open = [...v.first, ...v.more], all = [...open, ...v.later], now = all.some((t) => t.id === ui.at) ? ui.at : v.first[0]?.id, list = (ts) => `<ul>${ts.map((t) => taskHtml(t, v, ui, now)).join('')}</ul>`;
+  const open = [...v.first, ...v.more], all = [...open, ...v.later], now = all.find((t) => t.id === ui.at) || v.first[0], rest = open.filter((t) => t !== now), later = v.later.filter((t) => t !== now), lines = (ts, end) => `<ul>${ts.map((t) => row('task', t.id, 'open', named(t.title, due(t.due_on, v.day)), '', end)).join('')}</ul>`;
   const add = `<form data-form="task" class="fdk-add"><input name="title" required maxlength="200" aria-label="Add a task" placeholder="Add a task"><input name="due_on" type="date" aria-label="Due date, if any"><button class="fdk-btn">Add</button></form>`;
-  const start = `<section class="fdk-card"><h2>${v.first.length ? 'First' : 'Your list is clear'}</h2>${v.first.length ? list(v.first) : '<p>Nothing is waiting on you.</p>'}${add}</section>
-    ${v.more.length ? `<details class="fdk-more" data-open="more" ${ui.open.more ? 'open' : ''}><summary>${v.more.length} more when you’re ready</summary><div class="fdk-card">${list(v.more)}</div></details>` : ''}
-    ${v.later.length ? `<details class="fdk-more" data-open="later" ${ui.open.later ? 'open' : ''}><summary>${v.later.length} set for later</summary><div class="fdk-card">${list(v.later)}</div></details>` : ''}`;
+  const start = `${section(now ? now === v.first[0] ? 'Do this first' : 'Working on' : 'Your list is clear', now ? taskHtml(now, v, ui) : '<p>Nothing is waiting on you.</p>')}
+    ${section(rest.length ? 'Then' : 'Add to your list', (rest.length ? lines(rest, btn('done', 'Done', 'fdk-quiet')) : '') + add)}${later.length ? section('Later', lines(later, '')) : ''}`;
   const team = v.team?.next && !ui.evening ? `<button type="button" class="fdk-team" data-act="team"><span>Next for you on the team list</span><b>${E(v.team.next.title)}</b></button>` : '';
   const sent = v.messages.filter((m) => m.status === 'sent' && m.sent_at && new Date(m.sent_at).toDateString() === new Date().toDateString()).length;
   const wrap = `<section class="fdk-card"><h2>Finished today</h2>${v.done_today.length ? `<ul class="fdk-done">${v.done_today.map((t) => `<li data-task="${E(t.id)}">${E(t.title)} ${btn('reopen', 'Undo', 'fdk-quiet')}</li>`).join('')}</ul>` : '<p>Nothing checked off yet.</p>'}${sent ? `<p>${sent} message${sent > 1 ? 's' : ''} sent.</p>` : ''}</section>
-    <section class="fdk-card"><h2>${open.length ? 'Still open' : 'Nothing left open'}</h2>${open.length ? list(open) + `<div class="fdk-acts">${btn('all_tomorrow', 'Move all to tomorrow', 'fdk-main')}</div>` : '<p>You’re done for today.</p>'}</section>`;
-  const onTeam = ui.team || ui.box, box = ui.box, [head, apart] = box ? [inboxHead(box), box.connection.status === 'active' ? `${box.address}${box.sorted_at ? ' · checked ' + when(box.sorted_at) : ''}` : ''] : onTeam ? teamHead(onTeam) : [];
-  return `<div class="fdk ph-no-capture"><header><p>${E(dayText(v.day))}${ui.demo ? ' · Made-up example. Nothing here is sent.' : ''}</p><h1 tabindex="-1">${E(onTeam ? head : ui.evening ? 'Close out the day' : v.brief?.headline || (some ? 'Ready when you are' : 'Start your day here'))}</h1>${apart ? `<p class="fdk-apart">${E(apart)}</p>` : ''}
-    <div class="fdk-bar"><div class="fdk-seg" role="group" aria-label="View"><button type="button" data-act="start" aria-pressed="${!ui.evening && !onTeam}">Start the day</button>${v.team ? `<button type="button" data-act="team" aria-pressed="${!!ui.team}">Team list</button>` : ''}${v.inbox ? `<button type="button" data-act="inbox" aria-pressed="${!!box}">Inbox</button>` : ''}<button type="button" data-act="evening" aria-pressed="${!!ui.evening && !onTeam}">Wrap up</button></div>${some && v.brief_here !== false && !ui.evening && !onTeam ? btn('brief', ui.busy ? 'Reading your messages…' : v.brief ? 'Refresh' : 'Get my brief', v.brief ? 'fdk-quiet' : 'fdk-main', ui.busy ? 'disabled' : '') : ''}${box?.connection.status === 'active' ? btn('m_sort', ui.busy ? 'Checking…' : 'Check for new email', 'fdk-quiet', ui.busy ? 'disabled' : '') : ''}${!onTeam && (live(v, 'google') || live(v, 'slack')) ? btn('write', 'New message', 'fdk-quiet') : ''}</div></header>
-    <p class="fdk-say" role="status">${E(ui.say)}</p>${failed.length && !ui.evening && !onTeam ? `<p class="fdk-note">${E(failed.join(' and '))} couldn’t be read, so this brief may be missing something.</p>` : ''}${lapsed.map((c) => `<p class="fdk-note">${NAME[c.provider]} needs you to sign in again. ${btn('connect', 'Sign in', '', `data-id="${c.provider}"`)}</p>`).join('')}
-    ${box ? inboxHtml(box, ui) + '</div>' : onTeam ? teamHtml(onTeam, v, ui) + '</div>' : `${ui.compose && !ui.compose.task_id ? `<section class="fdk-card"><h2>New message</h2>${composeHtml(ui, v)}</section>` : ''}${waitingHtml(v)}${ui.evening ? wrap : (some || lapsed.length || v.brief ? '' : startHtml(v)) + start + team}${accountsHtml(v, ui)}</div>`}`;
+    <section class="fdk-card"><h2>${open.length ? 'Still open' : 'Nothing left open'}</h2>${open.length ? `<ul>${open.map((t) => `<li>${taskHtml(t, v, ui)}</li>`).join('')}</ul><div class="fdk-acts">${btn('all_tomorrow', 'Move all to tomorrow', 'fdk-main')}</div>` : '<p>You’re done for today.</p>'}</section>`;
+  const onTeam = ui.team, plain = onTeam || ui.settings, [head, apart] = onTeam ? teamHead(onTeam) : [ui.settings ? 'Settings' : ui.evening ? 'Close out the day' : v.brief?.headline || (some ? 'Ready when you are' : 'Start your day here'), ''];
+  return `<div class="fdk ph-no-capture"><header><p>${E(dayText(v.day))}${ui.demo ? ' · Made-up example. Nothing here is sent.' : ''}</p><h1 tabindex="-1">${E(head)}</h1>${apart ? `<p class="fdk-apart">${E(apart)}</p>` : ''}
+    <div class="fdk-bar"><div class="fdk-seg" role="group" aria-label="View"><button type="button" data-act="start" aria-pressed="${!ui.evening && !plain}">My day</button>${v.team ? `<button type="button" data-act="team" aria-pressed="${!!ui.team}">Team list</button>` : ''}<button type="button" data-act="evening" aria-pressed="${!!ui.evening && !plain}">Wrap up</button><button type="button" data-act="settings" aria-pressed="${!!ui.settings}">Settings</button></div>${some && v.brief_here !== false && !ui.evening && !plain ? btn('brief', ui.busy ? 'Reading your messages…' : v.brief ? 'Refresh' : 'Get my brief', v.brief ? 'fdk-quiet' : 'fdk-main', ui.busy ? 'disabled' : '') : ''}${!plain && (live(v, 'google') || live(v, 'slack')) ? btn('write', 'New message', 'fdk-quiet') : ''}</div></header>
+    <p class="fdk-say" role="status">${E(ui.say)}</p>${failed.length && !ui.evening && !plain ? `<p class="fdk-note">${E(failed.join(' and '))} couldn’t be read, so this brief may be missing something.</p>` : ''}${lapsed.map((c) => `<p class="fdk-note">${NAME[c.provider]} needs you to sign in again. ${btn('connect', 'Sign in', '', `data-id="${c.provider}"`)}</p>`).join('')}
+    ${ui.settings ? accountsHtml(v) : onTeam ? teamHtml(onTeam, v, ui) : `${ui.compose && !ui.compose.task_id ? section('New message', composeHtml(ui, v)) : ''}${waitingHtml(v)}${ui.evening ? wrap : (some || lapsed.length || v.brief ? '' : startHtml(v)) + start + team}`}</div>`;
 }
 
 // ---------- made-up example ----------
@@ -201,7 +210,7 @@ function demo() {
     l('m5', 'Sign company to confirm the install date', { from: 'Bright Signs', email: 'signs@example.com', subject: 'Install date', store: 'Northside', topic: 'vendor', owner_id: 'me', status: 'waiting', at: ago(30) }), l('m6', 'January marketing newsletter', { from: 'Brand team', email: 'brand@example.com', subject: 'January newsletter', topic: 'corporate', needs: 'nothing', at: ago(20) })];
   const said = { m1: [{ from: 'Pat Lee', at: ago(28), text: 'The part for the sink arrives Tuesday.' }, { from: 'Pat Lee', at: ago(3), text: 'Can we come Tuesday at 9 or Wednesday at 2? The visit takes about an hour and the back room has to be clear.', forwarded_by: 'You', note: 'Please answer by today' }], m2: [{ from: 'Lakeview Center', at: ago(3), text: 'Please send gross sales for November by the end of the week.' }], m3: [{ from: 'Dana Reed', at: ago(3), text: 'From January we can deliver between 6 and 8 in the morning. Does that work for you?' }], m4: [{ from: 'Reed Law', at: ago(3), text: 'Please see the attached letter and call me when you have read it.' }], m5: [{ from: 'Bright Signs', at: ago(40), text: 'We are checking with the crew.' }], m6: [{ from: 'Brand team', at: ago(20), text: 'Here is what is new in January.' }] };
   const replies = [];let rules = [{ id: 'r1', topic: 'landlord', store: null, owner_id: 'ben' }, { id: 'r2', topic: 'vendor', store: 'Northside', owner_id: 'me' }], checked = ago(1);
-  const inboxView = () => { const open = mails.filter((m) => m.status === 'open' && m.needs !== 'nothing').sort((p, q) => String(p.due_on || '9').localeCompare(String(q.due_on || '9')));return JSON.parse(JSON.stringify({ day, address: 'office@stores.example', name: 'Sample stores', lead: true, me: 'me', sending: 'on', sorted_at: checked, last_error: null, connection: { status: 'active', can_read: true, can_send: true }, next: (open.find((m) => m.owner_id === 'me') || open[0])?.id || null, open, waiting: mails.filter((m) => m.status === 'waiting'), quiet: mails.filter((m) => m.status === 'open' && m.needs === 'nothing'), done: mails.filter((m) => m.status === 'done'), replies, people: [{ id: 'me', name: 'You', lead: true }, { id: 'ben', name: 'Ben' }], rules, stores: ['Northside', 'Lakeview'], topics: Object.keys(TOPIC) })); };
+  const inboxView = () => { const open = mails.filter((m) => m.status === 'open' && m.needs !== 'nothing').sort((p, q) => String(p.due_on || '9').localeCompare(String(q.due_on || '9')));return JSON.parse(JSON.stringify({ day, address: 'office@stores.example', name: 'Sample stores', lead: true, claude: true, private: 0, me: 'me', sending: 'on', sorted_at: checked, last_error: null, connection: { status: 'active', can_read: true, can_send: true }, next: (open.find((m) => m.owner_id === 'me') || open[0])?.id || null, open, waiting: mails.filter((m) => m.status === 'waiting'), quiet: mails.filter((m) => m.status === 'open' && m.needs === 'nothing'), done: mails.filter((m) => m.status === 'done'), replies, people: [{ id: 'me', name: 'You', lead: true }, { id: 'ben', name: 'Ben' }], rules, stores: ['Northside', 'Lakeview'], topics: Object.keys(TOPIC) })); };
   const inbox = (b) => {
     const m = mails.find((x) => x.id === b.thread_id);
     if (b.action === 'inbox_sort') checked = new Date().toISOString();
@@ -238,9 +247,9 @@ async function network(body) {
   const r = await fetch(SUPABASE_URL + '/functions/v1/my-desk', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(Error(), { code: j.error });return j; // no code: we don't know what happened
 }
-function mount(host, { api = network, isDemo = false, go = (u) => location.assign(u), first = null } = {}) {
-  let v = first, find = 0;const ui = { open: {}, evening: false, compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null, share: null, box: null, letter: null, mail: null };
-  const paint = () => { host.innerHTML = html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value;const w = host.querySelector('[data-form=word]');if (w && ui.compose) ui.compose.ask = w.elements.ask.value;const e = host.querySelector('[data-form=item]');if (e && ui.edit) Object.assign(ui.edit, Object.fromEntries(new FormData(e)));const s = host.querySelector('[data-form=share]');if (s && ui.share) Object.assign(ui.share, Object.fromEntries(new FormData(s)));const m = host.querySelector('[data-form=mail]');if (m && ui.mail) { ui.mail.body = m.elements.body.value;if (m.elements.to) ui.mail.to = m.elements.to.value;ui.mail.cc = new FormData(m).getAll('cc').filter((x) => x !== ui.mail.to); } };
+function mount(host, { api = network, isDemo = false, go = (u) => location.assign(u), first = null, email = false, wide = () => true } = {}) {
+  let v = first, find = 0;const ui = { evening: false, drafts: {}, settings: false, rules: false, tab: 'open', compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null, share: null, box: null, letter: null, mail: null };
+  const paint = () => { host.innerHTML = email ? emailHtml(ui) : html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value;const w = host.querySelector('[data-form=word]');if (w && ui.compose) ui.compose.ask = w.elements.ask.value;const e = host.querySelector('[data-form=item]');if (e && ui.edit) Object.assign(ui.edit, Object.fromEntries(new FormData(e)));const s = host.querySelector('[data-form=share]');if (s && ui.share) Object.assign(ui.share, Object.fromEntries(new FormData(s)));const m = host.querySelector('[data-form=mail]');if (m && ui.mail) { const at = new FormData(m);ui.mail.body = m.elements.body.value;if (at.get('to')) ui.mail.to = at.get('to');ui.mail.cc = new FormData(m).getAll('cc').filter((x) => x !== ui.mail.to); } };
   const run = async (body, say = '') => { try { v = await api(body);ui.say = say;paint();return true; } catch (e) { keep();ui.say = wording(e.code);paint();return false; } };
   const task = (e) => { const id = e.closest('[data-task]')?.dataset.task;return [...v.first, ...v.more, ...v.later, ...v.done_today].find((t) => t.id === id); };
   const item = (e) => { const id = e.closest('[data-item]')?.dataset.item;return [...ui.team.items, ...ui.team.ended].find((i) => i.id === id); };
@@ -253,42 +262,51 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
   const letter = (e) => { const id = e.closest('[data-mail]')?.dataset.mail, b = ui.box;return [...b.open, ...b.waiting, ...b.quiet, ...b.done].find((t) => t.id === id); };
   /** Change the inbox. A half-written answer stays unless the change was about that email. */
   const runInbox = async (body, say = '', done = false) => {
-    try { const box = await api(body);keep();ui.box = box;if (done) ui.mail = ui.letter = null;ui.say = say;paint();return true; }
+    try { const box = await api(body);keep();ui.box = box;ui.say = say;if (done) await settle();else paint();return true; }
     catch (e) { keep();if (e.code === 'ITEM_CHANGED') try { ui.box = await api({ action: 'inbox' }); } catch { /* the message below still holds */ } ui.say = wording(e.code);paint();return false; }
   };
   const tell = (b, x, say, done) => { const t = letter(b);return runInbox({ action: 'inbox_update', thread_id: t.id, version: t.version, ...x }, say, done); };
-  const teamOff = () => { ui.box = ui.mail = ui.letter = ui.team = ui.edit = ui.paying = ui.compose = ui.item = ui.share = null; };
+  const top = () => host.querySelector('h1')?.scrollIntoView?.({ block: 'start' });
+  /** After one email is dealt with: the next one on a wide screen, the list on a phone. */
+  const settle = async () => { host.querySelector('[data-form=mail]')?.remove();ui.mail = ui.letter = null;const next = ui.box[ui.tab][0];if (next && wide() && !ui.rules && ui.box.connection.status === 'active') return openMail(next, false);paint(); };
+  /** A half-written answer is kept while other email is read. */
+  const stash = () => { keep();const m = ui.mail;if (m?.data) ui.drafts[m.id] = m.body; };
+  const openMail = async (t, focus = true) => {
+    stash();const m = ui.mail = { id: t.id, loading: true, body: '', cc: [], to: '' };ui.letter = t.id;paint();if (focus) { host.querySelector('.fdk-letter h2')?.focus?.({ preventScroll: true });if (!wide()) top(); }
+    try { const d = await api({ action: 'inbox_open', thread_id: t.id });Object.assign(m, { data: d, body: ui.drafts[t.id] || d.draft || '', to: d.people[0]?.email || '' }); } catch (e) { m.problem = wording(e.code); }
+    m.loading = false;if (ui.mail === m) paint();
+  };
+  const checkMail = async (quiet) => { keep();ui.busy = true;if (!quiet) ui.say = '';paint();ui.busy = false;
+    try { const box = await api({ action: 'inbox_sort' }), { added = 0, left = 0 } = box;keep();ui.box = box;ui.say = added ? `${plural(added, 'new email')}.${left ? ` ${left} more to go. Check again in a minute.` : ''}` : quiet ? '' : 'Nothing new.'; }
+    catch (e) { keep();if (!quiet || e.code !== 'JUST_SORTED') ui.say = wording(e.code); }
+    if (ui.letter || !wide()) paint();else await settle(); };
+  const teamOff = () => { ui.settings = false;ui.team = ui.edit = ui.paying = ui.compose = ui.item = ui.share = null; };
   const outcome = async (r, team) => { if (team) try { ui.team = await api({ action: 'team' }); } catch { /* the list shows again on the next visit */ } ui.say = r.status === 'sent' ? team ? 'Sent. It stays on the list until you finish it.' : 'Sent.' : r.status === 'unknown' ? 'We can’t tell if that was sent. Check your sent messages before trying again.' : 'That was not sent. ' + wording(r.error);v = r.today;paint(); };
   const acts = {
-    inbox: async () => { teamOff();ui.evening = false;if (await runInbox({ action: 'inbox' })) host.querySelector('h1').focus(); },
-    m_sort: async () => { keep();ui.busy = true;ui.say = '';paint();ui.busy = false;if (await runInbox({ action: 'inbox_sort' })) { const { added = 0, left = 0 } = ui.box;ui.say = (added ? `${plural(added, 'new email')} sorted.` : 'Nothing new.') + (left ? ` ${left} more to go. Check again in a minute.` : '');paint(); } },
-    m_pick: (b) => { ui.letter = letter(b).id;ui.mail = null;ui.say = '';paint();host.querySelector(`[data-mail="${CSS.escape(ui.letter)}"] .fdk-acts button`)?.focus(); },
-    m_open: async (b) => {
-      const t = letter(b), m = ui.mail = { id: t.id, loading: true, body: '', cc: [], to: '' };ui.letter = t.id;ui.say = '';paint();
-      try { const d = await api({ action: 'inbox_open', thread_id: t.id });Object.assign(m, { data: d, body: d.draft || '', to: d.people[0]?.email || '' }); } catch (e) { m.problem = wording(e.code); }
-      m.loading = false;if (ui.mail === m) { paint();host.querySelector('.fdk-mail')?.scrollIntoView?.({ block: 'nearest' }); }
-    },
+    m_sort: () => checkMail(false), m_open: (b) => { ui.say = '';return openMail(letter(b)); }, m_list: () => { stash();ui.mail = ui.letter = null;ui.say = '';paint(); },
+    m_tab: (b) => { stash();ui.tab = b.dataset.id;ui.say = '';return settle(); }, m_rules: () => { keep();ui.rules = true;ui.say = '';paint();top(); }, m_rules_off: () => { ui.rules = false;ui.say = '';return ui.letter ? paint() : settle(); },
+    m_rule: (b) => runInbox({ action: 'inbox_rule', topic: b.dataset.topic || null, store: b.dataset.store || null, owner_id: b.dataset.id || null }, 'Saved.'),
     m_draft: async () => { keep();const m = ui.mail;if (m.wording) return;m.wording = true;m.problem = '';paint();let draft = null;try { draft = (await api({ action: 'inbox_draft', thread_id: m.id })).draft; } catch (e) { m.problem = wording(e.code); }if (ui.mail !== m) return;keep();m.wording = false;if (draft !== null) m.body = draft;paint();host.querySelector('[data-form=mail] textarea')?.focus(); },
     m_back: () => { ui.mail.check = null;ui.mail.problem = '';paint();host.querySelector('[data-form=mail] textarea')?.focus(); },
     m_copy: async () => { try { await navigator.clipboard.writeText(ui.mail.check.body);ui.say = 'Copied. Paste it into your answer in Gmail.'; } catch { ui.say = 'Select the text and copy it.'; }paint(); },
     m_send: async () => {
       const m = ui.mail;if (m.sending) return;m.sending = true;m.problem = '';paint();
-      try { const r = await api({ action: 'inbox_send', message_id: m.check.id, fingerprint: m.check.fingerprint });ui.box = r.inbox;ui.mail = ui.letter = null;ui.say = r.status === 'sent' ? `Sent to ${m.check.label}.` : r.status === 'unknown' ? 'We can’t tell if that was sent. Look in the mailbox’s Sent folder before trying again.' : 'That was not sent. ' + wording(r.error);paint(); }
+      try { const r = await api({ action: 'inbox_send', message_id: m.check.id, fingerprint: m.check.fingerprint });if (r.status === 'sent') delete ui.drafts[m.id];ui.box = r.inbox;ui.say = r.status === 'sent' ? `Sent to ${m.check.label}.` : r.status === 'unknown' ? 'We can’t tell if that was sent. Look in the mailbox’s Sent folder before trying again.' : 'That was not sent. ' + wording(r.error);await settle(); }
       // No code means the answer was lost on the way, so the email may have gone out: never offer to send it again.
       catch (e) { m.sending = false;if (e.code) { m.problem = wording(e.code);paint(); } else { ui.mail = ui.letter = null;await runInbox({ action: 'inbox' });ui.say = 'The connection dropped. Look in the mailbox’s Sent folder before trying again.';paint(); } }
     },
-    m_done: (b) => tell(b, { status: 'done' }, 'Done. You can put it back under Finished.', true), m_wait: (b) => tell(b, { status: 'waiting' }, 'Set aside until they answer.', true), m_reopen: (b) => tell(b, { status: 'open' }, 'Back on the list.', true), m_share: (b) => tell(b, { held: false }, 'It can go to anyone on the team now.'),
-    m_unrule: (b) => runInbox({ action: 'inbox_rule', topic: b.dataset.topic || null, store: b.dataset.store || null, owner_id: null }, 'Rule removed.'), m_off: () => runInbox({ action: 'inbox_disconnect' }, 'The shared inbox is disconnected. Your list stays.'),
-    team: async () => { teamOff();ui.evening = false;if (!await runTeam({ action: 'team' })) return;host.querySelector('h1').focus(); },
-    t_open: (b) => { ui.item = item(b).id;ui.edit = ui.paying = ui.compose = null;ui.say = '';paint();host.querySelector(`[data-item="${CSS.escape(ui.item)}"] .fdk-acts button`)?.focus(); },
+    m_done: (b) => tell(b, { status: 'done' }, 'Moved to Done.', true), m_wait: (b) => tell(b, { status: 'waiting' }, 'Set aside until they answer.', true), m_reopen: (b) => tell(b, { status: 'open' }, 'Back on the list.', true), m_share: (b) => tell(b, { held: false }, 'It can go to anyone on the team now.'),
+    m_off: () => runInbox({ action: 'inbox_disconnect' }, 'The shared inbox is disconnected. Your list stays.'),
+    team: async () => { teamOff();ui.evening = false;if (!await runTeam({ action: 'team' })) return;host.querySelector('h1').focus(); }, settings: () => { teamOff();ui.settings = true;ui.evening = false;ui.say = '';paint(); },
+    t_open: (b) => { ui.item = item(b).id;ui.edit = ui.paying = ui.compose = null;ui.say = '';paint();top();host.querySelector('[data-item] .fdk-acts button')?.focus({ preventScroll: true }); },
     t_bill: blank('bill'), t_todo: blank('todo'), t_close: () => { ui.edit = null;paint(); }, t_pay: (b) => { ui.paying = ui.item = item(b).id;ui.edit = ui.compose = null;paint();host.querySelector('[name=paid_on]')?.focus(); }, t_unpay: () => { ui.paying = null;paint(); },
     t_done: (b) => change(b, { status: 'done' }, 'Done. You can undo it under Finished.'), t_agree: (b) => change(b, { amount_state: 'agreed' }, 'Counted in what’s left to pay.'), t_take: (b) => change(b, { owner_id: ui.team.me }, 'It’s yours.'), t_reopen: (b) => change(b, { status: 'open' }, 'Back on the list.'),
     t_edit: (b) => { const i = item(b);ui.item = i.id;ui.edit = { ...i, item_id: i.id, amount: i.amount_cents ? (i.amount_cents / 100).toFixed(2) : '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); },
     t_write: (b) => { const i = item(b), mail = i.contact_email || !live(v, 'slack');ui.item = i.id;ui.edit = ui.paying = null;ui.compose = { item_id: i.id, provider: mail ? 'google' : 'slack', to: mail ? i.contact_email || '' : '', label: mail ? i.contact_name || i.contact_email || '' : '', ...i.starter };ui.say = '';paint();(host.querySelector('[name=ask]') || host.querySelector('.fdk-send [name=body]'))?.focus(); },
     share: (b) => { const t = task(b);ui.at = t.id;ui.share = { id: t.id, title: t.title, due_on: t.due_on || '' };ui.compose = null;ui.say = '';paint();host.querySelector('[data-form=share] [name=title]')?.focus(); }, unshare: () => { ui.share = null;paint(); },
-    start: () => { const back = ui.team || ui.box;teamOff();ui.evening = false;ui.say = '';return back ? run({ action: 'view' }) : paint(); }, evening: () => { teamOff();ui.evening = true;ui.compose = null;ui.say = '';paint(); },
+    start: () => { const back = ui.team;teamOff();ui.evening = false;ui.say = '';return back ? run({ action: 'view' }) : paint(); }, evening: () => { teamOff();ui.evening = true;ui.compose = null;ui.say = '';paint(); },
     brief: async () => { ui.busy = true;ui.say = '';paint();ui.busy = false;const ok = await run({ action: 'brief' });if (ok) host.querySelector('h1').focus(); },
-    open: (b) => { ui.at = task(b).id;ui.compose = ui.share = null;ui.say = '';paint();host.querySelector(`[data-task="${CSS.escape(ui.at)}"] .fdk-acts button`)?.focus(); },
+    open: (b) => { ui.at = task(b).id;ui.compose = ui.share = null;ui.say = '';paint();top();host.querySelector('[data-task] .fdk-acts button')?.focus({ preventScroll: true }); },
     done: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'done' }, 'Done. You can undo it under Wrap up.'), drop: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'dismissed' }, 'Dropped. It won’t come back.'),
     tomorrow: (b) => run({ action: 'update_task', task_id: task(b).id, due_on: addDays(v.day, 1) }, 'Moved to tomorrow.'), reopen: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'open' }),
     all_tomorrow: async () => { for (const t of [...v.first, ...v.more]) if (!await run({ action: 'update_task', task_id: t.id, due_on: addDays(v.day, 1) })) return;ui.say = 'Everything still open is set for tomorrow.';paint(); },
@@ -304,7 +322,6 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
   };
   host.onclick = (e) => { const b = e.target.closest('button[data-act]');if (b && !b.disabled) return acts[b.dataset.act]?.(b); };
   host.onchange = (e) => { const a = e.target.dataset.act;if (a === 'm_owner') return tell(e.target, { owner_id: e.target.value || null }, e.target.value ? 'Handed over.' : 'Nobody has it now.');if (a === 'm_to') { keep();return paint(); }if (a === 'morning') return run({ action: 'save_prefs', morning_brief: e.target.checked, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, 'Saved.');if (a === 'apps') return run({ action: 'save_prefs', apps_access: e.target.value }, 'Saved.'); };
-  host.addEventListener('toggle', (e) => { if (e.target.dataset?.open) ui.open[e.target.dataset.open] = e.target.open; }, true);
   host.oninput = async (e) => {
     if (e.target.name !== 'find') return;const mine = ++find, query = e.target.value;if (query.length < 2) return;await new Promise((r) => setTimeout(r, 300));if (mine !== find) return;
     try { const { people } = await api({ action: 'find_people', query });if (mine !== find || !ui.compose) return;keep();ui.compose.found = people;paint();const i = host.querySelector('[name=find]');i?.focus();i?.setSelectionRange(i.value.length, i.value.length); } catch (x) { ui.say = wording(x.code);keep();paint(); }
@@ -316,7 +333,6 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     if (f.dataset.form === 'share') { keep();const s = ui.share;if (s.busy) return;s.busy = true;try { v = await api({ action: 'share_task', task_id: s.id, title: s.title, due_on: s.due_on || null });ui.share = null;ui.say = 'It’s on the team list now.'; } catch (x) { s.busy = false;s.problem = wording(x.code); } return paint(); }
     if (f.dataset.form === 'paid') return change(f, { status: 'done', paid_on: d.paid_on }, 'Saved as paid. You can undo it under Finished.');
     if (f.dataset.form === 'item') { keep();const { kind, item_id, version } = ui.edit;return runTeam({ action: 'save_item', kind, item_id, version, ...d }, item_id ? 'Saved.' : 'Added.'); }
-    if (f.dataset.form === 'rule') return runInbox({ action: 'inbox_rule', topic: d.topic || null, store: d.store || null, owner_id: d.owner_id }, 'Rule added. Email nobody chose by hand follows it.');
     if (f.dataset.form === 'mail') {
       keep();const m = ui.mail;if (m.checking) return;if (/\[[^\]\n]{1,200}\]/.test(m.body)) { m.problem = 'Fill in the parts in [brackets] first.';return paint(); }
       m.checking = true;m.problem = '';try { m.check = (await api({ action: 'inbox_prepare', thread_id: m.id, newest: m.data.newest, to: m.to, cc: m.cc, body: m.body })).message; } catch (x) { m.problem = wording(x.code); }
@@ -334,31 +350,44 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     // If the answer itself was lost, the message may have gone out: show what the server knows instead of offering to send again.
     catch (x) { c.sending = false;if (x.code) { c.problem = wording(x.code);paint(); } else { ui.compose = null;await run({ action: 'view' });ui.say = 'The connection dropped. Check your sent messages before trying again.';paint(); } }
   };
-  const load = async () => { if (!v) host.innerHTML = '<div class="fdk"><p role="status">Loading your day…</p></div>';try { v = await api({ action: 'view' });if (ui.team) ui.team = await api({ action: 'team' });if (ui.box) ui.box = await api({ action: 'inbox' });paint(); } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; } };
+  const load = async () => {
+    if (!v && !ui.box) host.innerHTML = `<div class="fdk"><p role="status">${email ? 'Opening your email…' : 'Loading your day…'}</p></div>`;
+    try {
+      if (!email) { v = await api({ action: 'view' });if (ui.team) ui.team = await api({ action: 'team' });return paint(); }
+      ui.box = await api({ action: 'inbox' });if (ui.letter && !boxOf(ui.box, ui.letter)) ui.letter = ui.mail = null;
+      const on = ui.box.connection.status === 'active';if (on && !(Date.now() - Date.parse(ui.box.sorted_at) < 5 * 6e4)) return await checkMail(true);if (ui.letter || !on) paint();else await settle();
+    } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; }
+  };
   if (v) paint();return { load, ui };
 }
 
-// ---------- wallet.html: a tab above the others, only when it is switched on for this person ----------
+// ---------- wallet.html: Today and Email above the other pages, only where they are switched on for this person ----------
 function attach() {
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
-  const wanted = new URLSearchParams(location.search).get('today'), isDemo = wanted === 'demo', api = isDemo ? demo() : network, person = () => typeof ME === 'undefined' ? null : ME?.id || null;
-  let on = null, busy = false, landing = !!wanted; // a link to Today wins over the wallet's own first page, until the person clicks something
-  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { landing = false; }, { capture: true, once: true });
-  const mark = (route) => { on.button.classList.toggle('active', route === 'today');on.button.setAttribute('aria-current', route === 'today' ? 'page' : 'false'); };
+  const asked = new URLSearchParams(location.search), wanted = asked.has('email') ? 'email' : asked.has('today') ? 'today' : null, isDemo = [asked.get('email'), asked.get('today')].includes('demo'), api = isDemo ? demo() : network, person = () => typeof ME === 'undefined' ? null : ME?.id || null;
+  let on = null, busy = false, landing = wanted; // a link to one of these pages wins over the wallet's own first page, until the person clicks something
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { landing = null; }, { capture: true, once: true });
+  const mark = (route) => { for (const p of on.pages) { p.button.classList.toggle('active', route === p.route);p.button.setAttribute('aria-current', route === p.route ? 'page' : 'false'); } };
+  const at = (route) => on?.pages.find((p) => p.route === route) || on?.pages[0], jump = () => document.getElementById('ux-jump');
   const old = window.switchTab;window.switchTab = function (route, ...a) {
-    if (route === 'today' && !on) route = 'dashboard';if (on && landing && route === 'dashboard') route = 'today';
-    old(route, ...a);if (!on) return;mark(route);if (route === 'today' && !on.view.ui.compose && !on.view.ui.edit && !on.view.ui.mail) on.view.load();
+    if (['today', 'email'].includes(route)) route = at(route)?.route || 'dashboard';if (on && landing && route === 'dashboard') route = at(landing).route;
+    old(route, ...a);if (!on) return;mark(route);const p = on.pages.find((x) => x.route === route), ui = p?.view.ui;if (p && !ui.compose && !ui.edit && !ui.mail?.body && !ui.mail?.check) p.view.load();
   };
-  const off = () => { on.page.remove();on.button.remove();on = null; };
+  const off = () => { for (const p of on.pages) { p.page.remove();p.button.remove();p.option.remove(); }on = null; };
+  const add = (route, label, options) => {
+    const page = document.createElement('div'), button = document.createElement('button'), option = new Option(label, route);page.className = 'page';page.id = 'page-' + route;main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = route;button.innerHTML = `<span>${label}</span>`;button.onclick = () => window.switchTab(route);
+    jump()?.prepend(option);return { route, page, button, option, view: mount(page, { api, isDemo, ...options }) };
+  };
   const check = async () => {
     const who = person();if (on && on.who !== who) off(); // signed out, or someone else signed in: nothing of theirs stays on screen
     if (on) return place();if (busy || !who) return;busy = true;let first = null;try { first = await api({ action: 'view' }); } catch { /* not switched on for this person */ }
     busy = false;if (!first || person() !== who) return;
-    const page = document.createElement('div'), button = document.createElement('button');page.className = 'page';page.id = 'page-today';main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = 'today';button.innerHTML = '<span>Today</span>';button.onclick = () => window.switchTab('today');
-    on = { who, page, button, view: mount(page, { api, isDemo, first }) };place();if (landing) window.switchTab('today');
+    // A login several people use has no Today: there is nothing personal to show, and nothing personal can be connected.
+    const pages = [...(first.inbox ? [add('email', 'Email', { email: true, wide: () => matchMedia('(min-width:901px)').matches })] : []), ...(first.shared ? [] : [add('today', 'Today', { first })])];if (!pages.length) return;
+    on = { who, pages: pages.reverse() };place();if (landing) window.switchTab(landing);
   };
-  const place = () => { if (nav.hidden) nav.before(on.button);else if (nav.firstChild !== on.button) nav.prepend(on.button); };
+  const place = () => { if (nav.hidden) on.pages.forEach((p) => nav.before(p.button));else if (nav.firstChild !== on.pages[0].button) nav.prepend(...on.pages.map((p) => p.button)); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, core: { html, due, addDays, wording, teamHead, inboxHead } };attach();
+window.FranDesk = { mount, demo, core: { html, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();
 })();

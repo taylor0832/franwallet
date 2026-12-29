@@ -8,6 +8,7 @@
 <form id="verify" hidden><label>Email verification code<input id="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6,10}"></label><button>Verify code</button></form>
 <form id="wiw" hidden autocomplete="off"><h2>Sign in to When I Work</h2><p class="note">Use the administrator login for all your stores. Your password and developer key are used once and never saved. FranWallet keeps only the When I Work session, encrypted, and renews it.</p>
 <label>When I Work email<input id="wiw-email" type="email" autocomplete="off" required></label><label>When I Work password<input id="wiw-password" type="password" autocomplete="off" required></label><label>When I Work developer key<input id="wiw-key" type="password" autocomplete="off" required></label><button>Connect When I Work</button></form>
+<label id="group" hidden>Whose stores<select id="group-choice"></select></label>
 <section id="stores" hidden><h2>Match your stores</h2><p>Check each match, then bring in the last nine weeks and the coming schedule.</p><div id="list"></div><button id="start">Confirm and bring in data</button> <button id="disconnect" class="secondary">Disconnect</button></section>
 <p id="status" role="status"></p><p class="note"><a href="/privacy">Privacy</a></p>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script><script src="/wheniwork.js?v=20261222-1"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script><script src="/wheniwork.js?v=20261229-co-admin-1"></script></body></html>

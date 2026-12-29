@@ -111,14 +111,28 @@ function letterHtml(t, b, ui) {
   const m = ui.mail?.id === t.id ? ui.mail : { id: t.id, loading: true }, sent = b.replies.find((x) => x.thread_id === t.id && x.status === 'sent');
   const give = b.lead && b.people.length > 1 && !t.held && t.status !== 'done' ? choice('owner', 'Who has it?', [['', 'Nobody yet'], ...b.people.map((p) => [p.id, p.id === b.me ? 'You' : p.name])], t.owner_id, 'data-act="m_owner"') : '';
   return `<article class="fdk-letter" data-mail="${E(t.id)}">${btn('m_list', '‹ All email', 'fdk-quiet fdk-back')}<header><h2 tabindex="-1">${E(t.subject)}</h2>${t.title === t.subject ? '' : `<p class="fdk-next">${E(t.title)}</p>`}
-    <div class="fdk-acts">${t.status === 'done' ? btn('m_reopen', 'Put it back') : `${btn('m_done', 'Done')}${t.status === 'open' ? btn('m_wait', 'Waiting on them') : btn('m_reopen', 'Back to to-do')}`}${/^https:\/\//.test(m.data?.url || '') ? `<a class="fdk-btn fdk-quiet" href="${E(m.data.url)}" target="_blank" rel="noopener noreferrer">Open in Gmail</a>` : ''}</div></header>
+    <div class="fdk-acts">${m.data?.people.length && !m.check ? btn('m_reply', 'Reply', 'fdk-main') : ''}${t.status === 'done' ? btn('m_reopen', 'Put it back') : `${btn('m_done', 'Done')}${t.status === 'open' ? btn('m_wait', 'Waiting on them') : btn('m_reopen', 'Back to to-do')}`}${/^https:\/\//.test(m.data?.url || '') ? `<a class="fdk-btn fdk-quiet" href="${E(m.data.url)}" target="_blank" rel="noopener noreferrer">Open in Gmail</a>` : ''}</div></header>
     ${t.held ? `<p class="fdk-note">${HOLD[t.held] || 'This is private'}, so only leads can see it. ${b.lead && t.held !== 'security' ? btn('m_share', 'It’s fine to share') : ''}</p>` : ''}${give}${sent ? `<p>${E(sent.approved_by || 'Someone')} answered ${E(sent.label)} on ${E(when(sent.approved_at))}.</p>` : ''}${openHtml(m, t, b)}</article>`;
 }
-/** The conversation as it is in the mailbox right now, then the answer. */
+/** Email text without the clutter: invisible filler, runs of empty lines, and web addresses longer than what they say. A link always shows the site it really goes to. */
+const site = (u) => { try { const x = new URL(u);return x.username ? '' : x.hostname.replace(/^www\./, ''); } catch { return ''; } };
+function readable(text, repeats = false) {
+  let t = String(text || '').replace(/[\u00ad\u034f\u061c\u200b-\u200f\u2060-\u2064\ufeff]/g, '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+$/gm, '');
+  if (repeats) t = t.replace(/\n+On [^\n]{5,200}(?:\n[^\n]{0,200})?wrote:[^\S\n]*(?:\n(?:>[^\n]*)?)+$/, '') || t;
+  t = t.replace(/\n{3,}/g, '\n\n').trim();
+  const out = [];let at = 0;
+  for (const m of t.matchAll(/[[<(]?\bhttps?:\/\/[^\s\]<>]+[\]>]?/g)) {
+    const wrapped = /^[[<]/.test(m[0]), round = m[0][0] === '(', url = m[0].replace(/^[[<(]/, '').replace(/[\]>]$/, '').replace(/[.,;:!?'")]+$/, ''), host = site(url);if (!host) continue;
+    out.push(E(t.slice(at, m.index)), round ? '(' : '', `<a href="${E(url)}" target="_blank" rel="noopener noreferrer">${E(wrapped || url.length > 60 ? host : url)}</a>`);at = m.index + (wrapped ? m[0].length : (round ? 1 : 0) + url.length);
+  }
+  return out.join('') + E(t.slice(at));
+}
+/** The newest email, the answer, then what came before it. */
 function openHtml(m, t, b) {
   if (m.loading) return '<p role="status">Opening the email…</p>';if (!m.data) return `<p class="fdk-problem" role="alert">${E(m.problem)}</p>`;
-  const one = (x) => `<div class="fdk-mail${x.mine ? ' fdk-ours' : ''}"><p><b>${E(x.mine ? b.address : x.from)}</b> · ${E(when(x.at))}${x.forwarded_by ? ` · forwarded by ${E(x.forwarded_by)}` : ''}</p>${x.note ? `<p class="fdk-note">${E(x.forwarded_by)} wrote: ${E(x.note)}</p>` : ''}<p class="fdk-body">${E(x.text)}</p></div>`;
-  return m.data.messages.map(one).join('') + answerHtml(m, t, b);
+  const one = (x) => `<div class="fdk-mail${x.mine ? ' fdk-ours' : ''}"><p><b>${E(x.mine ? b.address : x.from)}</b> · ${E(when(x.at))}${x.forwarded_by ? ` · forwarded by ${E(x.forwarded_by)}` : ''}</p>${x.note ? `<p class="fdk-note">${E(x.forwarded_by)} wrote: ${E(x.note)}</p>` : ''}<p class="fdk-body">${readable(x.text, m.data.messages.length > 1 && !x.forwarded_by)}</p></div>`;
+  const all = m.data.messages, before = all.slice(0, -1).reverse();
+  return (all.length ? one(all.at(-1)) : '') + answerHtml(m, t, b) + (before.length ? `<h2>Earlier in this conversation</h2>${before.map(one).join('')}` : '');
 }
 function answerHtml(m, t, b) {
   const d = m.data;if (!d.people.length) return '<p>This came from an address that doesn’t take replies.</p>';
@@ -283,7 +297,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
   const teamOff = () => { ui.settings = false;ui.team = ui.edit = ui.paying = ui.compose = ui.item = ui.share = null; };
   const outcome = async (r, team) => { if (team) try { ui.team = await api({ action: 'team' }); } catch { /* the list shows again on the next visit */ } ui.say = r.status === 'sent' ? team ? 'Sent. It stays on the list until you finish it.' : 'Sent.' : r.status === 'unknown' ? 'We can’t tell if that was sent. Check your sent messages before trying again.' : 'That was not sent. ' + wording(r.error);v = r.today;paint(); };
   const acts = {
-    m_sort: () => checkMail(false), m_open: (b) => { ui.say = '';return openMail(letter(b)); }, m_list: () => { stash();ui.mail = ui.letter = null;ui.say = '';paint(); },
+    m_sort: () => checkMail(false), m_open: (b) => { ui.say = '';return openMail(letter(b)); }, m_reply: () => { const a = host.querySelector('[data-form=mail] textarea');a?.scrollIntoView({ block: 'center' });a?.focus({ preventScroll: true }); }, m_list: () => { stash();ui.mail = ui.letter = null;ui.say = '';paint(); },
     m_tab: (b) => { stash();ui.tab = b.dataset.id;ui.say = '';return settle(); }, m_rules: () => { keep();ui.rules = true;ui.say = '';paint();top(); }, m_rules_off: () => { ui.rules = false;ui.say = '';return ui.letter ? paint() : settle(); },
     m_rule: (b) => runInbox({ action: 'inbox_rule', topic: b.dataset.topic || null, store: b.dataset.store || null, owner_id: b.dataset.id || null }, 'Saved.'),
     m_draft: async () => { keep();const m = ui.mail;if (m.wording) return;m.wording = true;m.problem = '';paint();let draft = null;try { draft = (await api({ action: 'inbox_draft', thread_id: m.id })).draft; } catch (e) { m.problem = wording(e.code); }if (ui.mail !== m) return;keep();m.wording = false;if (draft !== null) m.body = draft;paint();host.querySelector('[data-form=mail] textarea')?.focus(); },
@@ -389,5 +403,5 @@ function attach() {
   const place = () => { if (nav.hidden) on.pages.forEach((p) => nav.before(p.button));else if (nav.firstChild !== on.pages[0].button) nav.prepend(...on.pages.map((p) => p.button)); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, core: { html, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();
+window.FranDesk = { mount, demo, core: { html, readable, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();
 })();

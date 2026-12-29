@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const window = { addEventListener() {} }, context = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl });
+const window = { addEventListener() {} }, context = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, URL, Date, Math, Intl });
 vm.runInContext(read('fran-desk.js'), context);
-const { core: { html, emailHtml, due, wording, teamHead }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+const { core: { html, readable, emailHtml, due, wording, teamHead }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
 
 test('one task is open on top; everything else is a plain list, and any of it can be brought up', async () => {
   const v = await demo()({ action: 'view' }), out = html(v, ui()), top = out.slice(0, out.indexOf('<h2>Then</h2>'));
@@ -129,4 +129,26 @@ test('email text is escaped, links must be https, and an unclear send is never o
   const { api, box, out } = await inboxPage(), bad = '<img src=x onerror=alert(1)>', mail = await letter(api, 'm1');for (const t of [...box.open, ...box.waiting, ...box.quiet]) Object.assign(t, { title: bad, from: bad, subject: bad, store: bad });
   Object.assign(mail, { body: bad });Object.assign(mail.data, { url: 'javascript:alert(1)', people: [{ email: bad, label: bad }, { email: 'b', label: bad }], messages: [{ from: bad, at: '2026-12-29', text: bad, forwarded_by: bad, note: bad }] });box.people[1].name = bad;box.replies = [{ id: '1', thread_id: 'm1', status: 'unknown', label: bad }];
   let page = out({ mail });assert.ok(!page.includes('<img') && !page.includes('javascript:'));assert.match(page, /may have been sent/);mail.check = { id: '1', to: bad, label: bad, cc: [bad], subject: bad, body: bad };assert.ok(!out({ mail }).includes('<img'));
+});
+test('an email reads as text: no filler, no pile of blank lines, and a link shows the site it really opens', () => {
+  assert.equal(readable('Hi\u200b there\r\n \r\n\r\n\r\n\r\nBye\u034f \n'), 'Hi there\n\nBye');
+  const long = 'https://www.shop.example/a?x=1&utm_id=' + 'z'.repeat(80);
+  assert.equal(readable(`Pay now\n[${long}] today`), `Pay now\n<a href="${long.replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">shop.example</a> today`);
+  assert.match(readable('See (https://a.example/b).'), /^See \(<a [^>]+>https:\/\/a\.example\/b<\/a>\)\.$/);
+  for (const bad of ['javascript:alert(1)', 'https://bank.example@evil.example/x']) assert.ok(!readable(bad).includes('<a'), bad);
+  assert.ok(!readable('https://a.example/"onclick="x <img src=x onerror=y>').includes('<img'));assert.ok(!/ onclick=/.test(readable('https://a.example/"onclick="x')));
+});
+test('text repeated from an earlier email is left out only when that email is on the page', () => {
+  const t = 'Works for me.\n\nOn Mon, Dec 28, 2026 at 1:00 PM Kim <kim@example.com> wrote:\n\n> Can we meet?\n> Kim';
+  assert.equal(readable(t, true), 'Works for me.');assert.match(readable(t), /Can we meet/);assert.match(readable(t + '\nPS call me', true), /PS call me/);
+});
+test('an email with a long broken-up quote does not freeze the page', () => {
+  const head = 'Hi\n\nOn Monday Kim wrote:';
+  for (const tail of ['\n\n> a'.repeat(1200) + '\nx', '\n'.repeat(6000) + 'x', '\nOn Monday Kim wrote:'.repeat(280) + 'x']) { const t = Date.now();readable(head + tail, true);assert.ok(Date.now() - t < 1000); }
+  assert.equal(readable(head + '\n\n> a'.repeat(1200), true), 'Hi');
+});
+test('the newest email comes first, then the answer, then what came before', async () => {
+  const { api, out: page } = await inboxPage(), data = await api({ action: 'inbox_open', thread_id: 'm1' });data.messages = [{ from: 'A', at: '2026-12-01T10:00:00Z', text: 'OLDEST' }, { from: 'B', at: '2026-12-02T10:00:00Z', text: 'NEWEST' }];
+  const out = page({ mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } });
+  const at = ['data-act="m_reply"', 'NEWEST', 'data-form="mail"', 'Earlier in this conversation', 'OLDEST'].map((x) => out.indexOf(x));assert.ok(at.every((n, i) => n > 0 && (!i || n > at[i - 1])), at.join());
 });

@@ -21,5 +21,10 @@
 .fdk .fdk-check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500;min-height:44px}.fdk-check input{width:20px;height:20px}
 .fdk-done li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0!important}.fdk p.fdk-body{white-space:pre-wrap;color:var(--ink)}
 @media(max-width:600px){.fdk-card{padding:16px}.fdk-add{grid-template-columns:minmax(0,1fr) auto}.fdk-add input[type=date]{grid-column:1/-1;grid-row:2}}
+/* Team list */
+.fdk p.fdk-apart{margin:-12px 0 18px;color:var(--muted);font-size:14px}.fdk-row p{margin-top:3px}.fdk-send{display:grid;gap:14px}.fdk form.fdk-word{grid-template-columns:minmax(0,1fr) auto;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.fdk-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}.fdk-compose details>summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;padding:10px 0;min-height:44px}.fdk-compose details[open]{display:grid;gap:14px}
+.fdk-team{display:grid;gap:3px;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:14px;padding:14px 22px;cursor:pointer}.fdk-team span{color:var(--muted);font-size:14px}.fdk-team b{font-weight:600}.fdk-team:hover{background:#f4f7f4}
+@media(max-width:600px){.fdk-two{grid-template-columns:1fr}.fdk form.fdk-word{grid-template-columns:1fr}.fdk-team{padding:14px 16px}}
 /* A store picker has no meaning on a page about one person's day. */
 #view-wallet .main:has(#page-today.active) #portfolio-scope{display:none}

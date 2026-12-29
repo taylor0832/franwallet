@@ -11,12 +11,16 @@ const ERRORS = {
   MESSAGE_RECIPIENT_INVALID: 'Check who this goes to. Use one email address, or pick someone from Slack.', MESSAGE_EMPTY: 'Write the message first.', MESSAGE_SUBJECT_MISSING: 'Add a subject.', MESSAGE_TOO_LONG: 'That message is too long to send from here.',
   MESSAGE_CHANGED: 'This message changed since you read it. Nothing was sent. Read it again, then send.', MESSAGE_ALREADY_HANDLED: 'This message was already handled. Nothing was sent again.', SENDING_NOT_OPEN_YET: 'Nothing was sent. During the trial you can message only yourself.',
   ACCOUNT_IS_READ_ONLY: 'Nothing was sent. FranWallet can only read this account.', NOT_CONNECTED: 'Connect that account first.', SIGN_IN_REQUIRED: 'That account needs you to sign in again.', SIGN_IN_EXPIRED: 'That sign-in timed out or was already used. Please start again.',
+  NO_TEAM: 'You’re not on a team list yet.', ITEM_CHANGED: 'Someone else changed this a moment ago, so your change wasn’t saved. This is the latest.', ITEM_NOT_FOUND: 'That is no longer on the team list.', ALREADY_ON_TEAM_LIST: 'That is already on the team list.', OWNER_NOT_ON_TEAM: 'That person is not on this team.',
+  AMOUNT_INVALID: 'Check the amount. Use a figure like 1,250.00, or leave it empty.', CONTACT_EMAIL_INVALID: 'Check the email address.', TASK_TITLE_MISSING: 'Say what it is first.', PAID_DATE_MISSING: 'Add the day it was paid.', PAID_DATE_IN_FUTURE: 'The paid date can’t be in the future.',
+  WORDING_LIMIT_REACHED: 'That’s all the help with wording for today. You can still write it yourself.', DRAFT_UNAVAILABLE: 'The wording could not be written just now. You can still write it yourself.', SAY_WHAT_YOU_WANT: 'Say in a few words what you want to tell them.',
   SERVICE_UNREACHABLE: 'That service could not be reached. Try again in a few minutes.', SERVICE_BUSY: 'That service asked us to slow down. Try again in a few minutes.', NOTHING_ALLOWED: 'Nothing was allowed on that screen, so the account wasn’t connected.',
 };
 const wording = (code) => ERRORS[code] || 'Something went wrong. Try again in a moment.';
 const dayText = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const due = (d, today) => !d ? '' : d < today ? 'Overdue' : d === today ? 'Due today' : d === addDays(today, 1) ? 'Tomorrow' : new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const shortDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const due = (d, today) => !d ? '' : d < today ? 'Overdue' : d === today ? 'Due today' : d === addDays(today, 1) ? 'Tomorrow' : shortDay(d);
 const live = (v, p) => v.connections.find((c) => c.provider === p && c.status === 'active');
 
 // ---------- page ----------
@@ -28,16 +32,59 @@ function taskHtml(t, v, ui, now) {
   const from = t.source_label ? (NAME[t.source] ? NAME[t.source] + ' · ' : '') + (t.source_url ? `<a href="${E(t.source_url)}" target="_blank" rel="noopener noreferrer">${E(t.source_label)}</a>` : E(t.source_label)) : 'Added by hand';
   const reply = t.reply && !ui.evening, writing = ui.compose?.task_id === t.id;
   return `<li data-task="${E(t.id)}"><h3>${name}</h3>${ui.evening ? '' : `<p>${from}</p>${t.quote ? `<blockquote>${E(t.quote)}</blockquote>` : ''}`}
-    ${writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}</div>`}</li>`;
+    ${ui.share?.id === t.id ? shareHtml(ui.share) : writing ? composeHtml(ui, v) : `<div class="fdk-acts">${reply ? btn('reply', 'Reply', 'fdk-main') : ''}${btn('done', 'Done', reply || ui.evening ? '' : 'fdk-main')}${btn('tomorrow', 'Tomorrow', 'fdk-quiet')}${btn('drop', 'Drop', 'fdk-quiet')}${v.team && !ui.evening ? btn('share', 'Give to team', 'fdk-quiet') : ''}</div>`}</li>`;
 }
+/** What the team will see, checked and editable first: the title can carry private wording too. */
+const shareHtml = (s) => `<form class="fdk-compose" data-form="share"><p>Your team will see only this title and date. They won’t see the message, who it’s from or a link to it.</p><label>What the team will see<input name="title" required maxlength="200" value="${E(s.title)}" autocomplete="off"></label><label>Due<input type="date" name="due_on" value="${E(s.due_on)}"></label><p class="fdk-problem" role="alert">${E(s.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main">Give to team</button>${btn('unshare', 'Cancel', 'fdk-quiet')}</div></form>`;
 /** Everything that will be sent is on screen, with who it comes from on the button. */
 function composeHtml(ui, v) {
   const c = ui.compose, from = live(v, c.provider), open = [...String(c.body || '').matchAll(/\[[^\]\n]{1,80}\]/g)].length;
   const who = c.provider === 'google' ? `<label>To<input name="to" type="email" required value="${E(c.to)}" autocomplete="off"></label>` : c.to ? `<p class="fdk-to">To <b>${E(c.label)}</b> on Slack ${c.task_id ? '' : btn('unpick', 'Change', 'fdk-quiet')}</p>` : `<label>To<input name="find" placeholder="Name or #channel" autocomplete="off" value="${E(c.find)}"></label><div class="fdk-found">${(c.found || []).map((p) => btn('pick', E(p.label), '', `data-id="${E(p.id)}" data-label="${E(p.label)}"`)).join('')}</div>`;
   const both = !c.task_id && live(v, 'google') && live(v, 'slack') ? `<div class="fdk-seg" role="group" aria-label="Send with">${['google', 'slack'].map((p) => `<button type="button" data-act="service" data-id="${p}" aria-pressed="${c.provider === p}">${NAME[p]}</button>`).join('')}</div>` : '';
+  if (!from && v.connections.some((x) => x.provider === c.provider && x.available === false)) return `<div class="fdk-compose"><p>${NAME[c.provider]} isn’t set up in FranWallet yet.</p>${btn('cancel', 'Close', 'fdk-quiet')}</div>`;
   if (!from) return `<div class="fdk-compose"><p>Connect ${NAME[c.provider]} to send this from here.</p>${btn('connect', 'Connect ' + NAME[c.provider], 'fdk-main', `data-id="${c.provider}"`)}${btn('cancel', 'Cancel', 'fdk-quiet')}</div>`;
   if (!from.can_send) return `<div class="fdk-compose"><p>FranWallet can only read ${E(from.account)}, so it can’t send this.</p>${btn('cancel', 'Close', 'fdk-quiet')}</div>`;
-  return `<form class="fdk-compose" data-form="send">${both}${who}${c.provider === 'google' ? `<label>Subject<input name="subject" required maxlength="200" value="${E(c.subject)}"></label>` : ''}<label>Message<textarea name="body" rows="6" required maxlength="8000">${E(c.body)}</textarea></label>${open ? '<p class="fdk-note">Fill in the parts in [brackets] before you send.</p>' : ''}<p class="fdk-problem" role="alert">${E(c.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main" type="submit">Send ${KIND[c.provider]} from ${E(from.account)}</button>${btn('cancel', 'Cancel', 'fdk-quiet')}</div></form>`;
+  // Its own form, so pressing Enter here can never send the message.
+  const help = c.item_id && v.brief_here !== false ? `<form class="fdk-add fdk-word" data-form="word"><input name="ask" maxlength="500" aria-label="What do you want to say?" placeholder="What do you want to say?" value="${E(c.ask)}"><button class="fdk-btn" ${c.wording ? 'disabled' : ''}>${c.wording ? 'Writing…' : 'Write it for me'}</button></form>` : '';
+  return `<div class="fdk-compose">${help}<form class="fdk-send" data-form="send">${both}${who}${c.provider === 'google' ? `<label>Subject<input name="subject" required maxlength="200" value="${E(c.subject)}"></label>` : ''}<label>Message<textarea name="body" rows="6" required maxlength="8000">${E(c.body)}</textarea></label>${open ? '<p class="fdk-note">Fill in the parts in [brackets] before you send.</p>' : ''}<p class="fdk-problem" role="alert">${E(c.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main" type="submit">Send ${KIND[c.provider]} from ${E(from.account)}</button>${btn('cancel', 'Cancel', 'fdk-quiet')}</div></form></div>`;
+}
+
+// ---------- the team list: shared to-dos and one-time bills ----------
+const money = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const STATE = { unchecked: 'Amount not checked yet', disputed: 'In dispute' };
+function itemHtml(i, t, v, ui, now) {
+  const tag = i.status === 'done' ? '' : due(i.due_on, t.day), late = tag === 'Overdue', bill = i.kind === 'bill', amount = bill ? i.amount_cents ? money(i.amount_cents) : 'No amount yet' : '', name = `${E(i.title)}${tag ? ` <i class="${late ? 'fdk-late' : ''}">${E(tag)}</i>` : ''}`;
+  const owner = t.people.find((p) => p.id === i.owner_id)?.name, line = [amount, i.store, owner ? (i.owner_id === t.me ? 'Yours' : owner) : 'Nobody has this yet'].filter(Boolean).map(E).join(' · ');
+  if (i.id !== now) return `<li data-item="${E(i.id)}"><button type="button" class="fdk-row" data-act="t_open"><h3>${name}</h3><p>${line}</p></button></li>`;
+  if (ui.edit?.item_id === i.id) return `<li data-item="${E(i.id)}">${editHtml(ui.edit, t)}</li>`;
+  const facts = [bill && i.vendor, bill && i.invoice_no && 'Invoice ' + i.invoice_no, bill && STATE[i.amount_state], i.status === 'waiting' && 'Waiting on someone'].filter(Boolean).map(E).join(' · ');
+  const from = i.source_url ? `<p>From <a href="${E(i.source_url)}" target="_blank" rel="noopener noreferrer">${E(i.source_label || NAME[i.source] || 'the source')}</a></p>` : '', wrote = i.wrote ? `<p>${E(i.wrote.by)} wrote to ${E(i.wrote.to)} on ${E(new Date(i.wrote.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}.</p>` : '';
+  const settled = !bill || i.amount_state === 'agreed' && i.amount_cents, acts = ui.paying === i.id
+    ? `<form class="fdk-compose" data-form="paid"><label>Paid on<input type="date" name="paid_on" required max="${E(t.day)}" value="${E(t.day)}"></label><p>This keeps a record for the team. FranWallet doesn’t move any money.</p><div class="fdk-acts"><button class="fdk-btn fdk-main">Save as paid</button>${btn('t_unpay', 'Cancel', 'fdk-quiet')}</div></form>`
+    : ui.compose?.item_id === i.id ? composeHtml(ui, v) : `<div class="fdk-acts">${settled ? bill ? btn('t_pay', 'Mark paid', 'fdk-main') : btn('t_done', 'Done', 'fdk-main') : ''}${btn('t_write', 'Write about it', settled ? '' : 'fdk-main')}${!settled && i.amount_cents ? btn('t_agree', 'Amount is right') : ''}${i.owner_id ? '' : btn('t_take', 'I’ll take it', 'fdk-quiet')}${btn('t_edit', 'Edit', 'fdk-quiet')}</div>`;
+  return `<li data-item="${E(i.id)}"><h3>${name}</h3><p>${line}</p>${facts ? `<p>${facts}</p>` : ''}${i.notes ? `<p class="fdk-body">${E(i.notes)}</p>` : ''}${from}${wrote}${acts}</li>`;
+}
+function editHtml(e, t) {
+  const bill = e.kind === 'bill', field = (name, label, x = '') => `<label>${label}<input name="${name}" value="${E(e[name])}" autocomplete="off" ${x}></label>`, pick = (name, label, all) => `<label>${label}<select name="${name}">${all.map(([k, l]) => `<option value="${E(k)}" ${String(e[name] ?? '') === k ? 'selected' : ''}>${E(l)}</option>`).join('')}</select></label>`;
+  return `<form class="fdk-compose" data-form="item">${field('title', bill ? 'What is it for?' : 'What needs doing?', 'required maxlength="200"')}
+    <div class="fdk-two">${bill ? field('vendor', 'Who gets paid?', 'maxlength="120"') + field('amount', 'Amount', 'inputmode="decimal" placeholder="Leave empty if not known"') : ''}${field('due_on', bill ? 'Pay by' : 'Due', 'type="date"')}${pick('owner_id', 'Who has it?', [['', 'Nobody yet'], ...t.people.map((p) => [p.id, p.name])])}</div>
+    ${bill ? pick('amount_state', 'Is the amount right?', [['unchecked', 'Not checked yet'], ['agreed', 'Yes, we owe this'], ['disputed', 'No, we dispute it']]) : ''}
+    <details ${e.item_id ? 'open' : ''}><summary>More details</summary><div class="fdk-two">${field('store', 'Store', 'maxlength="80"')}${bill ? field('invoice_no', 'Invoice number', 'maxlength="60"') : ''}${field('contact_name', 'Who to write to', 'maxlength="120"')}${field('contact_email', 'Their email', 'type="email"')}${e.item_id ? pick('status', 'Status', [['open', 'Open'], ['waiting', 'Waiting on someone'], ['dropped', 'Take it off the list']]) : ''}</div><label>Notes<textarea name="notes" rows="3" maxlength="1000">${E(e.notes)}</textarea></label></details>
+    <p class="fdk-problem" role="alert">${E(e.problem)}</p><div class="fdk-acts"><button class="fdk-btn fdk-main">${e.item_id ? 'Save' : bill ? 'Add bill' : 'Add to-do'}</button>${btn('t_close', 'Cancel', 'fdk-quiet')}</div></form>`;
+}
+/** One next step on top. Everything else is folded, with its count, until the person opens it. */
+function teamHtml(t, v, ui) {
+  const now = t.items.some((i) => i.id === ui.item) ? ui.item : t.next, first = t.items.find((i) => i.id === t.next), rest = t.items.filter((i) => i.id !== t.next), list = (is) => `<ul>${is.map((i) => itemHtml(i, t, v, ui, now)).join('')}</ul>`;
+  const fold = (key, label, is) => is.length ? `<details class="fdk-more" data-open="${key}" ${ui.open[key] || is.some((i) => i.id === ui.item) ? 'open' : ''}><summary>${label} · ${is.length}</summary><div class="fdk-card">${list(is)}</div></details>` : '';
+  const at = (kind) => rest.filter((i) => i.status === 'open' && i.kind === kind), adding = ui.edit && !ui.edit.item_id;
+  return `<section class="fdk-card"><h2>${first ? 'First' : 'Nothing here needs you'}</h2>${first ? list([first]) : '<p>What’s left is with someone else, or waiting on an answer.</p>'}${adding ? editHtml(ui.edit, t) : `<div class="fdk-acts">${btn('t_bill', 'Add a bill', 'fdk-quiet')}${btn('t_todo', 'Add a to-do', 'fdk-quiet')}</div>`}</section>
+    ${fold('bills', 'Bills', at('bill'))}${fold('todos', 'To-dos', at('todo'))}${fold('waiting', 'Waiting on someone', rest.filter((i) => i.status === 'waiting'))}
+    ${t.ended.length ? `<details class="fdk-more" data-open="ended" ${ui.open.ended ? 'open' : ''}><summary>Finished in the last week · ${t.ended.length}</summary><div class="fdk-card"><ul class="fdk-done">${t.ended.map((i) => `<li data-item="${E(i.id)}"><span>${E(i.title)}${i.paid_on ? ` · paid ${E(shortDay(i.paid_on))}` : i.status === 'dropped' ? ' · taken off' : ''}</span> ${btn('t_reopen', 'Undo', 'fdk-quiet')}</li>`).join('')}</ul></div></details>` : ''}`;
+}
+/** Only agreed amounts make the headline. What isn't settled is said next to it, never added in. */
+function teamHead({ totals: s, full }) {
+  const head = s.agreed ? `${money(s.agreed_cents)} to pay${s.late ? s.late_cents === s.agreed_cents ? ', all of it late' : `, ${money(s.late_cents)} of it late` : ''}` : 'No agreed bills to pay', more = [s.unsettled && `${plural(s.unsettled, 'more bill')} not settled yet (${money(s.unsettled_cents)})`, s.no_amount && `${plural(s.no_amount, 'bill')} with no amount`, full === false && 'more on the list than this page can add up'].filter(Boolean);
+  return [head, more.length ? 'Not counted: ' + more.join(', ') + '.' : ''];
 }
 function waitingHtml(v) {
   const list = v.messages.filter((m) => m.status === 'draft' && m.by_app || m.status === 'unknown' || m.status === 'failed');if (!list.length) return '';
@@ -65,13 +112,15 @@ function html(v, ui) {
   const start = `<section class="fdk-card"><h2>${v.first.length ? 'First' : 'Your list is clear'}</h2>${v.first.length ? list(v.first) : '<p>Nothing is waiting on you.</p>'}${add}</section>
     ${v.more.length ? `<details class="fdk-more" data-open="more" ${ui.open.more ? 'open' : ''}><summary>${v.more.length} more when you’re ready</summary><div class="fdk-card">${list(v.more)}</div></details>` : ''}
     ${v.later.length ? `<details class="fdk-more" data-open="later" ${ui.open.later ? 'open' : ''}><summary>${v.later.length} set for later</summary><div class="fdk-card">${list(v.later)}</div></details>` : ''}`;
+  const team = v.team?.next && !ui.evening ? `<button type="button" class="fdk-team" data-act="team"><span>Next for you on the team list</span><b>${E(v.team.next.title)}</b></button>` : '';
   const sent = v.messages.filter((m) => m.status === 'sent' && m.sent_at && new Date(m.sent_at).toDateString() === new Date().toDateString()).length;
   const wrap = `<section class="fdk-card"><h2>Finished today</h2>${v.done_today.length ? `<ul class="fdk-done">${v.done_today.map((t) => `<li data-task="${E(t.id)}">${E(t.title)} ${btn('reopen', 'Undo', 'fdk-quiet')}</li>`).join('')}</ul>` : '<p>Nothing checked off yet.</p>'}${sent ? `<p>${sent} message${sent > 1 ? 's' : ''} sent.</p>` : ''}</section>
     <section class="fdk-card"><h2>${open.length ? 'Still open' : 'Nothing left open'}</h2>${open.length ? list(open) + `<div class="fdk-acts">${btn('all_tomorrow', 'Move all to tomorrow', 'fdk-main')}</div>` : '<p>You’re done for today.</p>'}</section>`;
-  return `<div class="fdk ph-no-capture"><header><p>${E(dayText(v.day))}${ui.demo ? ' · Made-up example. Nothing here is sent.' : ''}</p><h1 tabindex="-1">${E(ui.evening ? 'Close out the day' : v.brief?.headline || (some ? 'Ready when you are' : 'Start your day here'))}</h1>
-    <div class="fdk-bar"><div class="fdk-seg" role="group" aria-label="View"><button type="button" data-act="start" aria-pressed="${!ui.evening}">Start the day</button><button type="button" data-act="evening" aria-pressed="${!!ui.evening}">Wrap up</button></div>${some && v.brief_here !== false && !ui.evening ? btn('brief', ui.busy ? 'Reading your messages…' : v.brief ? 'Refresh' : 'Get my brief', v.brief ? 'fdk-quiet' : 'fdk-main', ui.busy ? 'disabled' : '') : ''}${live(v, 'google') || live(v, 'slack') ? btn('write', 'New message', 'fdk-quiet') : ''}</div></header>
-    <p class="fdk-say" role="status">${E(ui.say)}</p>${failed.length && !ui.evening ? `<p class="fdk-note">${E(failed.join(' and '))} couldn’t be read, so this brief may be missing something.</p>` : ''}${lapsed.map((c) => `<p class="fdk-note">${NAME[c.provider]} needs you to sign in again. ${btn('connect', 'Sign in', '', `data-id="${c.provider}"`)}</p>`).join('')}
-    ${ui.compose && !ui.compose.task_id ? `<section class="fdk-card"><h2>New message</h2>${composeHtml(ui, v)}</section>` : ''}${waitingHtml(v)}${ui.evening ? wrap : (some || lapsed.length || v.brief ? '' : startHtml(v)) + start}${accountsHtml(v, ui)}</div>`;
+  const onTeam = ui.team, [head, apart] = onTeam ? teamHead(onTeam) : [];
+  return `<div class="fdk ph-no-capture"><header><p>${E(dayText(v.day))}${ui.demo ? ' · Made-up example. Nothing here is sent.' : ''}</p><h1 tabindex="-1">${E(onTeam ? head : ui.evening ? 'Close out the day' : v.brief?.headline || (some ? 'Ready when you are' : 'Start your day here'))}</h1>${apart ? `<p class="fdk-apart">${E(apart)}</p>` : ''}
+    <div class="fdk-bar"><div class="fdk-seg" role="group" aria-label="View"><button type="button" data-act="start" aria-pressed="${!ui.evening && !onTeam}">Start the day</button>${v.team ? `<button type="button" data-act="team" aria-pressed="${!!onTeam}">Team list</button>` : ''}<button type="button" data-act="evening" aria-pressed="${!!ui.evening && !onTeam}">Wrap up</button></div>${some && v.brief_here !== false && !ui.evening && !onTeam ? btn('brief', ui.busy ? 'Reading your messages…' : v.brief ? 'Refresh' : 'Get my brief', v.brief ? 'fdk-quiet' : 'fdk-main', ui.busy ? 'disabled' : '') : ''}${!onTeam && (live(v, 'google') || live(v, 'slack')) ? btn('write', 'New message', 'fdk-quiet') : ''}</div></header>
+    <p class="fdk-say" role="status">${E(ui.say)}</p>${failed.length && !ui.evening && !onTeam ? `<p class="fdk-note">${E(failed.join(' and '))} couldn’t be read, so this brief may be missing something.</p>` : ''}${lapsed.map((c) => `<p class="fdk-note">${NAME[c.provider]} needs you to sign in again. ${btn('connect', 'Sign in', '', `data-id="${c.provider}"`)}</p>`).join('')}
+    ${onTeam ? teamHtml(onTeam, v, ui) + '</div>' : `${ui.compose && !ui.compose.task_id ? `<section class="fdk-card"><h2>New message</h2>${composeHtml(ui, v)}</section>` : ''}${waitingHtml(v)}${ui.evening ? wrap : (some || lapsed.length || v.brief ? '' : startHtml(v)) + start + team}${accountsHtml(v, ui)}</div>`}`;
 }
 
 // ---------- made-up example ----------
@@ -83,16 +132,28 @@ function demo() {
     t('4', 'Pick a repair quote for the walk-in cooler', { kind: 'decide', source: 'google', source_label: 'Cold Air Service · Two quotes', quote: 'Let us know which of the two quotes you prefer' }), t('5', 'Order holiday boxes'), t('6', 'Review January labor plan', { due_on: addDays(day, 3), source: 'granola', source_label: 'Labor planning', quote: 'Review the January plan together' })];
   const done = [], messages = [];let prefs = { timezone: 'America/Denver', morning_brief: true, apps_access: 'off' }, people = [];
   const connections = [['google', 'you@example.com', true], ['slack', 'Sample Team', true], ['granola', 'you@example.com', false]].map(([provider, account, can_send]) => ({ provider, account, can_send, can_read: true, status: 'active' }));
+  const it = (id, kind, title, x) => ({ id, kind, title, store: null, owner_id: null, due_on: null, status: 'open', notes: null, vendor: null, amount_cents: null, invoice_no: null, amount_state: 'unchecked', paid_on: null, contact_name: null, contact_email: null, source: 'manual', source_url: null, version: 1, wrote: null, ...x });
+  const items = [it('b1', 'bill', 'Pay the plumber for the new sink', { store: 'Northside', owner_id: 'me', due_on: addDays(day, -2), vendor: 'Pipe Co', amount_cents: 123450, invoice_no: 'A-77', amount_state: 'agreed', contact_name: 'Pat Lee', contact_email: 'pat@example.com' }), it('b2', 'bill', 'Attorney’s December invoice', { owner_id: 'me', due_on: addDays(day, 4), vendor: 'Reed Law', amount_cents: 480000, notes: 'Two owners may be splitting this. Check the share before paying.', contact_name: 'Dana Reed', contact_email: 'dana@example.com' }), it('b3', 'bill', 'Late rent charge', { store: 'Lakeview', owner_id: 'ben', vendor: 'Lakeview Center', amount_cents: 91200, amount_state: 'disputed' }), it('b4', 'bill', 'Oven repair', { store: 'Lakeview', vendor: 'Hot Line Service' }),
+    it('t1', 'todo', 'Replace the walk-in door seal', { store: 'Northside', due_on: addDays(day, 2) }), it('t2', 'todo', 'Send the new hire paperwork', { store: 'Lakeview', owner_id: 'ben' }), it('t3', 'todo', 'Landlord to approve the new sign', { store: 'Northside', owner_id: 'me', status: 'waiting', wrote: { by: 'You', to: 'Lakeview Center', at: new Date().toISOString() } })];
+  const teamView = () => {
+    const on = items.filter((i) => ['open', 'waiting'].includes(i.status)).sort((p, q) => String(p.due_on || '9').localeCompare(String(q.due_on || '9'))), bills = on.filter((i) => i.kind === 'bill'), sum = (l) => l.reduce((n, i) => n + i.amount_cents, 0), ok = bills.filter((i) => i.amount_state === 'agreed' && i.amount_cents), un = bills.filter((i) => i.amount_state !== 'agreed' && i.amount_cents), late = ok.filter((i) => i.due_on && i.due_on < day), open = on.filter((i) => i.status === 'open');
+    const starter = (i) => ({ subject: i.invoice_no ? 'Invoice ' + i.invoice_no : i.title, body: `Hi${i.contact_name ? ' ' + i.contact_name.split(' ')[0] : ''},\n\n${i.kind === 'bill' && i.amount_state !== 'agreed' ? 'Could you send me the bill, with the amount owed and the due date?' : i.kind === 'bill' ? `We have your bill down as ${money(i.amount_cents)}. We plan to pay it on [date].` : '[What you want to say]'}\n\nThanks` });
+    return JSON.parse(JSON.stringify({ day, team: 'Sample stores', me: 'me', people: [{ id: 'me', name: 'You' }, { id: 'ben', name: 'Ben' }], next: (open.find((i) => i.owner_id === 'me') || open.find((i) => !i.owner_id))?.id || null, items: on.map((i) => ({ ...i, starter: starter(i) })), ended: items.filter((i) => !on.includes(i)), totals: { agreed_cents: sum(ok), agreed: ok.length, unsettled_cents: sum(un), unsettled: un.length, no_amount: bills.filter((i) => !i.amount_cents).length, late_cents: sum(late), late: late.length } }));
+  };
   return async (b) => {
+    if (b.action === 'save_item') { let i = items.find((y) => y.id === b.item_id);if (!i) items.push(i = it(String(Math.random()), b.kind, b.title));for (const k of Object.keys(i)) if (b[k] !== undefined && !['kind', 'version'].includes(k)) i[k] = b[k] || null;if (b.amount !== undefined) i.amount_cents = Math.round(Number(String(b.amount).replace(/[$,]/g, '')) * 100) || null;if (b.status && b.status !== 'done') i.paid_on = null;i.version++; }
+    if (['team', 'save_item'].includes(b.action)) return teamView();
+    if (b.action === 'write_message') { const i = items.find((y) => y.id === b.item_id);return { subject: i.title, body: `Hi${i.contact_name ? ' ' + i.contact_name.split(' ')[0] : ''},\n\n${b.ask.replace(/[.\s]*$/, '.')}\n\nThanks` }; }
     const x = tasks.find((y) => y.id === b.task_id) || done.find((y) => y.id === b.task_id);
     if (b.action === 'update_task') { if (b.due_on) x.due_on = b.due_on;if (b.status) { x.status = b.status;tasks = tasks.filter((y) => y !== x);if (done.includes(x)) done.splice(done.indexOf(x), 1);if (b.status === 'done') done.unshift(x);if (b.status === 'open') tasks.unshift(x); } }
     if (b.action === 'add_task') tasks.push(t(String(Math.random()), b.title, { due_on: b.due_on || null }));
     if (b.action === 'save_prefs') prefs = { ...prefs, ...b };if (b.action === 'add_person') people.push({ provider: b.provider, recipient: b.to, label: b.to });if (b.action === 'remove_person') people = people.filter((p) => p.recipient !== b.to);
     if (b.action === 'find_people') return { people: [{ id: 'U0000BEN1', label: 'Ben' }, { id: 'C0000OPS1', label: '#operations' }].filter((p) => p.label.toLowerCase().includes(b.query.toLowerCase())) };
-    if (b.action === 'prepare_message') { const m = { id: String(messages.length), provider: b.provider, to: b.to, label: b.label || b.to, subject: b.subject, body: b.body, fingerprint: 'x', status: 'draft', task_id: b.task_id };messages.unshift(m);return { message: m }; }
-    if (b.action === 'send_message') { const m = messages.find((y) => y.id === b.message_id);m.status = 'sent';m.sent_at = new Date().toISOString();const y = tasks.find((z) => z.id === m.task_id);if (y) { tasks = tasks.filter((z) => z !== y);done.unshift(y); } }
+    if (b.action === 'prepare_message') { const m = { id: String(messages.length), provider: b.provider, to: b.to, label: b.label || b.to, subject: b.subject, body: b.body, fingerprint: 'x', status: 'draft', task_id: b.task_id, item_id: b.item_id };messages.unshift(m);return { message: m }; }
+    if (b.action === 'send_message') { const m = messages.find((y) => y.id === b.message_id);m.status = 'sent';m.sent_at = new Date().toISOString();const y = tasks.find((z) => z.id === m.task_id);if (y) { tasks = tasks.filter((z) => z !== y);done.unshift(y); }const i = items.find((z) => z.id === m.item_id);if (i) i.wrote = { by: 'You', to: m.label, at: m.sent_at }; }
+    if (b.action === 'share_task') { tasks = tasks.filter((y) => y !== x);items.push(it('s' + x.id, 'todo', b.title, { due_on: b.due_on })); }
     const rank = (y) => y.due_on && y.due_on <= day ? 0 : y.kind === 'do' ? 2 : 1, now = tasks.filter((y) => !y.due_on || y.due_on <= day).sort((p, q) => rank(p) - rank(q));
-    const view = { day, brief: { headline: 'Dana needs the December sales report today.', sources: [] }, first: now.slice(0, 3), more: now.slice(3), later: tasks.filter((y) => y.due_on > day), done_today: [...done], messages, connections, prefs, people, sending: 'on' };
+    const view = { day, brief: { headline: 'Dana needs the December sales report today.', sources: [] }, first: now.slice(0, 3), more: now.slice(3), later: tasks.filter((y) => y.due_on > day), done_today: [...done], messages, connections, prefs, people, sending: 'on', team: { yours: items.filter((i) => i.owner_id === 'me' && i.status === 'open').length, next: items.find((i) => i.owner_id === 'me' && i.status === 'open') || null } };
     return b.action === 'send_message' ? { status: 'sent', today: view } : view;
   };
 }
@@ -104,21 +165,36 @@ async function network(body) {
   if (!r.ok || j.error) throw Object.assign(Error(), { code: j.error });return j; // no code: we don't know what happened
 }
 function mount(host, { api = network, isDemo = false, go = (u) => location.assign(u), first = null } = {}) {
-  let v = first, find = 0;const ui = { open: {}, evening: false, compose: null, say: '', demo: isDemo, at: null, busy: false };
-  const paint = () => { host.innerHTML = html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value; };
+  let v = first, find = 0;const ui = { open: {}, evening: false, compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null, share: null };
+  const paint = () => { host.innerHTML = html(v, ui); }, keep = () => { const f = host.querySelector('[data-form=send]');if (f && ui.compose) for (const k of ['to', 'subject', 'body', 'find']) if (f.elements[k]) ui.compose[k] = f.elements[k].value;const w = host.querySelector('[data-form=word]');if (w && ui.compose) ui.compose.ask = w.elements.ask.value;const e = host.querySelector('[data-form=item]');if (e && ui.edit) Object.assign(ui.edit, Object.fromEntries(new FormData(e)));const s = host.querySelector('[data-form=share]');if (s && ui.share) Object.assign(ui.share, Object.fromEntries(new FormData(s))); };
   const run = async (body, say = '') => { try { v = await api(body);ui.say = say;paint();return true; } catch (e) { keep();ui.say = wording(e.code);paint();return false; } };
   const task = (e) => { const id = e.closest('[data-task]')?.dataset.task;return [...v.first, ...v.more, ...v.later, ...v.done_today].find((t) => t.id === id); };
-  const outcome = (r) => { ui.say = r.status === 'sent' ? 'Sent.' : r.status === 'unknown' ? 'We can’t tell if that was sent. Check your sent messages before trying again.' : 'That was not sent. ' + wording(r.error);v = r.today;paint(); };
+  const item = (e) => { const id = e.closest('[data-item]')?.dataset.item;return [...ui.team.items, ...ui.team.ended].find((i) => i.id === id); };
+  /** Change the team list. If someone else got there first, show their version instead of writing over it. */
+  const runTeam = async (body, say = '') => {
+    try { ui.team = await api(body);ui.edit = ui.paying = null;ui.compose = null;ui.say = say;paint();return true; }
+    catch (e) { keep();if (e.code === 'ITEM_CHANGED') { try { ui.team = await api({ action: 'team' });ui.edit = ui.paying = null; } catch { /* the message below still holds */ } } if (ui.edit) ui.edit.problem = wording(e.code);ui.say = ui.edit ? '' : wording(e.code);paint();return false; }
+  };
+  const change = (b, x, say) => { const i = item(b);return runTeam({ action: 'save_item', item_id: i.id, version: i.version, ...x }, say); }, blank = (kind) => () => { ui.edit = { kind, amount_state: 'unchecked', owner_id: '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); };
+  const teamOff = () => { ui.team = ui.edit = ui.paying = ui.compose = ui.item = ui.share = null; };
+  const outcome = async (r, team) => { if (team) try { ui.team = await api({ action: 'team' }); } catch { /* the list shows again on the next visit */ } ui.say = r.status === 'sent' ? team ? 'Sent. It stays on the list until you finish it.' : 'Sent.' : r.status === 'unknown' ? 'We can’t tell if that was sent. Check your sent messages before trying again.' : 'That was not sent. ' + wording(r.error);v = r.today;paint(); };
   const acts = {
-    start: () => { ui.evening = false;ui.say = '';paint(); }, evening: () => { ui.evening = true;ui.compose = null;ui.say = '';paint(); },
+    team: async () => { teamOff();ui.evening = false;if (!await runTeam({ action: 'team' })) return;host.querySelector('h1').focus(); },
+    t_open: (b) => { ui.item = item(b).id;ui.edit = ui.paying = ui.compose = null;ui.say = '';paint();host.querySelector(`[data-item="${CSS.escape(ui.item)}"] .fdk-acts button`)?.focus(); },
+    t_bill: blank('bill'), t_todo: blank('todo'), t_close: () => { ui.edit = null;paint(); }, t_pay: (b) => { ui.paying = ui.item = item(b).id;ui.edit = ui.compose = null;paint();host.querySelector('[name=paid_on]')?.focus(); }, t_unpay: () => { ui.paying = null;paint(); },
+    t_done: (b) => change(b, { status: 'done' }, 'Done. You can undo it under Finished.'), t_agree: (b) => change(b, { amount_state: 'agreed' }, 'Counted in what’s left to pay.'), t_take: (b) => change(b, { owner_id: ui.team.me }, 'It’s yours.'), t_reopen: (b) => change(b, { status: 'open' }, 'Back on the list.'),
+    t_edit: (b) => { const i = item(b);ui.item = i.id;ui.edit = { ...i, item_id: i.id, amount: i.amount_cents ? (i.amount_cents / 100).toFixed(2) : '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); },
+    t_write: (b) => { const i = item(b), mail = i.contact_email || !live(v, 'slack');ui.item = i.id;ui.edit = ui.paying = null;ui.compose = { item_id: i.id, provider: mail ? 'google' : 'slack', to: mail ? i.contact_email || '' : '', label: mail ? i.contact_name || i.contact_email || '' : '', ...i.starter };ui.say = '';paint();(host.querySelector('[name=ask]') || host.querySelector('.fdk-send [name=body]'))?.focus(); },
+    share: (b) => { const t = task(b);ui.at = t.id;ui.share = { id: t.id, title: t.title, due_on: t.due_on || '' };ui.compose = null;ui.say = '';paint();host.querySelector('[data-form=share] [name=title]')?.focus(); }, unshare: () => { ui.share = null;paint(); },
+    start: () => { const back = ui.team;teamOff();ui.evening = false;ui.say = '';return back ? run({ action: 'view' }) : paint(); }, evening: () => { teamOff();ui.evening = true;ui.compose = null;ui.say = '';paint(); },
     brief: async () => { ui.busy = true;ui.say = '';paint();ui.busy = false;const ok = await run({ action: 'brief' });if (ok) host.querySelector('h1').focus(); },
-    open: (b) => { ui.at = task(b).id;ui.compose = null;ui.say = '';paint();host.querySelector(`[data-task="${CSS.escape(ui.at)}"] .fdk-acts button`)?.focus(); },
+    open: (b) => { ui.at = task(b).id;ui.compose = ui.share = null;ui.say = '';paint();host.querySelector(`[data-task="${CSS.escape(ui.at)}"] .fdk-acts button`)?.focus(); },
     done: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'done' }, 'Done. You can undo it under Wrap up.'), drop: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'dismissed' }, 'Dropped. It won’t come back.'),
     tomorrow: (b) => run({ action: 'update_task', task_id: task(b).id, due_on: addDays(v.day, 1) }, 'Moved to tomorrow.'), reopen: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'open' }),
     all_tomorrow: async () => { for (const t of [...v.first, ...v.more]) if (!await run({ action: 'update_task', task_id: t.id, due_on: addDays(v.day, 1) })) return;ui.say = 'Everything still open is set for tomorrow.';paint(); },
     reply: (b) => { const t = task(b);ui.at = t.id;ui.compose = { task_id: t.id, provider: t.reply.provider, to: t.reply.to, label: t.reply.label, subject: t.reply.subject, body: t.reply.text };ui.say = '';paint();host.querySelector('textarea')?.focus(); },
     write: () => { ui.compose = { provider: live(v, 'google') ? 'google' : 'slack', to: '', subject: '', body: '' };ui.say = '';paint();host.querySelector('.fdk-compose input')?.focus(); },
-    service: (b) => { keep();ui.compose = { ...ui.compose, provider: b.dataset.id, to: '', label: '', found: [], find: '' };paint(); }, cancel: () => { ui.compose = null;paint(); },
+    service: (b) => { keep();const i = b.dataset.id === 'google' && ui.compose.item_id ? item(b) : null;ui.compose = { ...ui.compose, provider: b.dataset.id, to: i?.contact_email || '', label: i?.contact_name || '', found: [], find: '' };paint(); }, cancel: () => { ui.compose = null;paint(); },
     pick: (b) => { keep();ui.compose.to = b.dataset.id;ui.compose.label = b.dataset.label;paint(); }, unpick: () => { keep();ui.compose.to = '';paint(); },
     own_claude: () => run({ action: 'save_prefs', apps_access: 'send', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }), look: () => run({ action: 'view' }),
     copy_ask: async () => { try { await navigator.clipboard.writeText(SAY_THIS);ui.say = 'Copied. Paste it into Claude.'; } catch { ui.say = 'Select the text and copy it.'; }paint(); },
@@ -137,14 +213,22 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     e.preventDefault();const f = e.target, d = Object.fromEntries(new FormData(f));
     if (f.dataset.form === 'task') return run({ action: 'add_task', title: d.title, due_on: d.due_on || null }, 'Added.');
     if (f.dataset.form === 'person') return run({ action: 'add_person', provider: 'google', to: d.to });
+    if (f.dataset.form === 'share') { keep();const s = ui.share;if (s.busy) return;s.busy = true;try { v = await api({ action: 'share_task', task_id: s.id, title: s.title, due_on: s.due_on || null });ui.share = null;ui.say = 'It’s on the team list now.'; } catch (x) { s.busy = false;s.problem = wording(x.code); } return paint(); }
+    if (f.dataset.form === 'paid') return change(f, { status: 'done', paid_on: d.paid_on }, 'Saved as paid. You can undo it under Finished.');
+    if (f.dataset.form === 'item') { keep();const { kind, item_id, version } = ui.edit;return runTeam({ action: 'save_item', kind, item_id, version, ...d }, item_id ? 'Saved.' : 'Added.'); }
+    if (f.dataset.form === 'word') {
+      keep();const c = ui.compose;if (c.wording) return;c.wording = true;c.problem = '';paint();
+      try { const w = await api({ action: 'write_message', item_id: c.item_id, ask: c.ask, label: c.label });if (ui.compose !== c) return;keep();Object.assign(c, w, { wording: false }); } catch (x) { if (ui.compose !== c) return;keep();c.wording = false;c.problem = wording(x.code); }
+      return paint();
+    }
     keep();const c = ui.compose;if (c.sending) return;
     if (/\[[^\]\n]{1,80}\]/.test(c.body)) { c.problem = 'Fill in the parts in [brackets] first.';return paint(); }
     c.sending = true;f.querySelector('[type=submit]').disabled = true;
-    try { const { message: m } = await api({ action: 'prepare_message', provider: c.provider, to: c.to, label: c.label || c.to, subject: c.subject, body: c.body, task_id: c.task_id }), r = await api({ action: 'send_message', message_id: m.id, fingerprint: m.fingerprint });ui.compose = null;outcome(r); }
+    try { const { message: m } = await api({ action: 'prepare_message', provider: c.provider, to: c.to, label: c.label || c.to, subject: c.subject, body: c.body, task_id: c.task_id, item_id: c.item_id }), r = await api({ action: 'send_message', message_id: m.id, fingerprint: m.fingerprint });ui.compose = null;await outcome(r, !!c.item_id); }
     // If the answer itself was lost, the message may have gone out: show what the server knows instead of offering to send again.
     catch (x) { c.sending = false;if (x.code) { c.problem = wording(x.code);paint(); } else { ui.compose = null;await run({ action: 'view' });ui.say = 'The connection dropped. Check your sent messages before trying again.';paint(); } }
   };
-  const load = async () => { if (!v) host.innerHTML = '<div class="fdk"><p role="status">Loading your day…</p></div>';try { v = await api({ action: 'view' });paint(); } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; } };
+  const load = async () => { if (!v) host.innerHTML = '<div class="fdk"><p role="status">Loading your day…</p></div>';try { v = await api({ action: 'view' });if (ui.team) ui.team = await api({ action: 'team' });paint(); } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; } };
   if (v) paint();return { load, ui };
 }
 
@@ -157,7 +241,7 @@ function attach() {
   const mark = (route) => { on.button.classList.toggle('active', route === 'today');on.button.setAttribute('aria-current', route === 'today' ? 'page' : 'false'); };
   const old = window.switchTab;window.switchTab = function (route, ...a) {
     if (route === 'today' && !on) route = 'dashboard';if (on && landing && route === 'dashboard') route = 'today';
-    old(route, ...a);if (!on) return;mark(route);if (route === 'today' && !on.view.ui.compose) on.view.load();
+    old(route, ...a);if (!on) return;mark(route);if (route === 'today' && !on.view.ui.compose && !on.view.ui.edit) on.view.load();
   };
   const off = () => { on.page.remove();on.button.remove();on = null; };
   const check = async () => {
@@ -170,5 +254,5 @@ function attach() {
   const place = () => { if (nav.hidden) nav.before(on.button);else if (nav.firstChild !== on.button) nav.prepend(on.button); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, core: { html, due, addDays, wording } };attach();
+window.FranDesk = { mount, demo, core: { html, due, addDays, wording, teamHead } };attach();
 })();

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const window = { addEventListener() {} }, context = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl });
 vm.runInContext(read('fran-desk.js'), context);
-const { core: { html, due, wording }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+const { core: { html, due, wording, teamHead }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
 
 test('three tasks at most are shown first, one of them open; the rest stay folded', async () => {
   const v = await demo()({ action: 'view' }), out = html(v, ui()), first = out.slice(0, out.indexOf('more when you'));
@@ -42,4 +42,46 @@ test('the return page takes the code out of the address before anything loads, t
   let r = await run('?code=a&state=b');assert.deepEqual(r.calls, [['my-desk', { action: 'finish', code: 'a', state: 'b' }, '']]);assert.deepEqual(r.went, ['/wallet?today=1']);
   r = await run('?error=access_denied');assert.equal(r.calls.length, 0);assert.match(r.ids.status.textContent, /Nothing was changed/);
   r = await run('?code=a&state=b', { user: null });assert.equal(r.calls.length, 0);r = await run('?code=a&state=b', { reply: { error: 'SIGN_IN_EXPIRED' } });assert.match(r.ids.status.textContent, /connect again/);assert.equal(r.went.length, 0);
+});
+
+// ---------- the team list ----------
+const teamPage = async (x = {}) => { const api = demo(), v = await api({ action: 'view' }), team = await api({ action: 'team' });return { api, v, team, out: (y = {}) => html(v, ui({ team, ...x, ...y })) }; };
+test('team list: one next step is open, everything else is folded behind a count', async () => {
+  const { out } = await teamPage(), page = out(), first = page.slice(0, page.indexOf('<details'));
+  assert.equal((first.match(/data-item=/g) || []).length, 1);assert.match(first, /Mark paid/);for (const x of ['Bills · 3', 'To-dos · 2', 'Waiting on someone · 1']) assert.ok(page.includes(x), x);assert.ok(!page.includes('Get my brief') && !page.includes('Accounts and settings'));
+});
+test('the headline adds up agreed bills only and says what is left out', async () => {
+  const { team } = await teamPage();assert.deepEqual([...teamHead(team)], ['$1,234.50 to pay, all of it late', 'Not counted: 2 more bills not settled yet ($5,712.00), 1 bill with no amount.']);
+  assert.deepEqual([...teamHead({ totals: { agreed: 0, unsettled: 0, no_amount: 0 } })], ['No agreed bills to pay', '']);
+});
+test('a bill that is not agreed offers a question, not "Mark paid"; marking paid says no money moves', async () => {
+  const { out } = await teamPage(), li = (page, id) => page.slice(page.indexOf(`data-item="${id}"`)).split('</li>')[0];
+  const b2 = li(out({ item: 'b2' }), 'b2');assert.ok(!b2.includes('Mark paid'));assert.match(b2, /fdk-main" data-act="t_write"/);assert.match(b2, /Amount is right/);assert.match(li(out({ paying: 'b1' }), 'b1'), /doesn’t move any money/);
+});
+test('asking for wording is a separate form from sending, so Enter there can not send', async () => {
+  const { team, out } = await teamPage(), i = team.items.find((x) => x.id === 'b1'), page = out({ compose: { item_id: 'b1', provider: 'google', to: i.contact_email, ...i.starter } });
+  const word = page.slice(page.indexOf('data-form="word"'), page.indexOf('data-form="send"'));assert.ok(word.includes('name="ask"') && word.includes('</form>'));assert.match(page, /Send email from you@example\.com/);
+});
+test('without FranWallet’s own Claude key the message box stays and the wording request goes; a service that isn’t set up is not offered', async () => {
+  const { v, team, out } = await teamPage(), i = team.items.find((x) => x.id === 'b1'), compose = { item_id: 'b1', provider: 'google', to: i.contact_email, ...i.starter };
+  v.brief_here = false;let page = out({ compose });assert.ok(!page.includes('data-form="word"') && !page.includes('Write it for me'));assert.match(page, /name="body"/);assert.match(page, /Send email from you@example\.com/);
+  const g = v.connections.find((c) => c.provider === 'google');g.status = 'not_connected';assert.match(out({ compose }), /Connect Gmail/);
+  g.available = false;page = out({ compose });assert.ok(!page.includes('Connect Gmail'));assert.match(page, /Gmail isn’t set up in FranWallet yet/);
+});
+test('running out of wording for the day says so and leaves the person able to write', () => { assert.match(wording('WORDING_LIMIT_REACHED'), /still write it yourself/); });
+test('team records are escaped, and people without a team see nothing new', async () => {
+  const { team, v, out } = await teamPage(), bad = '<img src=x onerror=alert(1)>';for (const i of team.items) Object.assign(i, { title: bad, vendor: bad, store: bad, notes: bad, invoice_no: bad, wrote: { by: bad, to: bad, at: '2026-12-29' }, source_url: 'https://a.example', source_label: bad });team.people[0].name = bad;v.team.next.title = bad;
+  for (const x of [{}, { item: 'b2' }, { edit: { ...team.items[0], item_id: team.items[0].id } }, { team: null }]) assert.ok(!out(x).includes('<img'));
+  v.team = null;const page = html(v, ui());assert.ok(!page.includes('Team list') && !page.includes('Give to team'));
+});
+test('giving a task to the team shows exactly what they will see first, and it can be reworded', async () => {
+  const { api, v, out } = await teamPage(), t = v.first[0], page = html(v, ui({ share: { id: t.id, title: t.title, due_on: t.due_on } })), form = page.slice(page.indexOf('data-form="share"')).split('</form>')[0];
+  assert.match(form, /Your team will see only this title and date/);assert.ok(form.includes('name="title"') && !form.includes(t.source_label) && !form.includes(t.quote));
+  assert.ok(!html(v, ui({ share: { id: t.id, title: '"><img src=x>', due_on: '' } })).includes('<img'));
+  await api({ action: 'share_task', task_id: t.id, title: 'Send the sales report', due_on: null });const team = await api({ action: 'team' }), i = team.items.find((x) => x.id === 's' + t.id);
+  assert.equal(i.title, 'Send the sales report');assert.ok(!JSON.stringify(i).includes('Dana'));assert.ok(out({ team }).includes('Send the sales report'));
+});
+test('finished items show the day they were paid, and can be undone', async () => {
+  const { api, team, out } = await teamPage(), after = await api({ action: 'save_item', item_id: 'b1', version: team.items[0].version, status: 'done', paid_on: '2026-12-28' }), page = out({ team: after });
+  assert.match(page, /Finished in the last week · 1/);assert.match(page, /paid Dec 28/);assert.match(page, /data-act="t_reopen"/);
 });

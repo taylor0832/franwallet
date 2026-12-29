@@ -1,0 +1,25 @@
+/* Today. Same ink, line and button colors as the live wallet (fran-wallet-experience.css). Scoped under .fdk. */
+.fdk{--ink:#173b32;--muted:#566b63;--line:#dce5df;--accent:#a94425;max-width:760px;margin:0 auto;padding:12px 0 60px;color:var(--ink);font-family:'DM Sans',-apple-system,system-ui,sans-serif;display:grid;gap:18px;font-size:15px;line-height:1.5}
+.fdk *{box-sizing:border-box}.fdk h1,.fdk h2,.fdk h3,.fdk p,.fdk ul,.fdk blockquote{margin:0;padding:0}.fdk ul{list-style:none}
+.fdk header>p{color:var(--muted);font-size:14px}.fdk h1{font:600 clamp(25px,4vw,33px)/1.22 'Fraunces',Georgia,serif;letter-spacing:-.015em;margin:6px 0 20px;outline:0;text-wrap:balance}
+.fdk h2{font-size:15px;font-weight:650;color:var(--muted)}.fdk h3{font-size:17px;font-weight:600;line-height:1.35}.fdk h3 i{font:600 12px 'DM Sans',sans-serif;color:#164f43;background:#e5eee6;border-radius:99px;padding:3px 9px;margin-left:4px;white-space:nowrap}.fdk h3 i.fdk-late{color:#8f3417;background:#fbeae4}
+.fdk-bar,.fdk-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fdk-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:grid;gap:12px}.fdk-card p,.fdk-more p{color:var(--muted);font-size:14px}
+.fdk-card li{padding:16px 0}.fdk-card li+li{border-top:1px solid var(--line)}.fdk-card ul li:first-child{padding-top:4px}
+.fdk-card li>.fdk-acts{margin-top:14px}.fdk-row{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:16px 0;margin:-16px 0;cursor:pointer;min-height:44px}.fdk-row h3{font-weight:500}.fdk-row:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#a9bbb0}.fdk a{color:#164f43}
+.fdk blockquote{margin-top:10px;padding:10px 14px;background:#f5f7f4;border-radius:10px;font-size:14px}
+.fdk-btn{font:600 14px 'DM Sans',system-ui,sans-serif;min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid #c9d5cd;background:#fff;color:var(--ink);cursor:pointer}
+.fdk-btn:hover{background:#f4f7f4}.fdk-btn.fdk-main{background:var(--accent);border-color:var(--accent);color:#fff}.fdk-btn.fdk-main:hover{background:#94391e}.fdk-btn.fdk-quiet{border-color:transparent;background:transparent;color:var(--muted);padding:9px 10px}.fdk-btn.fdk-quiet:hover{color:var(--ink);background:#edf1ed}.fdk-btn:disabled{opacity:.6;cursor:default}
+.fdk button:focus-visible,.fdk summary:focus-visible,.fdk input:focus-visible,.fdk select:focus-visible,.fdk textarea:focus-visible,.fdk a:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.fdk-seg{display:inline-flex;background:#e8ede9;border-radius:10px;padding:3px;width:max-content}.fdk-seg button{font:600 14px 'DM Sans',sans-serif;border:0;background:transparent;color:var(--muted);padding:9px 14px;min-height:40px;border-radius:8px;cursor:pointer}.fdk-seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #173b3222}
+.fdk label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}.fdk input:not([type=checkbox]),.fdk textarea,.fdk select{font:400 16px/1.5 'DM Sans',system-ui,sans-serif;color:var(--ink);width:100%;min-height:44px;padding:9px 12px;border:1px solid #c9d5cd;border-radius:10px;background:#fff}
+.fdk-compose{display:grid;gap:14px;margin-top:16px;padding:18px;background:#f5f7f4;border-radius:12px}.fdk-card>.fdk-compose{margin-top:0}.fdk-found{display:flex;gap:8px;flex-wrap:wrap}.fdk-to{display:flex;align-items:center;gap:6px}.fdk-to b{color:var(--ink)}
+.fdk-add{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:8px}.fdk form[data-form=person]{grid-template-columns:minmax(0,1fr) auto}
+.fdk p.fdk-say{font-weight:600;color:#164f43}.fdk p.fdk-say:empty,.fdk p.fdk-problem:empty{display:none}.fdk p.fdk-problem{color:#8f3417;font-weight:600}.fdk p.fdk-note{font-size:14px;color:#6b4a12;background:#fdf5e3;border-radius:10px;padding:10px 14px}
+.fdk-more>summary{cursor:pointer;color:var(--muted);font-weight:600;padding:10px 4px;min-height:44px}.fdk-more[open]{display:grid;gap:12px}
+.fdk-accounts{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 18px}.fdk-accounts li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0!important}.fdk-accounts li+li{border-top:1px solid var(--line)}
+.fdk .fdk-check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500;min-height:44px}.fdk-check input{width:20px;height:20px}
+.fdk-done li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0!important}.fdk p.fdk-body{white-space:pre-wrap;color:var(--ink)}
+@media(max-width:600px){.fdk-card{padding:16px}.fdk-add{grid-template-columns:minmax(0,1fr) auto}.fdk-add input[type=date]{grid-column:1/-1;grid-row:2}}
+/* A store picker has no meaning on a page about one person's day. */
+#view-wallet .main:has(#page-today.active) #portfolio-scope{display:none}

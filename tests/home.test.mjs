@@ -40,3 +40,9 @@ test('no dropdowns or folds, no AI call, and nothing sends', () => {
 test('Home opens first; the dashboard keeps its own place in the menu', () => {
   assert.match(read('wallet.html'), /switchTab\(window\.FranHome\?'home':'dashboard'\)/);assert.match(src, /'Dashboard' : 'Home'/);assert.ok(read('wallet.html').indexOf('fran-home.js') > read('wallet.html').indexOf('fran-desk.js'));
 });
+
+test('a bank connected twice is said plainly, never as "nothing connected"', () => {
+  vm.runInContext(read('fran-wallet-model.js'), realm);const M = realm.FranWalletModel || window.FranWalletModel || vm.runInContext('FranWalletModel', realm), one = (item_id) => ({ item_id, institution: 'Sample Bank', last_synced: today, accounts: [{ type: 'checking', name: 'Main', mask: '0001', available: 100 }] });
+  const twice = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x'), one('y')] }, today), once = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x')] }, today);
+  assert.equal(twice[0][1], '2 accounts');assert.match(twice[0][3], /connected twice/);assert.equal(once[0][1], '$100');
+});

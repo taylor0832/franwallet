@@ -69,6 +69,7 @@ function storeInsights(x) {
 function oneInsights(M, state, today) {
   const out = [], cash = M.cash(state), dates = M.accounts(state).map((a) => a.synced).filter(isDay).map(day10).sort(), pts = M.finances(state, today).filter((p) => !p.partial && !p.source_incomplete && p.income !== null), last = pts.at(-1), prev = pts.at(-2), adj = last && prev && (+last.key.slice(0, 4) * 12 + +last.key.slice(5, 7)) - (+prev.key.slice(0, 4) * 12 + +prev.key.slice(5, 7)) === 1;
   if (num(cash) !== null) out.push(['banking', money(cash), 'In the bank', dates.length ? `Balance from ${nice(dates[0])}.` : '']);
+  else if (M.bankReview(state).length) out.push(['banking', count(M.accounts(state).length, 'account'), 'connected, not added up', 'The same bank looks connected twice, so a total could count your cash double. Open Finance to check.']);
   if (last) {
     const ch = adj && prev.income > 0 ? (last.income - prev.income) / prev.income * 100 : null;out.push(['books', money(last.income), `${month(last.key)} sales`, ch === null ? '' : `${Math.abs(ch) < .05 ? 'The same as' : `${ch > 0 ? 'Up' : 'Down'} ${Math.abs(ch).toFixed(1)}% from`} ${month(prev.key)}.`]);
     if (last.operating !== null) out.push(['books', money(last.operating), `${month(last.key)} operating income`, last.income > 0 ? `${(last.operating / last.income * 100).toFixed(1)}% of sales.` : '']);
@@ -179,7 +180,7 @@ function attach() {
   window.addEventListener('fran:location', (e) => {
     state = e.detail && !e.detail.wallet.access_role ? e.detail : null;if (!state || life?.id !== state.wallet.id) life = null;
     setTimeout(() => {
-      const mineToSee = theirs();nav.prepend(button);button.hidden = !mineToSee;if (mineToSee) nav.hidden = false;const label = nav.querySelector('[data-page=dashboard] span');if (label) label.textContent = mineToSee ? 'Dashboard' : 'Home';
+      const mineToSee = theirs();nav.prepend(button);button.hidden = !mineToSee;if (mineToSee) nav.hidden = false;window.FranDesk?.place?.();const label = nav.querySelector('[data-page=dashboard] span');if (label) label.textContent = mineToSee ? 'Dashboard' : 'Home';
       if (!mineToSee && at === 'home') switchOn('dashboard');desk();
       // Signing in opens Home once. A link that asked for another page keeps it, and so does the person's own choice afterwards.
       if (mineToSee && landed !== person()) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);return switchOn('home'); } }soon();

@@ -405,7 +405,9 @@ function attach() {
     on = { who, pages: pages.reverse() };place();if (landing) window.switchTab(landing);
   };
   window.FranDesk.openMail = (id) => { const p = on?.pages.find((x) => x.route === 'email');if (!p) return;landing = null;p.view.ui.letter = id;p.view.ui.mail = null;window.switchTab('email');p.view.openLetter(id); };
-  const place = () => { if (nav.hidden) on.pages.forEach((p) => nav.before(p.button));else if (nav.firstChild !== on.pages[0].button) nav.prepend(...on.pages.map((p) => p.button)); };
+  /** Home stays first in the menu; these sit right under it. */
+  const place = () => { const b = on.pages.map((p) => p.button), home = nav.querySelector('[data-page=home]');if (home && !home.hidden && !nav.hidden) { if (home.nextElementSibling !== b[0]) home.after(...b); } else if (nav.hidden) on.pages.forEach((p) => nav.before(p.button));else if (nav.firstChild !== on.pages[0].button) nav.prepend(...on.pages.map((p) => p.button)); };
+  window.FranDesk.place = () => { if (on) place(); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
 window.FranDesk = { mount, demo, api: network, core: { html, readable, emailHtml, due, addDays, wording, teamHead, inboxHead } };attach();

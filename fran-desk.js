@@ -118,7 +118,7 @@ function letterHtml(t, b, ui) {
 const site = (u) => { try { const x = new URL(u);return x.username ? '' : x.hostname.replace(/^www\./, ''); } catch { return ''; } };
 function readable(text, repeats = false) {
   let t = String(text || '').replace(/[\u00ad\u034f\u061c\u200b-\u200f\u2060-\u2064\ufeff]/g, '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+$/gm, '');
-  if (repeats) t = t.replace(/\n+On [^\n]{5,200}(?:\n[^\n]{0,200})?wrote:\s*(?:\n+(?:>[^\n]*)?)+$/, '') || t;
+  if (repeats) t = t.replace(/\n+On [^\n]{5,200}(?:\n[^\n]{0,200})?wrote:[^\S\n]*(?:\n(?:>[^\n]*)?)+$/, '') || t;
   t = t.replace(/\n{3,}/g, '\n\n').trim();
   const out = [];let at = 0;
   for (const m of t.matchAll(/[[<(]?\bhttps?:\/\/[^\s\]<>]+[\]>]?/g)) {
@@ -132,7 +132,7 @@ function openHtml(m, t, b) {
   if (m.loading) return '<p role="status">Opening the email…</p>';if (!m.data) return `<p class="fdk-problem" role="alert">${E(m.problem)}</p>`;
   const one = (x) => `<div class="fdk-mail${x.mine ? ' fdk-ours' : ''}"><p><b>${E(x.mine ? b.address : x.from)}</b> · ${E(when(x.at))}${x.forwarded_by ? ` · forwarded by ${E(x.forwarded_by)}` : ''}</p>${x.note ? `<p class="fdk-note">${E(x.forwarded_by)} wrote: ${E(x.note)}</p>` : ''}<p class="fdk-body">${readable(x.text, m.data.messages.length > 1 && !x.forwarded_by)}</p></div>`;
   const all = m.data.messages, before = all.slice(0, -1).reverse();
-  return one(all.at(-1)) + answerHtml(m, t, b) + (before.length ? `<h2>Earlier in this conversation</h2>${before.map(one).join('')}` : '');
+  return (all.length ? one(all.at(-1)) : '') + answerHtml(m, t, b) + (before.length ? `<h2>Earlier in this conversation</h2>${before.map(one).join('')}` : '');
 }
 function answerHtml(m, t, b) {
   const d = m.data;if (!d.people.length) return '<p>This came from an address that doesn’t take replies.</p>';

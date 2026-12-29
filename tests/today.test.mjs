@@ -142,6 +142,11 @@ test('text repeated from an earlier email is left out only when that email is on
   const t = 'Works for me.\n\nOn Mon, Dec 28, 2026 at 1:00 PM Kim <kim@example.com> wrote:\n\n> Can we meet?\n> Kim';
   assert.equal(readable(t, true), 'Works for me.');assert.match(readable(t), /Can we meet/);assert.match(readable(t + '\nPS call me', true), /PS call me/);
 });
+test('an email with a long broken-up quote does not freeze the page', () => {
+  const head = 'Hi\n\nOn Monday Kim wrote:';
+  for (const tail of ['\n\n> a'.repeat(1200) + '\nx', '\n'.repeat(6000) + 'x', '\nOn Monday Kim wrote:'.repeat(280) + 'x']) { const t = Date.now();readable(head + tail, true);assert.ok(Date.now() - t < 1000); }
+  assert.equal(readable(head + '\n\n> a'.repeat(1200), true), 'Hi');
+});
 test('the newest email comes first, then the answer, then what came before', async () => {
   const { api, out: page } = await inboxPage(), data = await api({ action: 'inbox_open', thread_id: 'm1' });data.messages = [{ from: 'A', at: '2026-12-01T10:00:00Z', text: 'OLDEST' }, { from: 'B', at: '2026-12-02T10:00:00Z', text: 'NEWEST' }];
   const out = page({ mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } });

@@ -1775,6 +1775,10 @@
     toast.classList.remove("show", "error");
   });
   window.FranLaborAgent = { open, api, week: () => week, scope: walletScope };
+  // Signed out when the emailed link was opened: the code keeps this page, but the sign-in link comes back to the plain wallet.
+  const LATER = "fran_review_after_signin", later = (fn) => { try { return fn(localStorage); } catch { return null; } };
+  const landing = demo ? null : window.FranSundayReviewCore?.afterSignIn(later((s) => s.getItem(LATER)), { search: location.search, hash: location.hash, now: Date.now() });
+  if (landing) history.replaceState(history.state, "", location.pathname + landing + location.hash);
   const params = new URLSearchParams(location.search),
     requestedWeek = params.get("week");
   const requestedMonth=params.get("month");
@@ -1783,7 +1787,7 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek || "")) week = requestedWeek;
     if(demo)setTimeout(open,0);
     else {
-      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session){window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});return;}if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;if(params.get("review")==="1"&&window.FranSundayReview)await window.FranSundayReview.open(week);else await open();}catch(error){message=errorMessage=error.message;render();}};
+      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session){if(params.get("review")==="1"&&!landing)later(s=>s.setItem(LATER,JSON.stringify({week,at:Date.now()})));window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});return;}if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;later(s=>s.removeItem(LATER));if(params.get("review")==="1"&&window.FranSundayReview)await window.FranSundayReview.open(week);else await open();}catch(error){message=errorMessage=error.message;render();}};
       setTimeout(openAfterBoot,0);
     }
   }

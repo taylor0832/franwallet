@@ -88,5 +88,11 @@
     }
     return { ready, held, own };
   }
-  globalThis.FranSundayReviewCore = { grouped, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
+  /** The sign-in link comes back to the plain wallet address. This is the review a person was opening before it, or null. */
+  function afterSignIn(saved, { search, hash, now }) {
+    let was = null; try { was = JSON.parse(saved); } catch { /* not ours */ }
+    if (!was || search || /error_code=/.test(hash) || !/^\d{4}-\d{2}-\d{2}$/.test(was.week || "") || !(now - was.at >= 0 && now - was.at <= 36e5)) return null;
+    return "?view=payroll&labor=1&week=" + was.week + "&review=1";
+  }
+  globalThis.FranSundayReviewCore = { afterSignIn, grouped, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
 })();

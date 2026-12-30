@@ -72,3 +72,8 @@ test('the review has no dropdowns or folded sections, and says shifts are unpubl
   for (const f of ['fran-sunday-review.js', 'fran-sunday-review.css']) assert.doesNotMatch(read(f), /<details|<summary|<select|[ ,(](summary|details|select)[ {,:)]|show more/i, f);
   for (const f of ['fran-sunday-review.js', 'fran-sunday-review-core.js', 'fran-sunday-hours.js']) assert.doesNotMatch(read(f), /no one scheduled/, f);
 });
+test('someone signed out who opened the emailed link still lands on the review after the sign-in link, once and within the hour', () => {
+  const now = 1e12, saved = JSON.stringify({week: '2027-03-08', at: now - 6e4}), to = (s, x = {}) => C.afterSignIn(s, {search: '', hash: '', now, ...x});
+  assert.equal(to(saved), '?view=payroll&labor=1&week=2027-03-08&review=1');assert.equal(to(saved, {hash: '#access_token=abc'}), '?view=payroll&labor=1&week=2027-03-08&review=1');
+  for (const [s, x] of [[null], ['not json'], ['null'], [JSON.stringify({week: '2027-03-08', at: now - 36e5 - 1})], [JSON.stringify({week: '2027-03-08', at: now + 9e5})], [JSON.stringify({week: '"><b>', at: now})], [saved, {search: '?view=banking'}], [saved, {search: '?qbo=connected'}], [saved, {hash: '#error_code=otp_expired'}]]) assert.equal(to(s, x), null, s + JSON.stringify(x));
+});

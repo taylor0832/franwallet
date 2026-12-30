@@ -1,0 +1,64 @@
+// Capital calls: what a store needs and when, each owner's part to the cent, and what is still owed. Made-up companies; no network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
+vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData, setTimeout }));
+const { mount, demo, core: { split, need, byDay, plan, coming, message, typed, whole } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
+const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
+
+test('the parts always add up to the total, to the cent', () => {
+  assert.deepEqual(plain(split(10001, three)).map((s) => s.amount_cents), [3250, 3501, 3250]);
+  assert.deepEqual(plain(split(100, [33.34, 33.33, 33.33].map((percent, i) => ({ name: 'n' + i, percent })))).map((s) => s.amount_cents), [34, 33, 33]);
+  for (let n = 1; n < 30000; n += 7) assert.equal(split(n, three).reduce((a, s) => a + s.amount_cents, 0), n);
+  assert.ok(whole([{ percent: 33.34 }, { percent: 33.33 }, { percent: 33.33 }]));assert.ok(!whole([{ percent: 60 }, { percent: 39.99 }]));assert.ok(!whole([]));
+});
+test('the need is measured from the floor, by the first day each part is short', () => {
+  const n = plain(need({ check: check([step('2026-12-30', 1600), step('2026-12-31', -3349.08, [{ item: 'Rent', amount: 5832.38 }]), step('2027-01-05', -2000), step('2027-01-06', -3964.83, [{ item: 'Payroll debit', amount: 1846.1 }])]), floor: 100000, until: '2027-01-13' }));
+  assert.deepEqual([n.short, n.by, n.low], [496500, [{ date: '2026-12-31', cents: 435000 }, { date: '2027-01-06', cents: 61500 }], { date: '2027-01-06', left: -396483 }]);assert.deepEqual(n.items.map((i) => i.name), ['Rent', 'Payroll']);
+  assert.equal(need({ check: check([step('2026-12-30', 1600)]), floor: 100000, until: '2027-01-13' }).short, 0);
+  assert.equal(need({ check: check([step('2026-12-30', 1600), step('2027-01-10', -500)]), floor: 0, until: '2027-01-06' }).short, 0, 'days past the window are left out');
+});
+test('a store that could not be read is unknown, never zero', () => {
+  for (const c of [null, check([]), check([step('2026-12-30', null)]), check([step('2026-12-30', 5)], { balance: null })]) assert.deepEqual(plain(need({ check: c, floor: 0, until: '2027-01-13' })), { unknown: true });
+});
+test('only agreed invoices with an amount and a day count, late ones count today, the rest are named apart', () => {
+  const bill = (x) => ({ item_id: 'x', title: 'Oven', amount_state: 'agreed', amount_cents: 50000, due_on: '2027-01-02', call_id: null, ...x }), c = check([step('2026-12-30', 100), step('2027-01-04', 100)]), go = (bills) => plain(need({ check: c, floor: 0, bills, until: '2027-01-13' }));
+  const n = go([bill()]);assert.deepEqual([n.short, n.by[0].date, n.bills], [40000, '2027-01-02', ['x']]);assert.equal(go([bill({ due_on: '2026-12-01' })]).by[0].date, '2026-12-30');
+  const apart = go([bill({ amount_state: 'unchecked' }), bill({ item_id: 'y', amount_state: 'disputed' }), bill({ item_id: 'z', amount_cents: null }), bill({ item_id: 'w', due_on: null })]);assert.equal(apart.short, 0);assert.deepEqual(apart.apart, ['Oven (not checked)', 'Oven (disputed)', 'Oven (amount not known)', 'Oven (no due date)']);
+  const taken = go([bill({ call_id: 'k' })]);assert.equal(taken.short, 40000, 'an unpaid invoice still uses the cash');assert.deepEqual(taken.bills, [], 'but it is not put on a second call');
+});
+test('money still coming from an open call is taken off, and a receipt counts as banked only on a later day', () => {
+  const call = { status: 'open', total_cents: 10000, stores: [{ id: 's', amount_cents: 6000 }], shares: [{ amount_cents: 5000, receipts: [{ amount_cents: 5000, received_on: '2026-12-29' }] }, { amount_cents: 5000, receipts: [{ amount_cents: 5000, received_on: today }] }] };
+  assert.equal(coming([call], 's', today), 3000);assert.equal(coming([call], 's', '2026-12-31'), 0);assert.equal(coming([{ ...call, status: 'done' }], 's', today), 3000, 'a call finished today is not raised again');assert.equal(coming([{ ...call, status: 'cancelled' }], 's', today), 0);assert.equal(coming([call], 'other', today), 0);
+  assert.equal(need({ check: check([step(today, -100)]), floor: 0, until: '2027-01-13', onTheWay: 6000 }).short, 4000);
+});
+test('the days follow a changed amount and still add up', () => {
+  const n = { by: [{ date: '2026-12-31', cents: 400 }, { date: '2027-01-06', cents: 100 }] };
+  assert.deepEqual(plain(byDay([{ cents: 450, need: n }], '2027-01-13')), [{ date: '2026-12-31', cents: 400 }, { date: '2027-01-06', cents: 50 }]);assert.deepEqual(plain(byDay([{ cents: 700, need: n }, { cents: 50, need: { unknown: true } }], '2027-01-13')), [{ date: '2026-12-31', cents: 400 }, { date: '2027-01-06', cents: 300 }, { date: '2027-01-13', cents: 50 }]);
+});
+test('typed amounts are read exactly or refused', () => { assert.equal(typed('$1,200.50'), 120050);assert.equal(typed(''), null);assert.equal(typed('0'), 0);for (const v of ['abc', '-5', '1.234', '1e3']) assert.throws(() => typed(v)); });
+
+const page = async (api = demo(today)) => { let n = 0;const host = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, calls = [], v = mount(host, { api: { ...api, save: (a, b) => { calls.push([a, plain(b)]);return api.save(a, b); } }, today: () => today, uuid: () => 'id' + ++n });await v.open(null);const press = (c, data = {}) => host.onclick({ target: { closest: () => ({ dataset: { c, ...data } }) } });return { host, v, calls, press }; };
+test('the first screen leads with who needs money and where setup is missing', async () => {
+  const { host } = await page();assert.match(host.innerHTML, /Sample Holdings/);assert.match(host.innerHTML, /2 stores below the cash floor/);assert.match(host.innerHTML, /Harbor Street LLC<.b><small class="">Add the cash floor and the owners/);
+});
+test('a store that fails to answer is named, and the total does not pretend to include it', async () => {
+  const api = demo(today), { host } = await page({ ...api, check: async (s) => { if (s === 's2') throw Error('x');return api.check(s); } });assert.match(host.innerHTML, /No answer for Northside, so it is not in these totals/);assert.match(host.innerHTML, /1 store below/);
+});
+test('from shortfall to paid: the draft shows the split, the call tracks what is owed', async () => {
+  const { host, v, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Each owner’s part/);assert.match(host.innerHTML, /Oven repair/);assert.match(host.innerHTML, /Sign repair \(not checked\)/);
+  const p = plan(v.x.companies[0], v.x);assert.equal(p.shares.reduce((a, s) => a + s.amount_cents, 0), p.total);assert.equal(p.days.reduce((a, d) => a + d.cents, 0), p.total);
+});
+test('the message gives one owner their own part only', () => {
+  const co = { name: 'Sample' }, call = { total_cents: 10000, needed_by: '2027-01-04', stores: [{ name: 'Lakeview', amount_cents: 10000 }] }, m = message(co, call, { name: 'Avery', percent: 40, amount_cents: 4000, receipts: [{ amount_cents: 1000 }] });assert.match(m, /Your part is 40%, or \$40\. \$10 is in, so \$30 is left/);
+});
+test('no dropdowns or folds, names from records are escaped, and nothing sends', async () => {
+  assert.ok(!/<(details|summary|select|datalist)\b/.test(src));const api = demo(today), { host } = await page({ ...api, view: async () => { const v = await api.view();v.companies[0].name = '<img src=x>';return v; } });assert.ok(!host.innerHTML.includes('<img'));assert.ok(!/mailto:|sms:|send_message|functions\/v1\/(?!wallet-finance)/.test(src));
+});
+test('the balance is shown as the bank gave it, with later money named apart', async () => {
+  const api = demo(today), { host, press } = await page({ ...api, check: async (s) => { const a = await api.check(s);return s === 's1' ? { ...a, check: { ...a.check, saved_balance: 5600, since_balance: { deposits: 600, payments: 0 } } } : s === 's2' ? { ...a, check: { ...a.check, not_from_today: true } } : a; } });
+  press('draft', { id: 'c1' });assert.match(host.innerHTML, /Bank balance \$5,600, read today\. Since then the bank shows \$600 in\./);assert.match(host.innerHTML, /from Dec 30, not today/);
+});

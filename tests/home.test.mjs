@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-home.js');
 const window = {}, realm = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl });
 vm.runInContext(read('fran-portfolio-model.js'), realm);vm.runInContext(src, realm);const P = vm.runInContext('FranPortfolioModel', realm);
-const { demo, core: { starts, storeStarts, deskStarts, insights, about, pageHtml, claudeLink } } = window.FranHome, today = '2026-12-29', ui = (x) => ({ q: '', off: {}, ...x }), x = (o) => ({ today, P, rows: demo(today), ...o });
+const { demo, core: { starts, storeStarts, deskStarts, insights, runInsights, scheduleGaps, weekStart, about, pageHtml, claudeLink } } = window.FranHome, today = '2026-12-29', ui = (x) => ({ q: '', off: {}, ...x }), x = (o) => ({ today, P, rows: demo(today), ...o });
 
 test('each kind of problem is one line, however many stores have it, most urgent first', () => {
   const s = starts(x());assert.equal(s[0].id, 'bank');assert.equal(s[0].title, 'Reconnect the bank at one store');assert.equal(s[0].list[0].name, 'Northside');
@@ -45,4 +45,24 @@ test('a bank connected twice is said plainly, never as "nothing connected"', () 
   vm.runInContext(read('fran-wallet-model.js'), realm);const M = realm.FranWalletModel || window.FranWalletModel || vm.runInContext('FranWalletModel', realm), one = (item_id) => ({ item_id, institution: 'Sample Bank', last_synced: today, accounts: [{ type: 'checking', name: 'Main', mask: '0001', available: 100 }] });
   const twice = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x'), one('y')] }, today), once = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x')] }, today);
   assert.equal(twice[0][1], '2 accounts');assert.match(twice[0][3], /connected twice/);assert.equal(once[0][1], '$100');
+});
+
+// ---------- the opening screen of someone who runs stores ----------
+const runs = (o) => x({ today: '2026-12-30', rows: demo('2026-12-30'), runs: true, ...o });
+test('someone who runs stores opens to their own work, hours, labor and sales; never cash, loans, profit or bank chores', () => {
+  const v = runs({ desk: deskStarts({ lead: false, open: [{ id: 'a', title: 'Order boxes', kind: 'todo', given_to: 'n1', due_on: '2026-12-30' }] }, null, '2026-12-30').out }), html = pageHtml(v, ui());
+  assert.equal(starts(v).map((s) => s.id).join(), 'mail-a,schedule');assert.match(html, /hours scheduled this week/);assert.match(html, /of November sales went to labor/);assert.match(html, /November sales/);
+  assert.ok(!/In the bank|operating|lost money|Reconnect|Connect |policy|insurance|Owed|bank|BILL|payroll up to date/i.test(html), html);
+});
+test('missing bank, book and policy answers are left out, not shown as zero or as something to connect', () => {
+  const rows = demo('2026-12-30').map((r) => ({ wallet: r.wallet, summary: { scheduling: r.summary.scheduling, pay: r.summary.pay, financial: r.summary.financial.map(({ operating, ...f }) => f) } })), v = runs({ rows });
+  assert.equal(starts(v).map((s) => s.id).join(), 'schedule');assert.ok(!pageHtml(v, ui()).includes('$0'));assert.equal(insights(runs({ rows: rows.map((r) => ({ wallet: r.wallet, summary: {} })) })).length, 0);
+});
+test('next week’s schedule: from Wednesday, only stores that are running, and unposted hours are counted', () => {
+  assert.equal(weekStart('2026-12-30'), '2026-12-26');assert.equal(weekStart('2027-01-02'), '2027-01-02');assert.equal(weekStart('2027-01-01'), '2026-12-26');
+  const g = (d) => scheduleGaps(demo(d), d).list.map((l) => l.name + ': ' + l.note);assert.equal(g('2026-12-29').length, 0);assert.equal(g('2026-12-30').join('; '), 'Eastgate: No shifts yet; Harbor: 77 of 217 hours not posted');
+  const closed = demo('2026-12-30');closed[2].summary.scheduling.days = [];assert.ok(!scheduleGaps(closed, '2026-12-30').list.some((l) => l.name === 'Eastgate'));
+});
+test('a lead’s Home still hides work someone already has; Re: and Fwd: are taken off an email title', () => {
+  const open = [{ id: 'a', title: 'Re: Fwd: Sink', from: 'Pat' }, { id: 'b', title: 'Boxes', given_to: 'n1' }];assert.equal(deskStarts({ lead: true, open }, null, today).out.map((o) => o.title).join(), 'Sink');assert.equal(deskStarts({ lead: false, open }, null, today).out.length, 2);
 });

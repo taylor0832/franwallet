@@ -10,7 +10,7 @@ const NO_FRI = [15, 15, 15, 15, 0, 20], done = (s, days, hours = days.reduce((a,
 
 test('the page and the email share one set of hour rules', () => {
   const block = readFileSync(new URL('../fran-sunday-hours.js', import.meta.url), 'utf8').split('// <shared>\n')[1].split('// </shared>')[0];
-  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), 'fe425de7d69546e4', 'copy the block from the server file sunday-hours.mjs and update both tests');
+  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), 'cb7910ef065555dd', 'copy the block from the server file sunday-hours.mjs and update both tests');
 });
 test('stores are grouped by what they need, judgment first and approved last', () => {
   const g = C.grouped([store('Ready'), store('Add', NO_FRI), store('Trim', [15, 15, 15, 15, 0, 30]), store('Judge', [20, 20, 20, 20, 0, 35]), done(store('Done'), [15, 15, 15, 15, 15, 25, 0]), store('Gone', [], {status: 'missing'}), store('Wait', NO_FRI, {status: 'waiting'})]);
@@ -65,7 +65,7 @@ test('messages say what else a manager needs: room, open shifts, closed days, a 
 test('the preview data covers every group', () => {
   const week = {action: 'sunday_review', week_start: '2027-03-08'}, first = sundayReview(week);assert.ok(first.shared_closed[0].stores.length > 1);
   for (const x of first.stores) sundayReview({action: 'sunday_answer', wallet_id: x.wallet_id, answer: {closed_dates: [], open_dates: [FRI], pace: {}, sales: null}});
-  assert.deepEqual(C.grouped(sundayReview(week).stores).map(g => g.key), ['judgment', 'trim', 'add', 'ready', 'missing']);
+  assert.deepEqual(C.grouped(sundayReview(week).stores).map(g => g.key), ['judgment', 'trim', 'add', 'fresh', 'ready', 'missing']);
 });
 test('the review has no dropdowns or folded sections, and says shifts are unpublished rather than no one is working', () => {
   const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');

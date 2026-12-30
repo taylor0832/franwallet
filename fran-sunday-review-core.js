@@ -5,7 +5,7 @@
   const at = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" }), short = (d) => at(d, { month: "short", day: "numeric" }), weekday = (d) => at(d, { weekday: "long" });
   const span = (a, b) => short(a) + "–" + (a.slice(0, 7) === b.slice(0, 7) ? at(b, { day: "numeric" }) : short(b)), days = (dates) => list(dates.map(weekday)), dayOf = (d) => weekday(d) + ", " + short(d);
   const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
-  const GROUPS = ["judgment", "trim", "add", "ready", "waiting", "missing", "approved"];
+  const GROUPS = ["judgment", "trim", "add", "fresh", "ready", "waiting", "missing", "approved"];
 
   /** Stores with their drafts, in the order a person should work: judgment first, approved last. choices: what this person set, by store. */
   const grouped = (stores, choices = {}) => {

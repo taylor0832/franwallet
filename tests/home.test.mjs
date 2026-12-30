@@ -46,3 +46,11 @@ test('a bank connected twice is said plainly, never as "nothing connected"', () 
   const twice = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x'), one('y')] }, today), once = window.FranHome.core.oneInsights(M, { wallet: { id: 'a' }, records: [], books: [], banks: [one('x')] }, today);
   assert.equal(twice[0][1], '2 accounts');assert.match(twice[0][3], /connected twice/);assert.equal(once[0][1], '$100');
 });
+
+test('a question asked inside one wallet names it; across all stores it does not', () => {
+  const sent = (here) => decodeURIComponent(pageHtml(x({ here }), ui({ asked: true, q: 'How much cash do we have?' })).match(/new\?q=([^"]*)"/)[1]);
+  assert.equal(sent(), 'Use my FranWallet connection. How much cash do we have?');
+  assert.equal(sent({ name: 'Lakeview' }), 'Use my FranWallet connection. This is about Lakeview. Answer for it unless I name another one. How much cash do we have?');
+  assert.match(sent({ name: 'A & B Management', parent: true }), /This is about A & B Management, which is a company, not a store\./);
+  assert.match(pageHtml(x({ here: { name: 'Lakeview' } }), ui()), /placeholder="Ask about Lakeview, or say what you want done"/);
+});

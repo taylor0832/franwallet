@@ -1,4 +1,5 @@
 /* Sunday review in four steps, one on screen at a time: last week, sales, hours day by day, and the messages for area managers. Copy only: nothing here sends anything.
+   It is a preview: the server says who may see it, and for them it also stands in for the weekly planner (tab "plan"), from the same drafts.
    Every choice is a visible button. No dropdowns or folded sections. */
 (() => {
   "use strict";
@@ -6,9 +7,19 @@
   page.id = "page-sunday-review"; page.className = "page";
   document.querySelector("#view-wallet .main").append(page);
   // choice: what this person set for each store. closed and opened hold their open and closed answers, which the server also keeps with the week.
-  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", people = null, saving = Promise.resolve(), unsaved = false, tab = "1";
+  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", saving = Promise.resolve(), unsaved = false, tab = "1";
   const choice = {}, closed = {}, opened = {}, typed = {}, editing = {}, scopes = {}, errors = {}, asking = {}, edits = {}, timers = {};
   const known = (v, f) => (v === null || v === undefined ? '<span class="sr-unknown">Not known yet</span>' : E(f(v))), big = (v) => Number(H(v)).toLocaleString("en-US");
+  // Asked once per signed-in person. Anything but a clear yes from the server is a no.
+  let asked = null, askedFor = null;
+  function allowed() {
+    const who = agent().scope().split(":")[0]; if (!who) return Promise.resolve(false);
+    if (askedFor !== who) { askedFor = who; asked = agent().api("sunday_access").then((r) => r?.on === true, () => false); }
+    return asked;
+  }
+  const shift = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  // The operator's own calendar day: Sunday evening in the US is already Monday in UTC.
+  const nextMonday = () => { const n = new Date(), day = [n.getFullYear(), String(n.getMonth() + 1).padStart(2, "0"), String(n.getDate()).padStart(2, "0")].join("-"); return shift(day, (8 - n.getDay()) % 7 || 7); };
   const agent = () => window.FranLaborAgent, find = (id) => data.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
   const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
   const draft = (s) => D.draftWeek(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(errors[key]) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -66,8 +77,8 @@
       return '<tr><th scope="row"><label for="sales-' + E(id) + '">' + E(s.name) + "</label></th><td>" + (done ? E(money(d.sales.used)) : '<span class="sr-money">$<input id="sales-' + E(id) + '" data-sr-sales="' + E(id) + '" inputmode="numeric" autocomplete="off" value="' + E(typed[id] ?? Math.round(d.sales.used).toLocaleString("en-US")) + '"' + (bad ? ' aria-invalid="true"' : "") + "></span>" + (mine ? '<button type="button" class="sr-link" data-sr-reset="' + E(id) + '">Back to ' + E(money(d.sales.start)) + "</button>" : "") + problem("sales" + id)) +
         '</td><td class="sr-wide">' + (done ? "Approved" : Math.round(d.sales.high - d.sales.low) < 50 ? "One estimate" : E(money(d.sales.low) + " to " + money(d.sales.high))) + "</td><td>" + known(d.guide?.hours, H) + "</td><td>" + known(d.hours, H) + "</td><td>" + known(d.percent, (x) => x + "%") + "</td></tr>";
     };
-    const priced = all.filter((x) => x.d.sales), planned = priced.filter((x) => x.d.hours !== null && x.s.cost), used = sum(planned.map((x) => x.d.sales.used)), full = planned.length === priced.length;
-    const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(sum(priced.map((x) => x.d.sales.used)))) + '</td><td class="sr-wide"></td><td>' + E(big(sum(priced.map((x) => x.d.guide?.hours || 0)))) + "</td><td>" + (full ? E(big(sum(planned.map((x) => x.d.hours)))) : known(null)) + "</td><td>" + (full && used ? (Math.round((sum(planned.map((x) => D.costAt(x.s.cost, x.d.hours, x.d.sales.used))) / used) * 1000) / 10) + "%" : known(null)) + "</td></tr>";
+    const priced = all.filter((x) => x.d.sales), t = C.weekRows(data.stores, choice).total;
+    const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(t.sales)) + '</td><td class="sr-wide"></td><td>' + E(big(t.guide)) + "</td><td>" + known(t.hours, big) + "</td><td>" + known(t.percent, (x) => x + "%") + "</td></tr>";
     return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. Change any of them and the hours follow.", dayQuestions() + paceQuestions() +
       (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Range</th><th scope="col">Guide hours</th><th scope="col">Drafted hours</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
       (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". Hours says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""), ["3", "Next: hours", !(data.shared_closed || []).some((q) => q.stores.length)]);
@@ -75,7 +86,7 @@
 
   // Step 3
   const TEXT = {
-    judgment: ["Needs your judgment", "Pick what fits. The first option is the suggested one.", "Approve these"], trim: ["Add the day, trim the longest days", "Covering the day takes the week over its guide, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
+    judgment: ["Needs your judgment", "Each of these is your call. Pick what fits, then approve that store.", ""], trim: ["Add the day, trim the longest days", "Covering the day takes the week over its guide, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
     add: ["Just add the day", "The rest of the week stands as published.", "Approve these"], fresh: ["Drafted from the usual week", "Nothing is published yet, so these start from what each store usually runs.", "Approve these"], ready: ["Right as published", "Every open day is covered and the week is near its guide.", "Approve these"],
     waiting: ["Waiting on your answer", "Say whether the day is open, and these are drafted to match."], missing: ["Not planned yet", "Something these stores need is not saved."], approved: ["Approved", ""] };
   function strip(s, d) {
@@ -90,11 +101,12 @@
   function card({ s, d }) {
     const id = E(s.wallet_id), ask = asking[s.wallet_id], done = d.group === "approved", w = s.this_week, change = !w.published_hours || d.hours === null ? null : Math.round((d.hours - w.published_hours) * 10) / 10;
     const head = '<header><h4 id="srh-' + id + '">' + E(s.name) + "</h4>" + (d.hours === null || d.hours === undefined ? "" : "<p><b>" + E(H(d.hours)) + " hours</b>" + (w.published_hours === 0 && d.group !== "approved" ? " <span>nothing published yet</span>" : change === null ? "" : " <span>" + (Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published") + "</span>") + (d.percent === null ? "" : " <span>labor near " + d.percent + "%</span>") + "</p>") + "</header>", open = '<section class="sr-store" id="sr-' + id + '" tabindex="-1" aria-labelledby="srh-' + id + '">';
-    if (d.group === "missing") return open + head + "<p>" + E(d.reasons.join(" ")) + '</p><div class="sr-actions"><button class="btn btn-ghost" data-sr-planner="' + id + '">Plan it by hand</button></div>' + "</section>";
+    if (d.group === "missing") return open + head + "<p>" + E(d.reasons.join(" ")) + "</p></section>";
     if (d.group === "waiting") return open + head + problem(s.wallet_id) + "</section>";
-    const options = d.options.length && !done ? '<fieldset class="sr-options"><legend class="sr-hide">Choose for ' + E(s.name) + "</legend>" + d.options.map((o, i) => '<label class="' + (d.picked?.key === o.key ? "on" : "") + '"><input type="radio" id="opt-' + id + "-" + o.key + '" name="opt-' + id + '" data-sr-option="' + id + '" value="' + o.key + '"' + (d.picked?.key === o.key ? " checked" : "") + off() + "><span><b>" + E(o.label) + "</b>" + (i === 0 ? " <em>Suggested</em>" : "") + "<small>" + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + "</small></span></label>").join("") + "</fieldset>" : "";
-    const notes = done ? [] : [C.unreachable(s, d), d.budget > d.hours + 0.5 ? "This is " + H(d.budget - d.hours) + " under the store's minimum crew of " + H(d.budget) + ". The manager is told there is room for more." : "", d.guide.rule === "maximum" ? "The guide stops at this store's saved maximum of " + H(d.guide.hours) + " hours." : ""].filter(Boolean);
-    const touched = d.edited || editing[s.wallet_id] || d.picked, actions = done ? '<button class="btn btn-ghost" data-sr-change="' + id + '"' + off() + ">Change</button>" : ask ? "" : (editing[s.wallet_id] ? '<button class="btn btn-ghost" data-sr-done="' + id + '">Done editing</button>' : '<button class="btn btn-ghost" data-sr-edit="' + id + '"' + off() + ">Edit days</button>") + (touched ? '<button class="btn btn-ghost" data-sr-undo="' + id + '"' + off() + ">Undo</button>" : "");
+    const compared = d.options.some((o) => o.key === "recent");
+    const options = d.options.length && !done ? '<fieldset class="sr-options"><legend class="sr-hide">Choose for ' + E(s.name) + "</legend>" + d.options.map((o, i) => '<label class="' + (d.picked?.key === o.key ? "on" : "") + '"><input type="radio" id="opt-' + id + "-" + o.key + '" name="opt-' + id + '" data-sr-option="' + id + '" value="' + o.key + '"' + (d.picked?.key === o.key ? " checked" : "") + off() + "><span><b>" + E(o.label) + "</b>" + (i === 0 && !compared ? " <em>Suggested</em>" : "") + "<small>" + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + "</small></span></label>").join("") + "</fieldset>" : "";
+    const notes = done ? [] : [C.workNote(d), C.unreachable(s, d), d.budget > d.hours + 0.5 ? "This is " + H(d.budget - d.hours) + " under the store's minimum crew of " + H(d.budget) + ". The manager is told there is room for more." : "", d.guide.rule === "maximum" ? "The guide stops at this store's saved maximum of " + H(d.guide.hours) + " hours." : ""].filter(Boolean);
+    const touched = d.edited || editing[s.wallet_id] || d.picked, ready = d.group === "judgment" && (d.picked || d.edited) ? '<button class="btn btn-primary" data-sr-approve="' + id + '"' + off() + ">Approve " + E(H(d.hours)) + " hours</button>" : "", actions = done ? '<button class="btn btn-ghost" data-sr-change="' + id + '"' + off() + ">Change</button>" : ask ? "" : ready + (editing[s.wallet_id] ? '<button class="btn btn-ghost" data-sr-done="' + id + '">Done editing</button>' : '<button class="btn btn-ghost" data-sr-edit="' + id + '"' + off() + ">Edit days</button>") + (touched ? '<button class="btn btn-ghost" data-sr-undo="' + id + '"' + off() + ">Undo</button>" : "");
     const why = ask ? '<form class="sr-why" data-sr-reason="' + id + '"><label for="why-' + id + '"><b>' + E(H(d.hours)) + " hours puts labor near " + d.percent + "%, above the " + E(H(s.goal_percent)) + '% goal. Why is it right this week?</b></label><input id="why-' + id + '" name="reason" maxlength="300" required value="' + E(ask.reason || "") + '" placeholder="For example, training two new bakers"><div class="sr-actions"><button class="btn btn-primary"' + off() + ">Approve " + E(H(d.hours)) + ' hours</button><button type="button" class="btn btn-ghost" data-sr-cancel="' + id + '">Cancel</button></div></form>' : "";
     return open + head + (d.reasons.length ? '<p class="sr-reason">' + E(d.reasons.join(" ")) + "</p>" : "") + options + (d.days ? strip(s, d) : "") + notes.map((n) => '<p class="sr-note">' + E(n) + "</p>").join("") + (actions ? '<div class="sr-actions">' + actions + "</div>" : "") + why + problem(s.wallet_id) + "</section>";
   }
@@ -102,7 +114,7 @@
     const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0;
     return step(3, "Hours, day by day", done === total ? "Every store is approved." : done ? done + " of " + total + " stores approved. The change from the published schedule is under each day." : "The change from the published schedule is under each day.", groups.map((g) => {
       const [title, lead, verb] = TEXT[g.key], n = g.stores.length, unpicked = g.key === "judgment" ? g.stores.filter((x) => !x.d.picked && !x.d.edited).length : 0;
-      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + (n === 1 ? "Pick an option to approve it." : plural(unpicked, "store still needs", "stores still need") + " a pick.") + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + (busy || unpicked ? " disabled" : "") + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? '<button class="btn btn-primary" data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
+      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + plural(unpicked, "store still needs", "stores still need") + " a pick." + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + off() + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? '<button class="btn btn-primary" data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
     }).join(""), ["4", "Next: messages", groups.every((g) => ["approved", "missing"].includes(g.key))]);
   }
 
@@ -114,12 +126,7 @@
   }
   const owned = () => data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id));
   function settings() {
-    return step("setup", "Set up", "The area manager's name goes on the message, and stores with the same name share one. A normal day's crew fills an open day that has under " + D.LIMITS.thin + " hours.", '<div class="sr-settings">' + owned().map((s) => { const id = E(s.wallet_id); return '<form class="sr-row" data-sr-store="' + id + '"><span>' + E(s.name) + '</span><label>Area manager <input id="mgr-' + id + '" name="manager_name" maxlength="120" autocomplete="off" value="' + E(typed["mgr" + s.wallet_id] ?? s.manager ?? "") + '"></label><label>Normal day <input id="norm-' + id + '" name="normal_day_hours" inputmode="decimal" autocomplete="off" value="' + E(typed["norm" + s.wallet_id] ?? H(s.this_week.normal_day_hours)) + '"> hours</label><button class="btn btn-ghost"' + off() + ">Save</button>" + problem("store" + s.wallet_id) + "</form>"; }).join("") + "</div>" + recipients());
-  }
-  function recipients() {
-    if (!people?.available || !people.people.length) return "";
-    const person = (p) => '<div class="sr-person"><div><b>' + E(p.email) + "</b><span>" + E(C.list(p.stores)) + '</span></div><button class="btn btn-ghost" role="switch" aria-checked="' + p.on + '" aria-label="Sunday email for ' + E(p.email) + '" data-sr-person="' + E(p.email) + '"' + off() + ">" + (p.on ? "On" : "Off") + "</button></div>";
-    return '<section class="sr-people"><h3>Who gets the Sunday email</h3><p>The store owner always gets it. Turn it on for anyone who already has access to your stores. They see only the stores shared with them.</p>' + people.people.map(person).join("") + problem("people") + "</section>";
+    return step("setup", "Set up", "The area manager's name goes on the message, and stores with the same name share one. A normal day's crew fills an open day that has under " + D.LIMITS.thin + " hours.", '<div class="sr-settings">' + owned().map((s) => { const id = E(s.wallet_id); return '<form class="sr-row" data-sr-store="' + id + '"><span>' + E(s.name) + '</span><label>Area manager <input id="mgr-' + id + '" name="manager_name" maxlength="120" autocomplete="off" value="' + E(typed["mgr" + s.wallet_id] ?? s.manager ?? "") + '"></label><label>Normal day <input id="norm-' + id + '" name="normal_day_hours" inputmode="decimal" autocomplete="off" value="' + E(typed["norm" + s.wallet_id] ?? H(s.this_week.normal_day_hours)) + '"> hours</label><button class="btn btn-ghost"' + off() + ">Save</button>" + problem("store" + s.wallet_id) + "</form>"; }).join("") + "</div>");
   }
   function sources() {
     const s = data.sources, b = data.stores.map((x) => x.this_week.basis).filter(Boolean), saved = data.stores.filter((x) => x.last_week.labor_basis === "estimate"), dated = saved.map((x) => x.last_week.labor_basis_as_of).filter(Boolean).sort()[0], paid = data.stores.map((x) => x.last_week.labor_pay_dates).filter(Boolean);
@@ -129,8 +136,15 @@
       "Guide hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
       ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. Shifts worked by a salaried manager count as hours but add no crew pay. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
       ...(saved.length ? ["Labor marked estimate uses the store's saved hourly cost" + (dated ? ", some of it from " + C.span(dated, dated).split("–")[0] : "") + ", because no recent payroll is saved."] : []),
-      "A week with nothing published starts from the store's usual week: the middle of its last three schedules that covered every open day.", "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over its guide is trimmed or needs your judgment.",
+      "A week with nothing published starts from the store's usual week: the middle of its last three schedules that covered every open day.", "Recent hours: timesheets from the last three weeks worked on every open day, so holiday weeks and weeks with a missed clock-out are skipped. A draft more than " + D.LIMITS.light + "% under them is always your choice.", "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over its guide is trimmed or needs your judgment.",
       ...(data.closed_stores.length ? ["Left out: " + data.closed_stores.map((x) => x.name + " (" + x.reason + ")").join(", ") + "."] : []), ...(data.not_set_up.length ? ["No labor settings yet: " + data.not_set_up.join(", ") + "."] : [])].map((x) => "<li>" + E(x) + "</li>").join("") + "</ul>");
+  }
+  /** The weekly plan for people on the preview list: the review's own rows, read only, with one way on. */
+  function plan() {
+    const { rows, total: t } = C.weekRows(data.stores, choice), first = data.stores[0].this_week.start, done = rows.filter((x) => x.d.group === "approved").length, turn = (n, label, arrow) => '<button type="button" class="btn btn-ghost" data-sr-week="' + n + '" aria-label="' + label + '"' + off() + ">" + arrow + "</button>";
+    const row = (x) => '<tr><th scope="row">' + E(x.s.name) + "</th><td>" + known(x.sales, money) + "</td><td>" + known(x.hours, H) + "</td><td>" + known(x.percent, (v) => v + "%") + '</td><td class="sr-status">' + E(x.status) + "</td></tr>";
+    return '<section class="sr-step" id="sr-step-plan" tabindex="-1" aria-labelledby="sr-h-plan"><div class="sr-head sr-plan"><div><h1 id="sr-h-plan">Labor plan, ' + E(C.span(first, data.stores.map((s) => s.this_week.end).sort().at(-1))) + "</h1><p>" + (done === rows.length ? "Every store is approved." : done + " of " + rows.length + " stores approved.") + '</p></div><div class="sr-actions">' + turn(-7, "Previous week", "←") + turn(7, "Next week", "→") + '</div></div><div class="sr-next"><button type="button" class="btn btn-primary" data-sr-goto="' + (done === rows.length ? "4" : "1") + '">' + (done === rows.length ? "Get the messages" : "Open the Sunday review") + " →</button></div>" +
+      '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col">Hours</th><th scope="col">Labor</th><th scope="col">Status</th></tr></thead><tbody>' + rows.map(row).join("") + (t.stores > 1 ? '<tr class="sr-total"><th scope="row">All ' + t.stores + "</th><td>" + E(money(t.sales)) + "</td><td>" + known(t.hours, big) + "</td><td>" + known(t.percent, (v) => v + "%") + "</td><td></td></tr>" : "") + "</tbody></table></section>";
   }
   function progress(groups) {
     const asks = (data.shared_closed || []).some((q) => q.stores.length), done = groups.find((g) => g.key === "approved")?.stores.length || 0, m = C.messages(data.stores, data.viewer);
@@ -139,9 +153,10 @@
   }
   function render() {
     const active = document.activeElement, id = page.contains(active) ? active.id : "", caret = id && active.type !== "radio" && "selectionStart" in active ? active.selectionStart : null;
-    const top = '<header class="sr-top"><button class="la-back" data-sr-planner="">← Full planner</button><button class="btn btn-ghost" data-sr-refresh' + off() + ">Refresh</button></header>";
+    const top = '<header class="sr-top"><button class="la-back" data-sr-goto="' + (tab === "plan" ? "payroll" : "plan") + '">' + (tab === "plan" ? "← Payroll & scheduling" : "← Weekly plan") + '</button><button class="btn btn-ghost" data-sr-refresh' + off() + ">Refresh</button></header>";
     if (!data) page.innerHTML = top + (failure ? '<div class="sr-empty"><h1>The Sunday review could not load.</h1><p role="alert">' + E(failure) + "</p></div>" : '<div class="sr-empty"><p role="status">Reading last week and drafting this one…</p></div>');
-    else if (!data.stores.length) page.innerHTML = top + '<div class="sr-empty"><h1>No store has labor settings yet.</h1><p>Set a labor goal and minimum hours in the full planner, and the next review will be drafted for you.</p></div>';
+    else if (!data.stores.length) page.innerHTML = top + '<div class="sr-empty"><h1>No store has labor settings yet.</h1><p>Once a store has a labor goal and minimum hours, the next review is drafted for you.</p></div>';
+    else if (tab === "plan") page.innerHTML = top + plan() + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + '<p class="sr-live" role="status">' + E(busy || status) + "</p>";
     else {
       const groups = C.grouped(data.stores, choice);
       page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + ".</h1><p>Nothing goes to a manager until you approve it and copy their message.</p></div>" + progress(groups) + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + ({ 1: lastWeek, 2: sales, 3: () => hoursStep(groups), 4: messages, setup: settings, about: sources })[tab]() + '<p class="sr-live" role="status">' + E(busy || status) + "</p>";
@@ -198,8 +213,10 @@
     });
     clear(s.wallet_id); delete errors[s.wallet_id];
   }
-  function approve(key) {
-    const group = C.grouped(data.stores, choice).find((g) => g.key === key)?.stores || [], stuck = group.filter((x) => x.s.wallet_id in editing && editing[x.s.wallet_id].some((t) => C.dayHours(t) === null)), ask = group.filter((x) => { const why = C.reasonFor(x.s, x.d); return why.needed && !why.automatic; });
+  // key is a group, or one store in it when a person chose its hours.
+  function approve(key, only = null) {
+    const group = (C.grouped(data.stores, choice).find((g) => g.key === key)?.stores || []).filter((x) => (only ? x.s.wallet_id === only : key !== "judgment")), stuck = group.filter((x) => x.s.wallet_id in editing && editing[x.s.wallet_id].some((t) => C.dayHours(t) === null)), ask = group.filter((x) => { const why = C.reasonFor(x.s, x.d); return why.needed && !why.automatic; });
+    if (!group.length) return;
     if (stuck.length) { for (const x of stuck) errors[x.s.wallet_id] = "Enter hours for each day."; return render(); }
     for (const x of ask) asking[x.s.wallet_id] ??= {};
     const go = group.filter((x) => !ask.includes(x)); if (!go.length) { render(); return document.getElementById("why-" + ask[0].s.wallet_id)?.focus(); }
@@ -211,8 +228,10 @@
   page.addEventListener("click", (event) => {
     const el = event.target.closest("button"); if (!el) return; const x = el.dataset, has = (name) => name in x;
     if (has("srRefresh")) return run("Refreshing…", "", async () => {});
-    if (has("srPlanner")) return flush().then(() => agent().open(week, x.srPlanner));
-    if (has("srGoto")) { tab = x.srGoto; status = ""; render(); page.querySelector(".sr-nav").scrollIntoView({ block: "start" }); return document.getElementById("sr-step-" + tab).focus({ preventScroll: true }); }
+    if (has("srWeek")) return flush().then(() => open(shift(week, Number(x.srWeek)), "plan"));
+    if (x.srGoto === "payroll") return flush().then(() => switchTab("payroll"));
+    if (has("srApprove")) return approve("judgment", x.srApprove);
+    if (has("srGoto")) { tab = x.srGoto; status = ""; render(); (page.querySelector(".sr-nav") || page).scrollIntoView({ block: "start" }); return document.getElementById("sr-step-" + tab).focus({ preventScroll: true }); }
     if (has("srScope")) { scopes[x.srScope] = x.store; return render(); }
     if (has("srGroup")) return approve(x.srGroup);
     if (has("srDay")) { const q = data.shared_closed.find((v) => v.date === x.srDay); return answer(q.date, x.store ? { [x.store]: x.pick } : Object.fromEntries([...q.stores, ...changeable(q)].map((s) => [s.wallet_id, x.pick]))); }
@@ -225,10 +244,6 @@
     if (has("srUndo")) { clear(x.srUndo); delete errors[x.srUndo]; render(); return document.getElementById("sr-" + x.srUndo)?.focus({ preventScroll: true }); }
     if (has("srCancel")) { delete asking[x.srCancel]; return render(); }
     if (has("srChange")) { const s = find(x.srChange); return run("Reopening " + s.name + "…", s.wallet_id, async () => { const back = s.approved; await agent().api("reopen", { wallet_id: s.wallet_id, run_id: s.run.id, revision: s.run.revision }); if (back.days) of(s.wallet_id).days = back.days; }); }
-    if (has("srPerson")) {
-      const email = x.srPerson, on = el.getAttribute("aria-checked") !== "true"; delete errors.people;
-      return run("Saving…", "", async () => { try { people = await agent().api("sunday_recipients", { email, on }); status = email + (on ? " will get the Sunday email." : " will not get the Sunday email."); } catch (error) { errors.people = error.message; } });
-    }
     if (has("srCopy")) { const text = document.getElementById("msg-" + x.srCopy).value; navigator.clipboard.writeText(text).then(() => { el.textContent = "Copied"; }, () => { el.textContent = "Select the text and copy it"; }); }
   });
   page.addEventListener("submit", (event) => {
@@ -251,18 +266,27 @@
   });
   // Leaving a sales box puts the number back in its usual form.
   page.addEventListener("focusout", (event) => { const id = event.target.dataset?.srSales; if (id && typed[id] !== undefined && !errors["sales" + id]) { delete typed[id]; event.target.value = Math.round(draft(find(id)).sales.used).toLocaleString("en-US"); } });
-  function reset() { ticket++; data = null; failure = status = busy = ""; people = null; unsaved = false; tab = "1"; for (const id of Object.keys(timers)) clearTimeout(timers[id]); for (const o of [choice, closed, opened, typed, editing, scopes, errors, asking, edits, timers]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
-  async function open(start) {
-    reset(); scope = agent().scope(); week = start; switchTab("sunday-review"); render();
+  function reset() { ticket++; data = null; failure = status = busy = ""; unsaved = false; tab = "1"; for (const id of Object.keys(timers)) clearTimeout(timers[id]); for (const o of [choice, closed, opened, typed, editing, scopes, errors, asking, edits, timers]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
+  /** where: a step of the review, or "plan" for the weekly table. */
+  async function open(start, where = "1") {
+    if (!(await allowed())) return;
+    reset(); scope = agent().scope(); week = start || nextMonday(); tab = where; switchTab("sunday-review"); render();
     const from = scope, mine = ticket;
-    try { await load(); } catch (error) { failure = error.message; }
-    render();
-    // Owners also choose who else gets the email, from the people they gave access. If that cannot be read, the review works without it.
-    const setting = await agent().api("sunday_recipients", {}).catch(() => null);
-    if (from === scope && ticket >= mine && data && setting) { people = setting; render(); }
+    try { await load(); } catch (error) { if (from === scope && mine <= ticket) failure = error.message; }
+    if (from === scope) render();
   }
   // Another person or store group signed in: nothing from the last one may stay on the page.
   window.addEventListener("fran:location", () => { if (scope !== null && scope !== agent().scope()) { scope = null; reset(); } });
-  document.addEventListener("click", (event) => { if (event.target.closest("[data-sr-open]")) open(agent().week()); });
-  window.FranSundayReview = { open };
+  document.addEventListener("click", (event) => { if (event.target.closest("[data-sr-open]")) open(); });
+  // The Payroll button exists only for people on the list. The shell redraws that header, so it is put back when it goes.
+  function entry() {
+    const heading = document.querySelector("#page-payroll .main-hdr"); if (!heading || !agent()) return;
+    allowed().then((ok) => {
+      const had = heading.querySelector("[data-sr-open]"); if (!ok) return had?.remove(); if (had) return;
+      const b = document.createElement("button"); b.className = "btn btn-ghost"; b.dataset.srOpen = ""; b.textContent = "Sunday review"; heading.append(b);
+    });
+  }
+  window.addEventListener("fran:location", entry);
+  const payroll = document.querySelector("#page-payroll"); if (payroll && typeof MutationObserver !== "undefined") new MutationObserver(entry).observe(payroll, { childList: true, subtree: true });
+  window.FranSundayReview = { open, allowed };
 })();

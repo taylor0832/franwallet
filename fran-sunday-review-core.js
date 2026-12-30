@@ -12,6 +12,19 @@
     const all = stores.map((s) => ({ s, d: D.draftWeek(s, choices[s.wallet_id] || {}) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
     return GROUPS.map((key) => ({ key, stores: all.filter((x) => x.d.group === key) })).filter((g) => g.stores.length);
   };
+  /** One line per store and a total, for every table that shows the coming week. The review and the planner both read this, so they cannot show different hours. */
+  function weekRows(stores, choices = {}) {
+    const rows = grouped(stores, choices).flatMap((g) => g.stores).sort((a, b) => a.s.name.localeCompare(b.s.name)).map(({ s, d }) => ({ s, d, sales: d.sales?.used ?? null, hours: d.hours ?? null, percent: d.percent ?? null, status: statusOf(d) }));
+    const priced = rows.filter((x) => x.d.sales), planned = priced.filter((x) => x.hours !== null && x.s.cost), full = priced.length > 0 && planned.length === priced.length, add = (list, f) => list.reduce((t, x) => t + f(x), 0), used = add(planned, (x) => x.sales);
+    return { rows, total: { stores: priced.length, sales: add(priced, (x) => x.sales), guide: add(priced, (x) => x.d.guide?.hours || 0), hours: full ? add(planned, (x) => x.hours) : null, percent: full && used ? Math.round((add(planned, (x) => D.costAt(x.s.cost, x.hours, x.sales)) / used) * 1000) / 10 : null } };
+  }
+  const statusOf = (d) => d.group === "approved" ? "Approved" : d.group === "missing" ? d.reasons.join(" ") : d.group === "waiting" ? "Waiting on your answer" : d.group === "judgment" && !d.picked && !d.edited ? "Your choice: " + [...new Set(d.options.map((o) => hours(o.hours)))].join(" or ") : "Ready to approve";
+  /** What to say on a store's card about the hours it really works. */
+  function workNote(d) {
+    if (d.group === "approved" || d.hours === null || d.hours === undefined) return "";
+    if (d.recent === null) return "There are not three full weeks of timesheets to compare with, so these hours are not checked against what the store really works.";
+    return d.light && d.edited ? "Your " + hours(d.hours) + " hours are " + Math.round((1 - d.hours / d.recent) * 100) + "% less than the " + hours(d.recent) + " a week the store has been working." : "";
+  }
   /** Last week's stores by how far they ran over their schedule, the furthest first. Unknown goes last. */
   const byOverrun = (stores) => [...stores].sort((a, b) => (b.last_week.variance ?? -Infinity) - (a.last_week.variance ?? -Infinity) || a.name.localeCompare(b.name));
   /** Days last week that stores were closed, with how many, so a short week is not read as a bad one. */
@@ -94,5 +107,5 @@
     if (!was || search || /error_code=/.test(hash) || !/^\d{4}-\d{2}-\d{2}$/.test(was.week || "") || !(now - was.at >= 0 && now - was.at <= 36e5)) return null;
     return "?view=payroll&labor=1&week=" + was.week + "&review=1";
   }
-  globalThis.FranSundayReviewCore = { afterSignIn, grouped, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
+  globalThis.FranSundayReviewCore = { afterSignIn, grouped, weekRows, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
 })();

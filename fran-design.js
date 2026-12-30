@@ -69,7 +69,7 @@ function checkin(){
 }
 window.addEventListener('fran:location',()=>{
  checkin();
- if(state&&!state.wallet.access_role&&!routeInitialized){routeInitialized=true;const url=new URL(location.href),route=url.searchParams.get('view')||(window.FranHome?'':'dashboard');/* An email link already opened its labor page; view only names the section around it. */const linked=url.searchParams.get('labor')==='1'&&document.querySelector('#page-labor-agent.active,#page-sunday-review.active');if(destinations[route]&&!linked){url.searchParams.set('view',route);history.replaceState(null,'',url);replaying=true;window.switchTab(route);replaying=false;}}
+ if(state&&!state.wallet.access_role&&!routeInitialized){routeInitialized=true;const url=new URL(location.href),route=url.searchParams.get('view')||(window.FranHome?'':'dashboard');/* The email link already opened the Sunday review; view only names the section around it. */const linked=url.searchParams.get('labor')==='1'&&document.querySelector('#page-sunday-review.active');if(destinations[route]&&!linked){url.searchParams.set('view',route);history.replaceState(null,'',url);replaying=true;window.switchTab(route);replaying=false;}}
 });
 function periodSummary(p){
  if(!state||state.wallet.access_role||p.wallet!==state.wallet.id)return;

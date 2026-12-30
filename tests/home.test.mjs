@@ -66,3 +66,10 @@ test('next week’s schedule: from Wednesday, only stores that are running, and 
 test('a lead’s Home still hides work someone already has; Re: and Fwd: are taken off an email title', () => {
   const open = [{ id: 'a', title: 'Re: Fwd: Sink', from: 'Pat' }, { id: 'b', title: 'Boxes', given_to: 'n1' }];assert.equal(deskStarts({ lead: true, open }, null, today).out.map((o) => o.title).join(), 'Sink');assert.equal(deskStarts({ lead: false, open }, null, today).out.length, 2);
 });
+test('a question asked inside one wallet names it; across all stores it does not', () => {
+  const sent = (here) => decodeURIComponent(pageHtml(x({ here }), ui({ asked: true, q: 'How much cash do we have?' })).match(/new\?q=([^"]*)"/)[1]);
+  assert.equal(sent(), 'Use my FranWallet connection. How much cash do we have?');
+  assert.equal(sent({ name: 'Lakeview' }), 'Use my FranWallet connection. This is about Lakeview. Answer for it unless I name another one. How much cash do we have?');
+  assert.match(sent({ name: 'A & B Management', parent: true }), /This is about A & B Management, which is a company, not a store\./);
+  assert.match(pageHtml(x({ here: { name: 'Lakeview' } }), ui()), /placeholder="Ask about Lakeview, or say what you want done"/);
+});

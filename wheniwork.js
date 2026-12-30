@@ -3,7 +3,8 @@ const client = supabase.createClient('https://nlshvthmcnwuygaeague.supabase.co',
 const el = (id) => document.getElementById(id);
 const status = (message) => {el('status').textContent = message;};
 const MESSAGES = {
- OWNER_ONLY:'Only the owner of these stores can connect When I Work.',
+ OWNER_ONLY:'Only the owner of these stores or a co-admin can connect When I Work.',
+ WIW_ALL_STORES_REQUIRED:'One When I Work sign-in serves all of the owner’s stores, so only the owner or a co-admin on all of them can change it.',
  WIW_SIGN_IN_REQUIRED:'When I Work did not accept that sign-in. Check the email, password and developer key.',
  WIW_SIGN_IN_FAILED:'When I Work did not return a usable session. Please try again.',
  WIW_ADMIN_REQUIRED:'That When I Work login is not an account administrator for any store.',
@@ -11,7 +12,9 @@ const MESSAGES = {
  WIW_UNREACHABLE:'When I Work could not be reached. Please try again in a few minutes.',
  UNAUTHORIZED:'Your FranWallet session ended. Sign in again.',
 };
+let owner = '';
 async function api(body) {
+ if (owner && !body.wallet_id) body = {...body, wallet_id:owner};
  const {data, error} = await client.functions.invoke('wheniwork-sync', {body});
  if (!error) return data;
  let code = '';try {code = (await error.context.json()).error;} catch {}
@@ -19,8 +22,13 @@ async function api(body) {
 }
 const day = (offset) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
 function render(view) {
- el('wiw').hidden = view.status === 'active';
+ // A co-admin can work on more than one owner's stores, one owner at a time.
+ const groups = view.groups || [];el('group').hidden = !groups.length;
+ el('group-choice').replaceChildren(...groups.map(g => new Option(g.yours ? 'My own stores' : g.name + (g.stores > 1 ? ' and ' + (g.stores - 1) + ' more' : ''), g.wallet_id, false, g.current)));
+ const change = view.can_connect !== false;for (const id of ['start', 'disconnect']) el(id).hidden = !change;
+ el('wiw').hidden = view.status === 'active' || !change;
  el('stores').hidden = view.status !== 'active';
+ if (!change && view.status !== 'active') return status(MESSAGES.WIW_ALL_STORES_REQUIRED);
  if (view.status === 'reauthorization_required') return status('When I Work needs you to sign in again. Your store matches are kept.');
  if (view.status !== 'active') return status('');
  const options = view.workplaces.flatMap(w => w.locations.map(l => ({value:w.account_id + '/' + l.location_id, label:w.company + ' · ' + l.name})));
@@ -29,7 +37,7 @@ function render(view) {
   const row = document.createElement('div');row.className = 'store';row.dataset.wallet = wallet.id;row.dataset.name = wallet.name;
   const label = document.createElement('label'), select = document.createElement('select'), note = document.createElement('small');
   label.textContent = wallet.name;select.add(new Option('Not in When I Work', ''));for (const o of options) select.add(new Option(o.label, o.value));
-  select.value = saved ? saved.account_id + '/' + saved.location_id : suggested ? suggested.account_id + '/' + suggested.suggestion.location_id : '';
+  select.disabled = !change;select.value = saved ? saved.account_id + '/' + saved.location_id : suggested ? suggested.account_id + '/' + suggested.suggestion.location_id : '';
   row.dataset.saved = saved ? select.value : '';
   note.textContent = saved?.last_error ? 'Last read failed: ' + saved.last_error : saved?.last_success_at ? 'Last read ' + new Date(saved.last_success_at).toLocaleString() : saved ? 'Matched, not read yet' : select.value ? 'Suggested match' : '';
   label.append(select);row.append(label, note);return row;
@@ -71,5 +79,6 @@ el('start').onclick = guard(async () => {
  }
  status(failed.length ? 'Done, except: ' + failed.join(', ') + '.' : 'Done. All ' + chosen.length + ' stores are up to date.');
 });
+el('group-choice').onchange = guard(async () => {owner = el('group-choice').value;render(await api({action:'status'}));});
 el('disconnect').onclick = guard(async () => {if (confirm('Disconnect When I Work? Saved schedules and hours stay in FranWallet.')) render(await api({action:'disconnect'}));});
 refresh().catch(error => status(error.message));

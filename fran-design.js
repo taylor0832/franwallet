@@ -38,7 +38,7 @@ function laborQuestions(){
 document.addEventListener('click',e=>{if(e.target.closest('#page-insurance [data-design-route="services"]'))document.querySelector('[data-service-choice="insurance"]')?.click();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-design-evidence]');if(b)window.dispatchEvent(new CustomEvent('fran:open-evidence',{detail:{id:b.dataset.designEvidence}}));});
 // Keep navigation meaningful to browsers and assistive technology.
-const destinations={dashboard:'Home',banking:'Finance',books:'Accounting',payroll:'Payroll',company:'Company',entity:'Compliance',insurance:'Insurance',documents:'Data rooms',readiness:'Readiness',dataroom:'Sharing',value:'Valuation',plan:'Budget & forecast',debt:'Debt schedule',services:'Support',marketplace:'Marketplace',community:'Community',settings:'Settings'};
+const destinations={home:'Home',dashboard:'Dashboard',banking:'Finance',books:'Accounting',payroll:'Payroll',company:'Company',entity:'Compliance',insurance:'Insurance',documents:'Data rooms',readiness:'Readiness',dataroom:'Sharing',value:'Valuation',plan:'Budget & forecast',debt:'Debt schedule',services:'Support',marketplace:'Marketplace',community:'Community',settings:'Settings'};
 let replaying=false,routeInitialized=false;
 const previousSwitch=window.switchTab;
 window.switchTab=function(route,...args){
@@ -50,7 +50,7 @@ window.switchTab=function(route,...args){
  document.title=destinations[route]+' · FranWallet';
  if(!replaying){const url=new URL(location.href);if(url.searchParams.get('view')!==route){url.searchParams.set('view',route);history.pushState(null,'',url);}}
 };
-window.addEventListener('popstate',()=>{if(!state||state.wallet.access_role)return;const route=new URL(location.href).searchParams.get('view')||'dashboard';if(destinations[route]){replaying=true;window.switchTab(route);replaying=false;}});
+window.addEventListener('popstate',()=>{if(!state||state.wallet.access_role)return;const route=new URL(location.href).searchParams.get('view')||(window.FranHome?'home':'dashboard');if(destinations[route]){replaying=true;window.switchTab(route);replaying=false;}});
 function checkin(){
  if(!state||state.wallet.access_role)return;
  const home=slot('dashboard'),reported=months(),latest=reported.at(-1),records=state.records||[],documents=records.filter(r=>r.kind==='document'),bankDates=(state.banks||[]).map(b=>b.last_synced?.slice(0,10)),payDates=records.filter(r=>r.kind==='payroll').map(r=>r.data.date).filter(Boolean).sort();
@@ -69,7 +69,7 @@ function checkin(){
 }
 window.addEventListener('fran:location',()=>{
  checkin();
- if(state&&!state.wallet.access_role&&!routeInitialized){routeInitialized=true;const url=new URL(location.href),route=url.searchParams.get('view')||'dashboard';/* An email link already opened its labor page; view only names the section around it. */const linked=url.searchParams.get('labor')==='1'&&document.querySelector('#page-labor-agent.active,#page-sunday-review.active');if(destinations[route]&&!linked){url.searchParams.set('view',route);history.replaceState(null,'',url);replaying=true;window.switchTab(route);replaying=false;}}
+ if(state&&!state.wallet.access_role&&!routeInitialized){routeInitialized=true;const url=new URL(location.href),route=url.searchParams.get('view')||(window.FranHome?'':'dashboard');/* An email link already opened its labor page; view only names the section around it. */const linked=url.searchParams.get('labor')==='1'&&document.querySelector('#page-labor-agent.active,#page-sunday-review.active');if(destinations[route]&&!linked){url.searchParams.set('view',route);history.replaceState(null,'',url);replaying=true;window.switchTab(route);replaying=false;}}
 });
 function periodSummary(p){
  if(!state||state.wallet.access_role||p.wallet!==state.wallet.id)return;

@@ -162,6 +162,7 @@ export function respond(fx, { method, path, query, body }) {
   if (path.startsWith('/storage/v1/')) return [];
   if (path.startsWith('/functions/v1/')) {
     const fn = path.slice('/functions/v1/'.length), action = body?.action;
+    if (fn === 'wallet-admins') return action === 'mine' ? { wallets: [] } : { wallets: fx.wallets.map((w) => ({ id: w.id, name: w.name })), co_admins: [{ wallet_id: fx.WALLET, email: 'sam@example.test' }] };
     if (fn === 'location') {
       if (action === 'list_locations') return { locations: [] };
       if (action === 'load') return fx.childLocations[body?.wallet_id] || fx.location;

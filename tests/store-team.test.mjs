@@ -37,9 +37,18 @@ test('the store with the most to sort out comes first, and names are escaped', (
 });
 test('an owner sees what the person will and won’t see, and that no email is sent, before giving access', () => {
   const stores = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }], view = { stores, people: [{ wallet_id: 'a', email: 'x@example.test' }, { wallet_id: 'gone', email: 'y@example.test' }] };
-  assert.deepEqual(plain(F.core.people(view)), [{ email: 'x@example.test', stores: [stores[0]] }]);
+  assert.deepEqual(plain(F.core.people(view)), [{ email: 'x@example.test', stores: [{ ...stores[0], pay: false }], pay: [] }]);
   const add = F.core.peopleHtml(view, { step: 'check', change: { on: true, email: 'x@example.test', stores } }), remove = F.core.peopleHtml(view, { step: 'check', change: { on: false, email: 'x@example.test', stores: [stores[0]] } });
   for (const t of ['All 2 stores', 'Loans and bills', 'What anyone is paid', 'No email is sent']) assert.ok(add.includes(t), t);
   assert.match(remove, /Remove x@example\.test\?/);assert.match(remove, /They lose access right away/);
+  assert.doesNotMatch(add, /each person is paid/);
+  const paid = F.core.peopleHtml(view, { step: 'check', change: { on: true, pay: true, email: 'x@example.test', stores } });assert.match(paid, /What each person is paid/);assert.match(paid, /Taxes, deductions and take-home pay/);assert.doesNotMatch(paid, /What anyone is paid/);
+  assert.match(F.core.peopleHtml(view, {}), /Doesn’t see pay/);assert.match(F.core.peopleHtml({ stores, people: [{ wallet_id: 'a', email: 'x@example.test', sees_pay: true }, { wallet_id: 'b', email: 'x@example.test', sees_pay: false }] }, {}), /Sees what each person is paid at Alpha</);
   for (const html of [add, remove, F.core.peopleHtml(view, {}), F.core.peopleHtml(view, { step: 'add' })]) assert.doesNotMatch(html, /<select|<details|<summary/);
+});
+test('pay shows only when it is part of the login, one payday at a time, and a missing figure is not zero', () => {
+  const issues = { stores: [{ wallet_id: 'b', store: 'Beta', issues: [] }] }, person = { name: '<i>Kim', regular_hours: 30, overtime_hours: null, gross_pay: 612.5, tips: null }, pay = { payrolls: [{ payday: '2026-12-24', period_start: '2026-12-12', period_end: '2026-12-18', people: [person] }, { payday: '2026-12-18', period_start: '2026-12-05', period_end: '2026-12-11', people: [{ ...person, gross_pay: 99 }] }] };
+  assert.doesNotMatch(F.core.storesHtml({ issues, at: 'b', pay }, today), /Pay by person|612/);
+  const html = F.core.storesHtml({ issues, at: 'b', pays: true, pay }, today);assert.match(html, /\$612\.50/);assert.match(html, /Not listed/);assert.match(html, /&lt;i&gt;Kim/);assert.doesNotMatch(html, /\$99|\$0/);
+  assert.match(F.core.storesHtml({ issues, at: 'b', pays: true, pay, payday: '2026-12-182026-12-05' }, today), /\$99\.00/);assert.match(F.core.storesHtml({ issues, at: 'b', pays: true, pay: null }, today), /couldn’t be read/);
 });

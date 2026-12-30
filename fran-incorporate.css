@@ -300,3 +300,15 @@
 .finc-share button:hover{background:#fff;color:var(--finc-evergreen)}
 .finc .finc-share button:focus-visible{outline-color:#fff}
 .finc .finc-plate:focus-visible{outline:none}
+
+/* choices as buttons: company ending and formation state */
+.finc-chips{border:0;padding:0;margin:0 0 14px;min-width:0}
+.finc-chips legend{font-size:13px;font-weight:600;color:var(--finc-ink);margin-bottom:6px;padding:0}
+.finc-chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.finc-chip{position:relative;display:inline-flex;cursor:pointer}
+.finc .finc-chip input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;min-height:0;padding:0;border:0;cursor:pointer}
+.finc-chip span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--finc-line);border-radius:999px;background:#fff;font-size:15px;font-weight:500;color:var(--finc-ink)}
+.finc-chip input:checked+span{border-color:var(--finc-evergreen);background:var(--finc-tint);font-weight:600;box-shadow:inset 0 0 0 1px var(--finc-evergreen)}
+.finc-chip input:focus-visible+span{outline:2px solid var(--finc-evergreen);outline-offset:2px}
+.finc-chips.has-error .finc-chip span{border-color:var(--finc-error,#b3261e)}
+.finc-after h4{margin:0 0 8px;font-size:15px;font-weight:600}

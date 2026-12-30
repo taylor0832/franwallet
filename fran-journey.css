@@ -313,3 +313,12 @@ body.fj-welcome-on #page-dashboard>#fj-welcome{display:block!important}
 .fj-brand-hit:hover{border-color:var(--ev)}.fj-brand-hit strong{font-weight:600;font-size:15px;overflow-wrap:anywhere}.fj-brand-hit small{color:var(--mut);font-size:12px;text-align:right}.is-browse .fj-brand-hit small{display:none}.fj-brand-hit.is-add{border-style:dashed}
 .fj-brands-status{margin:0;color:var(--mut);font-size:13px}.fj-brands .fj-go,.fj-brands .fj-skip{justify-self:start}
 @media (max-width:640px){.fj-results.is-browse{grid-template-columns:1fr}}
+
+/* state question: type, then tap the match */
+.fj-states label{display:block;font-weight:600;font-size:13px;margin-bottom:6px}
+.fj-states input{display:block;width:100%;max-width:360px;box-sizing:border-box;min-height:48px;padding:10px 14px;border:1px solid #c8d9cf;border-radius:12px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
+.fj-states input:focus{outline:none;border-color:var(--focus)}
+.fj-states small{display:block;margin:6px 0 10px;color:var(--mut);font-size:13px}
+.fj-state-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.fj-state-list:empty{display:none}
+.fj-state{min-height:44px;padding:8px 16px;border:1px solid #c8d9cf;border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.fj-state:hover{background:var(--soft);border-color:var(--ev)}

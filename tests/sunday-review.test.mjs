@@ -10,7 +10,7 @@ const NO_FRI = [15, 15, 15, 15, 0, 20], done = (s, days, hours = days.reduce((a,
 
 test('the page and the email share one set of hour rules', () => {
   const block = readFileSync(new URL('../fran-sunday-hours.js', import.meta.url), 'utf8').split('// <shared>\n')[1].split('// </shared>')[0];
-  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), '72144776df18181a', 'copy the block from the server file sunday-hours.mjs and update both tests');
+  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), 'fe425de7d69546e4', 'copy the block from the server file sunday-hours.mjs and update both tests');
 });
 test('stores are grouped by what they need, judgment first and approved last', () => {
   const g = C.grouped([store('Ready'), store('Add', NO_FRI), store('Trim', [15, 15, 15, 15, 0, 30]), store('Judge', [20, 20, 20, 20, 0, 35]), done(store('Done'), [15, 15, 15, 15, 15, 25, 0]), store('Gone', [], {status: 'missing'}), store('Wait', NO_FRI, {status: 'waiting'})]);
@@ -47,7 +47,7 @@ test('it says when the goal cannot be reached at minimum crew and what sales wou
 });
 test('one message per area manager, uncovered day first, then every day, then timesheets', () => {
   const a = done(store('Maple', [15, 15, 15, 15, 0, 30], {manager: 'Sam'}, {}, {unapproved_entries: 6}), [15, 15, 15, 15, 18, 22, 0]), b = done(store('Cedar', undefined, {manager: 'Sam'}), [15, 15, 15, 15, 15, 25, 0]), m = C.messages([a, b]);
-  assert.equal(m.ready.length, 1);assert.equal(m.ready[0].text, "Hi Sam, here is the plan for Mar 8–13.\n\nCedar\nMon 15, Tue 15, Wed 15, Thu 15, Fri 15, Sat 25. 100 hours in all.\nThat is your schedule as published.\n\nMaple\nFriday has no one scheduled. Please add 18 hours first.\nMon 15, Tue 15, Wed 15, Thu 15, Fri 18, Sat 22 (was 30). 100 hours in all.\nPlease also approve last week's 6 open timesheet entries.\n\nIf something doesn't work for your team, reply here before you change the schedule.");
+  assert.equal(m.ready.length, 1);assert.equal(m.ready[0].text, "Hi Sam, here is the plan for Mar 8–13.\n\nCedar\nMon 15, Tue 15, Wed 15, Thu 15, Fri 15, Sat 25. 100 hours in all.\nThat is your schedule as published.\n\nMaple\nFriday has no published shifts. Please add 18 hours first.\nMon 15, Tue 15, Wed 15, Thu 15, Fri 18, Sat 22 (was 30). 100 hours in all.\nPlease also approve last week's 6 open timesheet entries.\n\nIf something doesn't work for your team, reply here before you change the schedule.");
 });
 test('a manager waits until all their stores are approved, and unnamed stores are kept apart', () => {
   const full = [15, 15, 15, 15, 15, 25, 0], m = C.messages([done(store('A', undefined, {manager: 'Sam'}), full), store('B', undefined, {manager: 'Sam'}), done(store('C'), full), done(store('D'), full), store('E', [], {status: 'missing'})]);
@@ -66,4 +66,9 @@ test('the preview data covers every group', () => {
   const week = {action: 'sunday_review', week_start: '2027-03-08'}, first = sundayReview(week);assert.ok(first.shared_closed[0].stores.length > 1);
   for (const x of first.stores) sundayReview({action: 'sunday_answer', wallet_id: x.wallet_id, answer: {closed_dates: [], open_dates: [FRI], pace: {}, sales: null}});
   assert.deepEqual(C.grouped(sundayReview(week).stores).map(g => g.key), ['judgment', 'trim', 'add', 'ready', 'missing']);
+});
+test('the review has no dropdowns or folded sections, and says shifts are unpublished rather than no one is working', () => {
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  for (const f of ['fran-sunday-review.js', 'fran-sunday-review.css']) assert.doesNotMatch(read(f), /<details|<summary|<select|[ ,(](summary|details|select)[ {,:)]|show more/i, f);
+  for (const f of ['fran-sunday-review.js', 'fran-sunday-review-core.js', 'fran-sunday-hours.js']) assert.doesNotMatch(read(f), /no one scheduled/, f);
 });

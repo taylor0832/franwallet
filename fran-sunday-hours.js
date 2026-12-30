@@ -50,7 +50,7 @@ function draftWeek(s, choice = {}) {
   const filled = published.map((h, i) => (uncovered.includes(i) ? day : h)), fit = (days) => (plus(days) > guide.hours + LIMITS.over ? trimTo(days, guide.hours) : days);
   const above = have > guide.hours + LIMITS.over, open = w.days.map((d) => (d.open ? d.unfilled || 0 : 0)), loose = plus(open);
   const reasons = !have ? ['No shifts are published for this week.'] : [
-    ...(uncovered.length > 1 ? [name(uncovered) + ' are not covered.'] : []), ...(blank.length ? [name(blank) + (blank.length > 1 ? ' have' : ' has') + ' no shifts, and no one has said whether the store is open.'] : []),
+    ...(uncovered.length > 1 ? [name(uncovered) + ' are not covered.'] : []), ...(blank.length ? [name(blank) + (blank.length > 1 ? ' have' : ' has') + ' no published shifts, and no one has said whether the store is open.'] : []),
     ...(loose ? [hoursText(loose) + ' published hours are open shifts with no one on them.'] : []), ...(above ? ['It is already at ' + hoursText(have) + ' hours, ' + hoursText(have - guide.hours) + ' over the guide' + (uncovered.length ? ', before ' + name(uncovered) + (uncovered.length > 1 ? ' are' : ' is') + ' covered.' : '.')] : [])];
   if (!reasons.length) {
     const draft = uncovered.length ? fit(filled) : published, group = !uncovered.length ? 'ready' : draft === filled ? 'add' : 'trim';

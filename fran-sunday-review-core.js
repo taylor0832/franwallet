@@ -59,7 +59,7 @@
     const total = plan.reduce((a, b) => a + b, 0), change = (i) => (was === null ? 0 : Math.round((plan[i] - was[i]) * 10) / 10), gaps = was === null ? [] : w.days.flatMap((d, i) => (d.open && was[i] < D.LIMITS.thin && plan[i] > was[i] ? [i] : []));
     const blank = gaps.length && was.every((h) => !h);
     if (blank) out.push("No shifts are published yet. Please publish these today.");
-    else for (const i of gaps) out.push(w.days[i].day + (was[i] ? " has only " + hours(was[i]) + " hours" : " has no one scheduled") + ". Please " + (was[i] ? "bring it to " : "add ") + hours(plan[i]) + " hours" + (i === gaps[0] ? " first" : "") + ".");
+    else for (const i of gaps) out.push(w.days[i].day + (was[i] ? " has only " + hours(was[i]) + " hours" : " has no published shifts") + ". Please " + (was[i] ? "bring it to " : "add ") + hours(plan[i]) + " hours" + (i === gaps[0] ? " first" : "") + ".");
     out.push(w.days.flatMap((d, i) => (d.open || plan[i] ? [d.day.slice(0, 3) + " " + hours(plan[i]) + (!blank && change(i) && !gaps.includes(i) ? " (was " + hours(was[i]) + ")" : "")] : [])).join(", ") + ". " + hours(total) + " hours in all.");
     if (was && !gaps.length && w.days.every((_, i) => !change(i))) out.push("That is your schedule as published.");
     if (go.hours > total + 0.5) out.push("You have room for up to " + hours(go.hours) + " hours if you need them.");

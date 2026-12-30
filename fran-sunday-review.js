@@ -1,18 +1,20 @@
-/* Sunday review in four steps: last week, sales, hours day by day, and the messages for area managers. Copy only: nothing here sends anything. */
+/* Sunday review in four steps, one on screen at a time: last week, sales, hours day by day, and the messages for area managers. Copy only: nothing here sends anything.
+   Every choice is a visible button. No dropdowns or folded sections. */
 (() => {
   "use strict";
   const E = escapeHtml, C = window.FranSundayReviewCore, D = window.FranSundayHours, H = C.hours, money = C.money, page = document.createElement("section");
   page.id = "page-sunday-review"; page.className = "page";
   document.querySelector("#view-wallet .main").append(page);
   // choice: what this person set for each store. closed and opened hold their open and closed answers, which the server also keeps with the week.
-  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", people = null, saving = Promise.resolve(), unsaved = false;
-  const choice = {}, closed = {}, opened = {}, typed = {}, editing = {}, split = {}, errors = {}, asking = {}, edits = {}, timers = {};
+  let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", people = null, saving = Promise.resolve(), unsaved = false, tab = "1";
+  const choice = {}, closed = {}, opened = {}, typed = {}, editing = {}, scopes = {}, errors = {}, asking = {}, edits = {}, timers = {};
   const known = (v, f) => (v === null || v === undefined ? '<span class="sr-unknown">Not known yet</span>' : E(f(v))), big = (v) => Number(H(v)).toLocaleString("en-US");
   const agent = () => window.FranLaborAgent, find = (id) => data.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
   const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
   const draft = (s) => D.draftWeek(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(errors[key]) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
 
-  const step = (n, title, lead, body) => '<section class="sr-step" id="sr-step-' + n + '" tabindex="-1" aria-labelledby="sr-h-' + n + '"><header><span class="sr-n">Step ' + n + '</span><h2 id="sr-h-' + n + '">' + E(title) + "</h2>" + (lead ? "<p>" + E(lead) + "</p>" : "") + "</header>" + body + "</section>";
+  // next is [tab, label, done]: the one way on. It stands out only once this step needs nothing more.
+  const step = (n, title, lead, body, next) => '<section class="sr-step" id="sr-step-' + n + '" tabindex="-1" aria-labelledby="sr-h-' + n + '"><header><h2 id="sr-h-' + n + '">' + E(title) + "</h2>" + (lead ? "<p>" + E(lead) + "</p>" : "") + "</header>" + body + (next ? '<div class="sr-next"><button type="button" class="btn ' + (next[2] ? "btn-primary" : "btn-ghost") + '" data-sr-goto="' + next[0] + '">' + next[1] + " →</button></div>" : "") + "</section>";
 
   // Step 1
   function lastWeek() {
@@ -27,7 +29,7 @@
     return step(1, "Last week, " + C.span(start, end), "", (short ? '<p class="sr-callout">' + E(short) + "</p>" : "") + '<dl class="sr-figures">' + figure("Sales", known(l.sales, money), "") + figure("Hours worked", known(l.worked_hours, big), gap) + figure("Labor", known(l.labor_percent, (x) => x + "%"), l.goal_percent === null ? "" : "goal " + H(l.goal_percent) + "%" + (l.labor_estimated ? ", estimate" : "")) + "</dl>" +
       (parts ? '<div class="sr-split"><div class="sr-bar" aria-hidden="true">' + PARTS.map(([k]) => '<i class="' + k + '" style="flex-grow:' + parts[k].percent + '"></i>').join("") + "</div><ul>" + PARTS.map(([k, name]) => '<li><i class="' + k + '" aria-hidden="true"></i><span>' + name + "</span> <b>" + parts[k].percent + "%</b> <small>" + E(money(parts[k].cost)) + "</small></li>").join("") + "</ul></div>" : "") +
       '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col" class="sr-wide">Sales</th><th scope="col">Worked</th><th scope="col">Scheduled</th><th scope="col">Difference</th><th scope="col">Labor</th><th scope="col" class="sr-wide">Timesheets to approve</th></tr></thead><tbody>' + C.byOverrun(stores).map(row).join("") + "</tbody></table>" +
-      (late.length ? '<p class="sr-note"><b>' + plural(l.unapproved_entries, "timesheet entry is", "timesheet entries are") + " not approved</b> at " + E(C.list(late.map((s) => s.name + " (" + s.last_week.unapproved_entries + ")"))) + ". Hours can still change. Each manager's message asks for theirs.</p>" : "") + (notes.filter(Boolean).length ? '<p class="sr-note">' + E(notes.filter(Boolean).join(" ")) + "</p>" : ""));
+      (late.length ? '<p class="sr-note"><b>' + plural(l.unapproved_entries, "timesheet entry is", "timesheet entries are") + " not approved</b> at " + E(C.list(late.map((s) => s.name + " (" + s.last_week.unapproved_entries + ")"))) + ". Hours can still change. Each manager's message asks for theirs.</p>" : "") + (notes.filter(Boolean).length ? '<p class="sr-note">' + E(notes.filter(Boolean).join(" ")) + "</p>" : ""), ["2", "Next: sales", true]);
   }
 
   // One question for every store that left the same day empty. A store can still be answered on its own. An approved week keeps its answer until it is reopened.
@@ -37,9 +39,10 @@
       const names = (l) => E(C.list(l.map((s) => s.name))), day = E(C.dayOf(q.date)), said = [q.open.length ? "<b>Open " + day + ":</b> " + names(q.open) + "." : "", q.closed.length ? "<b>Closed " + day + ":</b> " + names(q.closed) + "." : ""].filter(Boolean).join(" ");
       const answered = said ? '<p class="sr-answered">' + said + (changeable(q).length ? ' <button type="button" class="sr-link" data-sr-reask="' + q.date + '"' + off() + ">Change</button>" : "") + "</p>" : "";
       if (!q.stores.length) return answered;
-      const row = (s) => { const pick = split[q.date]?.[s.wallet_id], radio = (value, label) => '<label><input type="radio" name="' + E(s.wallet_id) + '" value="' + value + '"' + (pick === value ? " checked" : "") + "> " + label + "</label>"; return "<fieldset><legend>" + E(s.name) + "</legend>" + radio("open", "Open") + radio("closed", "Closed") + "</fieldset>"; };
-      return '<form class="sr-ask" data-sr-shared="' + q.date + '"><h3>' + E(q.question) + "</h3><p>No shifts are published that day at " + names(q.stores) + '. Sales and hours both depend on the answer.</p><div class="sr-actions"><button type="button" class="btn btn-primary" data-sr-day="' + q.date + '" data-pick="open"' + off() + ">" + (q.stores.length > 1 ? "All open" : "Open") + '</button><button type="button" class="btn btn-ghost" data-sr-day="' + q.date + '" data-pick="closed"' + off() + ">" + (q.stores.length > 1 ? "All closed" : "Closed") + "</button></div>" +
-        (q.stores.length > 1 ? "<details" + (split[q.date] ? " open" : "") + "><summary>Answer store by store</summary>" + q.stores.map(row).join("") + '<button class="btn btn-ghost"' + off() + ">Save these answers</button></details>" : "") + "</form>" + answered;
+      const all = [...q.stores, ...changeable(q)].sort((x, y) => x.name.localeCompare(y.name)), many = all.length > 1, said1 = (id) => (q.open.some((x) => x.wallet_id === id) ? "open" : q.closed.some((x) => x.wallet_id === id) ? "closed" : "");
+      const pick = (id, value, label) => '<button type="button" class="sr-pick" id="day-' + value + "-" + q.date + "-" + E(id) + '" aria-pressed="' + (said1(id) === value) + '" data-sr-day="' + q.date + '" data-pick="' + value + '" data-store="' + E(id) + '"' + off() + ">" + label + "</button>";
+      return '<div class="sr-ask"><h3>' + E(q.question) + "</h3><p>They have no published shifts that day. Sales and hours both depend on the answer.</p>" + '<div class="sr-actions"><button type="button" class="btn btn-primary" data-sr-day="' + q.date + '" data-pick="open"' + off() + ">" + (many ? "All open" : "Open") + '</button><button type="button" class="btn btn-ghost" data-sr-day="' + q.date + '" data-pick="closed"' + off() + ">" + (many ? "All closed" : "Closed") + "</button></div>" +
+        (many ? '<p class="sr-or">Or answer for one store:</p><div class="sr-rows">' + all.map((x) => '<div class="sr-row"><span>' + E(x.name) + '</span><span class="sr-picks" role="group" aria-label="' + E(x.name) + '">' + pick(x.wallet_id, "open", "Open") + pick(x.wallet_id, "closed", "Closed") + "</span></div>").join("") + "</div>" : "") + "</div>";
     }).join("");
   }
 
@@ -48,9 +51,11 @@
     return C.noCompare(data.stores).map((g) => {
       const now = (s) => of(s.wallet_id).pace[g.date] ?? 1, all = new Set(g.stores.map(now)), one = all.size === 1 ? [...all][0] : null, set = g.stores.some((s) => g.date in of(s.wallet_id).pace), n = g.stores.length;
       const why = g.holiday ? (n === data.stores.length && n > 1 ? "Every store" : n > 3 ? n + " stores" : C.list(g.stores.map((s) => s.name))) + (n > 1 && !(n === data.stores.length) ? " were" : " was") + " closed or took almost nothing on this date last year." : "The matching " + C.days([g.date]) + " last year was " + C.dayOf(g.last_date).split(", ")[1] + ", when " + (n > 3 ? n + " stores" : C.list(g.stores.map((s) => s.name))) + " took almost nothing.";
-      const pick = (id, value, label, on) => '<button type="button" class="sr-pick" aria-pressed="' + on + '" data-sr-pace="' + value + '" data-date="' + g.date + '"' + (id ? ' data-store="' + E(id) + '"' : "") + off() + ">" + label + "</button>";
-      return '<div class="sr-ask"><h3>' + E(C.dayOf(g.date)) + " has no comparable day last year</h3><p>" + E(why) + " It is left out of the comparison, and the other days are used instead. How busy do you expect it to be?</p>" + '<div class="sr-actions" role="group" aria-label="How busy ' + E(C.dayOf(g.date)) + ' will be">' + C.PACE.map(([v, label]) => pick("", v, label, one === v && set)).join("") + "</div>" +
-        (n > 1 ? "<details" + (split["pace" + g.date] || all.size > 1 ? " open" : "") + '><summary data-sr-fold="pace' + g.date + '">Set it store by store</summary>' + g.stores.map((s) => '<div class="sr-row"><span>' + E(s.name) + '</span><span class="sr-picks" role="group" aria-label="' + E(s.name) + '">' + C.PACE.map(([v, label]) => pick(s.wallet_id, v, label, now(s) === v)).join("") + "</span></div>").join("") + "</details>" : "") + "</div>";
+      const chosen = g.stores.some((s) => s.wallet_id === scopes[g.date]) ? scopes[g.date] : "", at = chosen ? now(find(chosen)) : set ? one : null, label = (v) => (C.PACE.find((x) => x[0] === v) || [0, Math.round(v * 100) + "%"])[1];
+      const chip = (id, name, value) => '<button type="button" class="sr-chip" id="scope-' + g.date + "-" + E(id) + '" aria-pressed="' + (chosen === id) + '" data-sr-scope="' + g.date + '" data-store="' + E(id) + '">' + E(name) + (value ? " <small>" + E(value) + "</small>" : "") + "</button>";
+      return '<div class="sr-ask"><h3>How busy will ' + E(C.dayOf(g.date)) + " be?</h3><p>" + E(why) + " So there is nothing to compare it with.</p>" +
+        (n > 1 ? '<div class="sr-chips" role="group" aria-label="Which stores">' + chip("", "All " + n + " stores", "") + g.stores.map((s) => chip(s.wallet_id, s.name, now(s) === 1 ? "" : label(now(s)))).join("") + "</div>" : "") +
+        '<div class="sr-actions" role="group" aria-label="How busy ' + E(C.dayOf(g.date)) + ' will be">' + C.PACE.map(([v, text]) => '<button type="button" class="sr-pick" id="pace-' + g.date + "-" + v * 100 + '" aria-pressed="' + (at === v) + '" data-sr-pace="' + v + '" data-date="' + g.date + '"' + (chosen ? ' data-store="' + E(chosen) + '"' : "") + off() + ">" + text + "</button>").join("") + "</div></div>";
     }).join("");
   }
   function sales() {
@@ -63,16 +68,16 @@
     };
     const priced = all.filter((x) => x.d.sales), planned = priced.filter((x) => x.d.hours !== null && x.s.cost), used = sum(planned.map((x) => x.d.sales.used)), full = planned.length === priced.length;
     const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(sum(priced.map((x) => x.d.sales.used)))) + '</td><td class="sr-wide"></td><td>' + E(big(sum(priced.map((x) => x.d.guide?.hours || 0)))) + "</td><td>" + (full ? E(big(sum(planned.map((x) => x.d.hours)))) : known(null)) + "</td><td>" + (full && used ? (Math.round((sum(planned.map((x) => D.costAt(x.s.cost, x.d.hours, x.d.sales.used))) / used) * 1000) / 10) + "%" : known(null)) + "</td></tr>";
-    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "Each starting number sits between two estimates: the last three full weeks, and the same week last year adjusted for this year's trend. Change any of them and the hours below follow.", dayQuestions() + paceQuestions() +
+    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. Change any of them and the hours follow.", dayQuestions() + paceQuestions() +
       (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Range</th><th scope="col">Guide hours</th><th scope="col">Drafted hours</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
-      (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". Step 3 says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""));
+      (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". Hours says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""), ["3", "Next: hours", !(data.shared_closed || []).some((q) => q.stores.length)]);
   }
 
   // Step 3
   const TEXT = {
     judgment: ["Needs your judgment", "Pick what fits. The first option is the suggested one.", "Approve these"], trim: ["Add the day, trim the longest days", "Covering the day takes the week over its guide, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
     add: ["Just add the day", "The rest of the week stands as published.", "Approve these"], ready: ["Right as published", "Every open day is covered and the week is near its guide.", "Approve these"],
-    waiting: ["Waiting on your answer in step 2", "Say whether the day is open, and these are drafted to match."], missing: ["Not planned yet", "Something these stores need is not saved."], approved: ["Approved", ""] };
+    waiting: ["Waiting on your answer", "Say whether the day is open, and these are drafted to match."], missing: ["Not planned yet", "Something these stores need is not saved."], approved: ["Approved", ""] };
   function strip(s, d) {
     const id = s.wallet_id, edit = editing[id], w = s.this_week, marked = w.closed_dates;
     return '<ol class="sr-days">' + w.days.map((day, i) => {
@@ -97,39 +102,40 @@
     const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0;
     return step(3, "Hours, day by day", done === total ? "Every store is approved." : done ? done + " of " + total + " stores approved. The change from the published schedule is under each day." : "The change from the published schedule is under each day.", groups.map((g) => {
       const [title, lead, verb] = TEXT[g.key], n = g.stores.length, unpicked = g.key === "judgment" ? g.stores.filter((x) => !x.d.picked && !x.d.edited).length : 0;
-      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + (n === 1 ? "Pick an option to approve it." : plural(unpicked, "store still needs", "stores still need") + " a pick.") + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + (busy || unpicked ? " disabled" : "") + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : "") + "</div>" + g.stores.map(card).join("") + "</div>";
-    }).join(""));
+      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + (n === 1 ? "Pick an option to approve it." : plural(unpicked, "store still needs", "stores still need") + " a pick.") + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + (busy || unpicked ? " disabled" : "") + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? '<button class="btn btn-primary" data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
+    }).join(""), ["4", "Next: messages", groups.every((g) => ["approved", "missing"].includes(g.key))]);
   }
 
   // Step 4
   function messages() {
     const m = C.messages(data.stores, data.viewer), box = (x) => { const e = edits[x.key], text = e && e.base === x.text ? e.text : x.text; return '<div class="sr-message"><label for="msg-' + E(x.key) + '"><b>' + E(x.to || x.stores[0]) + "</b> <span>" + E(x.to ? C.list(x.stores) : "to the manager") + '</span></label><textarea id="msg-' + E(x.key) + '" data-sr-message="' + E(x.key) + '" rows="' + (text.split("\n").length + 3) + '">' + E(text) + '</textarea><button class="btn btn-ghost" data-sr-copy="' + E(x.key) + '">Copy message</button></div>'; };
     const waiting = m.held.map((x) => "<li><b>" + E(x.to || x.stores[0]) + "</b> " + E(x.to ? "waits for " + C.list(x.left) : "waits for your approval") + "</li>").join("");
-    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + settings());
+    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + (owned().length ? '<p class="sr-note"><button type="button" class="sr-link" data-sr-goto="setup">Change who each message is for</button></p>' : ""));
   }
+  const owned = () => data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id));
   function settings() {
-    const mine = data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id)); if (!mine.length) return "";
-    return '<details class="sr-settings"' + (split.settings ? " open" : "") + '><summary data-sr-fold="settings">Area managers and normal crew</summary><p>The name goes on the message. Stores with the same name share one. A normal day\'s crew fills an open day that has under ' + D.LIMITS.thin + " hours.</p>" + mine.map((s) => { const id = E(s.wallet_id); return '<form class="sr-row" data-sr-store="' + id + '"><span>' + E(s.name) + '</span><label>Area manager <input id="mgr-' + id + '" name="manager_name" maxlength="120" autocomplete="off" value="' + E(typed["mgr" + s.wallet_id] ?? s.manager ?? "") + '"></label><label>Normal day <input id="norm-' + id + '" name="normal_day_hours" inputmode="decimal" autocomplete="off" value="' + E(typed["norm" + s.wallet_id] ?? H(s.this_week.normal_day_hours)) + '"> hours</label><button class="btn btn-ghost"' + off() + ">Save</button>" + problem("store" + s.wallet_id) + "</form>"; }).join("") + "</details>";
+    return step("setup", "Set up", "The area manager's name goes on the message, and stores with the same name share one. A normal day's crew fills an open day that has under " + D.LIMITS.thin + " hours.", '<div class="sr-settings">' + owned().map((s) => { const id = E(s.wallet_id); return '<form class="sr-row" data-sr-store="' + id + '"><span>' + E(s.name) + '</span><label>Area manager <input id="mgr-' + id + '" name="manager_name" maxlength="120" autocomplete="off" value="' + E(typed["mgr" + s.wallet_id] ?? s.manager ?? "") + '"></label><label>Normal day <input id="norm-' + id + '" name="normal_day_hours" inputmode="decimal" autocomplete="off" value="' + E(typed["norm" + s.wallet_id] ?? H(s.this_week.normal_day_hours)) + '"> hours</label><button class="btn btn-ghost"' + off() + ">Save</button>" + problem("store" + s.wallet_id) + "</form>"; }).join("") + "</div>" + recipients());
   }
   function recipients() {
     if (!people?.available || !people.people.length) return "";
     const person = (p) => '<div class="sr-person"><div><b>' + E(p.email) + "</b><span>" + E(C.list(p.stores)) + '</span></div><button class="btn btn-ghost" role="switch" aria-checked="' + p.on + '" aria-label="Sunday email for ' + E(p.email) + '" data-sr-person="' + E(p.email) + '"' + off() + ">" + (p.on ? "On" : "Off") + "</button></div>";
-    return '<section class="sr-people"><h2>Who gets the Sunday email</h2><p>You always get it. Turn it on for anyone who already has access to your stores. They see only the stores you shared with them.</p>' + people.people.map(person).join("") + problem("people") + "</section>";
+    return '<section class="sr-people"><h3>Who gets the Sunday email</h3><p>The store owner always gets it. Turn it on for anyone who already has access to your stores. They see only the stores shared with them.</p>' + people.people.map(person).join("") + problem("people") + "</section>";
   }
   function sources() {
     const s = data.sources, b = data.stores.map((x) => x.this_week.basis).filter(Boolean), saved = data.stores.filter((x) => x.last_week.labor_basis === "estimate"), dated = saved.map((x) => x.last_week.labor_basis_as_of).filter(Boolean).sort()[0], paid = data.stores.map((x) => x.last_week.labor_pay_dates).filter(Boolean);
-    return '<details class="sr-sources"' + (split.sources ? " open" : "") + '><summary data-sr-fold="sources">Where these numbers come from</summary><ul>' + [
+    return step("about", "About these numbers", "", '<ul class="sr-sources">' + [
       "Sales: net sales from the Crumbl dashboard, saved daily. Last saved " + when(s.sales_read_at) + ".", "Hours and shifts: When I Work, with unpaid breaks taken out of both. Schedule last read " + when(s.schedule_read_at) + ", timesheets " + when(s.hours_read_at) + ".",
       "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. A day that was closed or near zero last year is left out and takes the change the other days show" : "; last year's matching week is not saved well enough to use") + ". Recent weeks shortened by a closed day are skipped.",
       "Guide hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
       ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. Shifts worked by a salaried manager count as hours but add no crew pay. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
       ...(saved.length ? ["Labor marked estimate uses the store's saved hourly cost" + (dated ? ", some of it from " + C.span(dated, dated).split("–")[0] : "") + ", because no recent payroll is saved."] : []),
       "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over its guide is trimmed or needs your judgment.",
-      ...(data.closed_stores.length ? ["Left out: " + data.closed_stores.map((x) => x.name + " (" + x.reason + ")").join(", ") + "."] : []), ...(data.not_set_up.length ? ["No labor settings yet: " + data.not_set_up.join(", ") + "."] : [])].map((x) => "<li>" + E(x) + "</li>").join("") + "</ul></details>";
+      ...(data.closed_stores.length ? ["Left out: " + data.closed_stores.map((x) => x.name + " (" + x.reason + ")").join(", ") + "."] : []), ...(data.not_set_up.length ? ["No labor settings yet: " + data.not_set_up.join(", ") + "."] : [])].map((x) => "<li>" + E(x) + "</li>").join("") + "</ul>");
   }
   function progress(groups) {
     const asks = (data.shared_closed || []).some((q) => q.stores.length), done = groups.find((g) => g.key === "approved")?.stores.length || 0, m = C.messages(data.stores, data.viewer);
-    return '<nav class="sr-nav" aria-label="Steps"><ol>' + [["Last week", "ready to read"], ["Sales", asks ? "one answer needed" : "starting numbers set"], ["Hours", done + " of " + data.stores.length + " approved"], ["Messages", m.ready.length + " of " + (m.ready.length + m.held.length) + " ready"]].map(([a, b], i) => '<li><button type="button" data-sr-goto="' + (i + 1) + '"><b>' + (i + 1) + ". " + a + "</b><span>" + b + "</span></button></li>").join("") + "</ol></nav>";
+    const on = (key) => (tab === key ? ' aria-current="step"' : ""), side = (key, label) => '<button type="button" class="sr-link" data-sr-goto="' + key + '"' + on(key) + ">" + label + "</button>";
+    return '<nav class="sr-nav" aria-label="Sunday review"><ol>' + [["Last week", "ready to read"], ["Sales", asks ? "one answer needed" : "starting numbers set"], ["Hours", done + " of " + data.stores.length + " approved"], ["Messages", m.ready.length + " of " + (m.ready.length + m.held.length) + " ready"]].map(([a, b], i) => '<li><button type="button" data-sr-goto="' + (i + 1) + '"' + on(String(i + 1)) + "><b>" + (i + 1) + ". " + a + "</b><span>" + b + "</span></button></li>").join("") + '</ol><div class="sr-side">' + (owned().length ? side("setup", "Set up") : "") + side("about", "About these numbers") + "</div></nav>";
   }
   function render() {
     const active = document.activeElement, id = page.contains(active) ? active.id : "", caret = id && active.type !== "radio" && "selectionStart" in active ? active.selectionStart : null;
@@ -138,7 +144,7 @@
     else if (!data.stores.length) page.innerHTML = top + '<div class="sr-empty"><h1>No store has labor settings yet.</h1><p>Set a labor goal and minimum hours in the full planner, and the next review will be drafted for you.</p></div>';
     else {
       const groups = C.grouped(data.stores, choice);
-      page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + ".</h1><p>Last week is read back and this week is drafted. You make the final call, and managers hear nothing until you approve and copy their message.</p></div>" + progress(groups) + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + lastWeek() + sales() + hoursStep(groups) + messages() + recipients() + sources() + '<p class="sr-live" role="status">' + E(busy || status) + "</p>";
+      page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + ".</h1><p>Nothing goes to a manager until you approve it and copy their message.</p></div>" + progress(groups) + (failure ? '<p class="sr-error" role="alert">' + E(failure) + "</p>" : "") + ({ 1: lastWeek, 2: sales, 3: () => hoursStep(groups), 4: messages, setup: settings, about: sources })[tab]() + '<p class="sr-live" role="status">' + E(busy || status) + "</p>";
     }
     if (id) { const el = document.getElementById(id); el?.focus({ preventScroll: true }); if (caret !== null && el?.setSelectionRange) el.setSelectionRange(caret, caret); }
   }
@@ -165,13 +171,13 @@
   // One change at a time, and the page always ends on what the server says was saved.
   async function run(label, id, fn) {
     if (busy) return;
+    const from = scope, held = page.contains(document.activeElement) ? document.activeElement.id : "";
     busy = label; status = ""; if (id) delete errors[id]; render();
-    const from = scope;
     try { await flush(); if (from === scope) await fn(); } catch (error) { if (from === scope) { if (id) errors[id] = error.message; else failure = error.message; } }
     const kept = failure;
     try { if (from === scope) await load(); } catch (error) { if (from === scope) failure = error.message; }
     if (from !== scope) return;
-    failure ||= kept; busy = ""; render(); if (id) document.getElementById("sr-" + id)?.focus({ preventScroll: true });
+    failure ||= kept; busy = ""; render(); (document.getElementById(id ? "sr-" + id : held) || document.getElementById("sr-step-" + tab))?.focus({ preventScroll: true });
   }
   /** picks: open, closed or null (ask again) for one date, by store. A new answer drops that store's edits, because its days are drafted again. */
   function answer(date, picks) {
@@ -180,7 +186,6 @@
         const now = answerOf(id), without = (l) => l.filter((d) => d !== date); closed[id] = [...without(now.closed_dates), ...(pick === "closed" ? [date] : [])]; opened[id] = [...without(now.open_dates), ...(pick === "open" ? [date] : [])];
         clear(id); await keep(id);
       }
-      delete split[date];
     }).then(() => { if (!unsaved) for (const id of Object.keys(picks)) { delete closed[id]; delete opened[id]; } });
   }
   const clear = (id) => { delete of(id).days; delete of(id).option; delete editing[id]; delete asking[id]; };
@@ -204,13 +209,13 @@
     });
   }
   page.addEventListener("click", (event) => {
-    const fold = event.target.closest("[data-sr-fold]"); if (fold) { split[fold.dataset.srFold] = !fold.parentElement.open; return; }
     const el = event.target.closest("button"); if (!el) return; const x = el.dataset, has = (name) => name in x;
     if (has("srRefresh")) return run("Refreshing…", "", async () => {});
     if (has("srPlanner")) return flush().then(() => agent().open(week, x.srPlanner));
-    if (has("srGoto")) { const to = document.getElementById("sr-step-" + x.srGoto); to.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return to.focus({ preventScroll: true }); }
+    if (has("srGoto")) { tab = x.srGoto; status = ""; render(); page.querySelector(".sr-nav").scrollIntoView({ block: "start" }); return document.getElementById("sr-step-" + tab).focus({ preventScroll: true }); }
+    if (has("srScope")) { scopes[x.srScope] = x.store; return render(); }
     if (has("srGroup")) return approve(x.srGroup);
-    if (has("srDay")) { const q = data.shared_closed.find((v) => v.date === x.srDay); return answer(q.date, Object.fromEntries(q.stores.map((s) => [s.wallet_id, x.pick]))); }
+    if (has("srDay")) { const q = data.shared_closed.find((v) => v.date === x.srDay); return answer(q.date, x.store ? { [x.store]: x.pick } : Object.fromEntries([...q.stores, ...changeable(q)].map((s) => [s.wallet_id, x.pick]))); }
     if (has("srReask")) { const q = data.shared_closed.find((v) => v.date === x.srReask); return answer(q.date, Object.fromEntries(changeable(q).map((s) => [s.wallet_id, null]))); }
     if (has("srOpenday")) return answer(x.date, { [x.srOpenday]: null });
     if (has("srPace")) { const ids = x.store ? [x.store] : C.noCompare(data.stores).find((g) => g.date === x.date).stores.map((s) => s.wallet_id); return run("Saving…", "", async () => { for (const id of ids) { of(id).pace = { ...of(id).pace, [x.date]: Number(x.srPace) }; await keep(id); } }); }
@@ -228,7 +233,6 @@
   });
   page.addEventListener("submit", (event) => {
     event.preventDefault(); const form = event.target, x = form.dataset;
-    if (x.srShared) { const picks = split[x.srShared]; return picks && answer(x.srShared, picks); }
     if (x.srReason) { const s = find(x.srReason), d = draft(s), reason = form.elements.reason.value.trim(); if (!reason) return; asking[s.wallet_id].reason = reason; return run("Approving " + s.name + "…", s.wallet_id, async () => { await save(s, d, reason); status = s.name + " approved at " + H(d.hours) + " hours."; }); }
     if (x.srStore) {
       const id = x.srStore, s = find(id), normal = Number(form.elements.normal_day_hours.value), body = { wallet_id: id, manager_name: form.elements.manager_name.value.trim() }; delete errors["store" + id];
@@ -243,12 +247,11 @@
     if (x.srDayhours) { const id = x.srDayhours; editing[id][Number(x.i)] = t.value; const v = editing[id].map(C.dayHours); if (!v.includes(null)) { of(id).days = v; delete errors[id]; } return render(); }
     if (x.srOption) { const id = x.srOption, o = draft(find(id)).options.find((v) => v.key === t.value); if (o.closed) { const picks = o.closed; return run("Drafting the hours…", id, async () => { const now = answerOf(id); closed[id] = [...now.closed_dates, ...picks]; opened[id] = now.open_dates.filter((d) => !picks.includes(d)); clear(id); await keep(id); if (!unsaved) { delete closed[id]; delete opened[id]; } }); } clear(id); of(id).option = o.key; return render(); }
     if (t.name === "reason") asking[t.form.dataset.srReason].reason = t.value; if (t.name === "manager_name") typed["mgr" + t.form.dataset.srStore] = t.value; if (t.name === "normal_day_hours") typed["norm" + t.form.dataset.srStore] = t.value;
-    if (t.type === "radio" && t.form?.dataset.srShared) (split[t.form.dataset.srShared] ??= {})[t.name] = t.value;
     if (x.srMessage) { const m = C.messages(data.stores, data.viewer).ready.find((v) => v.key === x.srMessage); edits[m.key] = { base: m.text, text: t.value }; }
   });
   // Leaving a sales box puts the number back in its usual form.
   page.addEventListener("focusout", (event) => { const id = event.target.dataset?.srSales; if (id && typed[id] !== undefined && !errors["sales" + id]) { delete typed[id]; event.target.value = Math.round(draft(find(id)).sales.used).toLocaleString("en-US"); } });
-  function reset() { ticket++; data = null; failure = status = busy = ""; people = null; unsaved = false; for (const id of Object.keys(timers)) clearTimeout(timers[id]); for (const o of [choice, closed, opened, typed, editing, split, errors, asking, edits, timers]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
+  function reset() { ticket++; data = null; failure = status = busy = ""; people = null; unsaved = false; tab = "1"; for (const id of Object.keys(timers)) clearTimeout(timers[id]); for (const o of [choice, closed, opened, typed, editing, scopes, errors, asking, edits, timers]) for (const k of Object.keys(o)) delete o[k]; page.innerHTML = ""; }
   async function open(start) {
     reset(); scope = agent().scope(); week = start; switchTab("sunday-review"); render();
     const from = scope, mine = ticket;

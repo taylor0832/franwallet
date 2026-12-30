@@ -805,3 +805,4 @@ body.fran-labor-demo .main{margin-left:0!important;max-width:1440px!important;ma
 .la-readiness form{display:grid;gap:.75rem;margin:1rem 0;}.la-readiness input[type=number]{max-width:9rem;}
 
 .la-closed{margin-top:32px}
+.la-sunday{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 22px;padding:18px 22px;background:#eef4f0;border-radius:12px}.la-sunday h2{margin:0;font:400 23px/1.2 Georgia,serif;color:#17352e}.la-sunday p{margin:4px 0 0;color:#40584f}.la-sunday .btn{flex:none}@media(max-width:640px){.la-sunday{flex-direction:column;align-items:flex-start}}

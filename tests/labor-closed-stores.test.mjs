@@ -22,6 +22,13 @@ test('the month leaves the closed store out of its totals and lists it apart wit
   assert.deepEqual([m.total_stores, m.hours, m.known_cost, m.known_cost_stores, m.sales], [2, open.hours, open.known_cost, 2, open.sales]);assert.deepEqual(m.stores, open.stores);
   assert.deepEqual(m.closed_stores.map((s) => [s.wallet.name, s.closed]), [['Elm', 'Owner confirmed closed']]);assert.ok(m.closed_stores[0].hours > 0);
 });
+test('a store that closed partway through the month counts for the weeks it was open, and is listed as closed only when every week is', () => {
+  const weeks = plain(Core.calendarWeeks('2027-03')), month = (elm) => plain(Core.monthSummary('2027-03', weeks.map((week_start, i) => ({week_start, locations: [row('Maple'), row('Elm', elm(i))]}))));
+  const m = month((i) => (i < 2 ? null : 'Owner confirmed closed')), alone = plain(Core.monthSummary('2027-03', weeks.map((week_start) => ({week_start, locations: [row('Maple')]})))), elm = m.stores.find((s) => s.wallet.name === 'Elm');
+  assert.equal(m.total_stores, 2);assert.deepEqual(m.closed_stores, []);assert.deepEqual(elm.weeks.map((w) => w.start), weeks.slice(0, 2));assert.ok(elm.hours > 0);assert.equal(m.hours, alone.hours + elm.hours);
+  assert.deepEqual(month(() => 'Owner confirmed closed').closed_stores.map((s) => s.wallet.name), ['Elm']);
+  const back = month((i) => (i < 2 ? 'Owner confirmed closed' : null));assert.deepEqual(back.closed_stores, []);assert.deepEqual(back.stores.find((s) => s.wallet.name === 'Elm').weeks.map((w) => w.start), weeks.slice(2));
+});
 test('a server that does not mark closed stores yet changes nothing', () => {
   const old = rows.map(({closed, ...r}) => r);assert.equal(Core.portfolioSummary(old).stores, 3);assert.equal(Core.splitClosed(old).open.length, 3);
 });

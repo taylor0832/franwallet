@@ -1075,11 +1075,11 @@
       '<div class="la-top-actions">' +
       (demo
         ? '<button class="btn btn-ghost" data-la-demo-reset ' + (busy ? "disabled" : "") + ">Reset demo</button>"
-        : detail ? "" : '<button class="btn btn-ghost" data-sr-open>Sunday review</button>') +
+        : "") +
       '<button class="btn btn-ghost" data-la-refresh ' +
       (busy ? "disabled" : "") +
       '>Refresh</button></div></header>' +
-      (!detail ? periodControls() : "") + (detail ? renderDetail() : period === "month" ? renderMonth() : renderPortfolio() + closedList() + operatingWorkflow()) + (summaryOpen && locations.length ? summaryDrawer() : "");
+      (!detail && !demo ? '<section class="la-sunday"><div><h2>Sunday review</h2><p>Last week is read back and next week is drafted for every store.</p></div><button class="btn btn-primary" data-sr-open>Open the Sunday review</button></section>' : "") + (!detail ? periodControls() : "") + (detail ? renderDetail() : period === "month" ? renderMonth() : renderPortfolio() + closedList() + operatingWorkflow()) + (summaryOpen && locations.length ? summaryDrawer() : "");
     page.querySelectorAll("details[data-la-keep]").forEach((el) => { if (keptOpen.open.has(el.dataset.laKeep)) el.open = true; });
     bind();
     restoreForm(formState);
@@ -1751,6 +1751,7 @@
   // that header, so the button is restored whenever it disappears.
   function ensureEntry() {
     const heading = document.querySelector("#page-payroll .main-hdr");
+    if (heading && !demo && !heading.querySelector("[data-sr-open]")) { const review = document.createElement("button"); review.className = "btn btn-ghost"; review.dataset.srOpen = ""; review.textContent = "Sunday review"; heading.append(review); }
     if (!heading || heading.querySelector("[data-la-open]")) return;
     const button = document.createElement("button");
     button.className = "btn btn-primary";

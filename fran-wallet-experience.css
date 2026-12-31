@@ -916,3 +916,4 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .wl-older{padding:12px 14px;border-radius:8px;background:#fbf3e4;color:#5b4310}
 .wallet-records-list>div.wallet-freshness{padding:16px 18px}.wallet-records-list>div.wallet-freshness>.wallet-badge{margin:0 0 8px}
 .wallet-records-list>div.wallet-freshness{display:block}
+#page-payroll .wallet-records-list>div.wallet-freshness{padding:16px 18px}#page-payroll .wallet-records-list>div.wallet-freshness>*{margin-left:0;margin-right:0}.wallet-records-list>div.wallet-freshness h4 small{margin-left:0}#page-payroll>details[hidden]{display:none}

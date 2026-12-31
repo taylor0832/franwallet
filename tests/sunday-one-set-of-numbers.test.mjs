@@ -38,10 +38,33 @@ test('a store drafted well under the hours it works is never in a group approval
   const saves = () => b.calls.filter(c => c === 'draft').length;b.click({srGroup: 'judgment'});await tick();assert.equal(saves(), 0);
 });
 test('people the server does not list get no button and no review, and the server is asked only once', async () => {
-  for (const no of [{on: false}, {}, {on: 'true'}, Error('Unknown labor action.')]) {
+  for (const no of [{on: false}, {}, {on: 'true'}]) {
     const b = browser(a => a === 'sunday_access' ? no : undefined);b.moved();b.moved();await tick();await b.box.FranSundayReview.open(WEEK);await b.box.FranSundayReview.open(WEEK, 'plan');
     assert.deepEqual([b.calls, b.shown, b.heading.children.length, b.html()], [['sunday_access'], [], 0, '']);
   }
+});
+test('a review link opened by a login without access says so on its own page, with their login and a way to sign out', async () => {
+  const b = browser(a => a === 'sunday_access' ? {on: false} : undefined);let left = 0;b.box.ME = {email: 'ada@example.test'};
+  await b.box.FranSundayReview.openLink(WEEK, () => {left++;});
+  assert.deepEqual(b.shown, ['sunday-review']);assert.equal(text(b.html()), 'This review is only open to one login for now. You’re signed in as ada@example.test. Sign out');assert.deepEqual(b.calls, ['sunday_access']);
+  b.moved();assert.match(b.html(), /only open to one login/);b.click({srLeave: ''});assert.equal(left, 1);
+  b.be(':all');b.moved();assert.equal(b.html(), '');
+});
+test('a review link that cannot reach the server offers another try, and a failed check is never kept as a no', async () => {
+  let down = true;const b = browser(a => a === 'sunday_access' && down ? Error('Failed to fetch') : undefined);
+  await b.box.FranSundayReview.openLink(WEEK, () => {});assert.deepEqual(b.shown, ['sunday-review']);assert.match(text(b.html()), /^The Sunday review could not be opened\. .* Try again$/);assert.doesNotMatch(b.html(), /only open to/);
+  down = false;b.click({srRetry: ''});await tick();await tick();assert.match(b.html(), /sr-step-1/);assert.equal(b.calls.filter(c => c === 'sunday_access').length, 2);
+});
+test('a review link holds its own page while the check is slow, then opens the review for a listed login', async () => {
+  let yes;const b = browser(a => a === 'sunday_access' ? undefined : undefined), api = b.box.FranLaborAgent.api;
+  b.box.FranLaborAgent.api = (a, x) => a === 'sunday_access' ? new Promise(r => {yes = () => r({on: true});}) : api(a, x);
+  const opening = b.box.FranSundayReview.openLink(WEEK, () => {});await tick();assert.deepEqual(b.shown, ['sunday-review']);assert.match(text(b.html()), /Opening the Sunday review/);
+  yes();await opening;assert.ok(b.shown.every(t => t === 'sunday-review'));assert.match(b.html(), /sr-step-1/);
+});
+test('the email link always goes to the review page, and the section around it never takes over', () => {
+  assert.match(read('fran-labor-agent.js'), /params\.get\("review"\)==="1"&&review\(\)\)await review\(\)\.openLink\(week,leave\)/);
+  const line = read('fran-design.js').match(/const linked=([^;]+);/)[1], linked = (search, active) => !!vm.runInNewContext(line, {url: new URL('https://x.test/wallet?' + search), document: {querySelector: q => q.split(',').some(x => x.trim() === active) ? {} : null}});
+  assert.deepEqual([linked('view=payroll&labor=1&review=1', null), linked('view=payroll&labor=1', '#page-labor-agent.active'), linked('view=payroll&labor=1', null), linked('view=payroll', '#page-labor-agent.active')], [true, true, false, false]);
 });
 test('the button goes when someone who is not listed signs in after someone who is', async () => {
   const b = browser((a, _b, who) => a === 'sunday_access' ? {on: who.startsWith('ada')} : undefined);b.moved();await tick();assert.equal(b.heading.children.length, 1);

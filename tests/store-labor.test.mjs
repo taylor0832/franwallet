@@ -2,6 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), plain = x => JSON.parse(JSON.stringify(x));
 const box = {console, setTimeout, clearTimeout};box.window = box;box.globalThis = box;box.addEventListener = () => {};box.dispatchEvent = () => {};
+box.CustomEvent = class {constructor(type, init) {Object.assign(this, {type}, init);}};
 vm.createContext(box);for (const f of ['fran-wallet-model.js', 'fran-store-labor.js']) vm.runInContext(read(f), box);
 const S = box.FranStoreLabor, M = box.FranWalletModel;
 const month = (m, x = {}) => ({period_start: `2027-${m}-01`, period_end: `2027-${m}-28`, partial: false, runs: 2, gross: 11000, tips: 1000, taxes: 900, employer_cost: 12100, hours: 500, overtime: 10, synced_at: '2027-04-02T15:00:00Z', ...x});
@@ -51,4 +52,39 @@ test('the Payroll page reads the current weeks, waits only for sales that are re
   assert.match(s, /if\(observed&&!current\(\)\)/, 'the Dashboard week uses current sales over an older observed week');
   assert.match(s, /document\.createElement\(list\?'div':'details'\)/);
   assert.match(read('wallet.html'), /fran-store-labor\.js\?v=/);
+});
+
+// Pay by person: the Employees tab. Names below are made up.
+const worker = (name, gross, hours, over = 0) => ({name, values_by_type: {'Gross Earnings': gross, 'Net Pay': gross * 0.8, 'Regular (Hours)': hours, 'Overtime (Hours)': over, 'Regular (Amount)': gross}});
+const payRun = (payroll_id, payday, employees, x = {}) => ({payroll_id, payday, gross: (employees || []).reduce((t, e) => t + e.values_by_type['Gross Earnings'], 0), employees, ...x});
+const store = () => {const state = {wallet: {id: 'w'}, records: [old('01', '31'), old('02', '28')]};
+  S.apply(state, {payroll_months: [month('02', {runs: 2, gross: 1500}), month('03', {runs: 1, gross: 700, period_end: '2027-03-19', partial: true})]});state.labor = {today: '2027-03-20'};return state;};
+const RUNS = [payRun('1', '2027-02-05', [worker('pat  EXAMPLE', 600, 30, 2), worker('Lee Sample', 400, 20)]), payRun('2', '2027-02-19', [worker('Pat Example', 500, 25)]), payRun('3', '2027-03-05', [worker('Lee Sample', 700, 35)])];
+
+test('pay by person comes from the Gusto runs for the months they cover, and from the older reports before that', () => {
+  const state = store();assert.deepEqual(plain(S.addPeople(state, [...RUNS, RUNS[0], payRun('9', '2027-03-26', [worker('Lee Sample', 999, 40)])])), []);
+  const people = Object.fromEntries(M.payroll(state, 2027).people.map(p => [p.name, [p.gross, p.hours, p.overtime]]));
+  // One line for each person: January from the import, February and March from the runs. A repeated run and a pay date still to come add nothing.
+  assert.deepEqual(plain(people), {'Pat Example': [5000 + 1100, 200 + 55, 2], 'Lee Sample': [1100, 55, 0]});
+  S.addPeople(state, RUNS);assert.equal(M.payroll(state, 2027).people.length, 2);
+});
+test('a month whose runs do not add up to its payroll total keeps the older names and is reported', () => {
+  const state = store();assert.deepEqual(plain(S.addPeople(state, RUNS.slice(1))), ['2027-02']);
+  const feb = state.records.find(r => r.data.period_start === '2027-02-01');assert.equal(feb.data.employees[0].gross, 5000);assert.equal(feb.data.people, undefined);
+});
+test('a tax-only run with no employees is fine', () => {
+  const state = store();assert.deepEqual(plain(S.addPeople(state, [RUNS[0], payRun('2', '2027-02-19', [worker('Pat Example', 500, 25)]), payRun('3', '2027-03-05', [worker('Lee Sample', 700, 35)])])), []);
+  const other = store();other.records.find(r => r.data.period_start === '2027-02-01').data.runs = 3;assert.deepEqual(plain(S.addPeople(other, [...RUNS, payRun('4', '2027-02-20', null, {gross: 0})])), []);
+});
+test('current pay by person is asked for once, only for the open store, and a login the server refuses keeps what it already had', async () => {
+  const state = store(), asked = [], read = async (...a) => {asked.push(a);return RUNS;};
+  await Promise.all([S.people(state, '2027', read), S.people(state, '2027', read)]);assert.deepEqual(asked, [['w', '2027-02-01', '2027-03-20']]);assert.equal(state.payPeople['2027'].status, 'ready');
+  const refused = store();await S.people(refused, '2027', async () => {throw Object.assign(Error('no'), {status: 403});});assert.equal(refused.payPeople['2027'].status, 'owner');assert.equal(M.payroll(refused, 2027).people.length, 1);
+  const down = store();await S.people(down, '2027', async () => {throw Error('down');});assert.equal(down.payPeople['2027'].status, 'failed');await S.people(down, '2027', read);assert.equal(down.payPeople['2027'].status, 'ready');
+  const none = {wallet: {id: 'w'}, records: [old('01', '31')], labor: {today: '2027-03-20'}};await S.people(none, '2027', async () => assert.fail('nothing to ask for'));
+});
+test('the older names say where they stop', () => assert.equal(S.namesThrough(store().records, '2027'), '2027-02-28'));
+test('the Employees tab loads pay by person only when it is opened, and adds no dropdown or fold', () => {
+  const page = read('fran-wallet-experience.js'), part = page.slice(page.indexOf(" employees.innerHTML="), page.indexOf(" employees.querySelector('input').oninput"));
+  assert.ok(!page.includes('recent pay runs are not included'));assert.ok(!/<details|<select/.test(part));assert.ok(/!employees\.hidden/.test(page));
 });

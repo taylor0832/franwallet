@@ -1782,7 +1782,9 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek || "")) week = requestedWeek;
     if(demo)setTimeout(open,0);
     else {
-      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session){if(params.get("review")!=="1")return;if(!landing)later(s=>s.setItem(LATER,JSON.stringify({week,at:Date.now()})));window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});return;}if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;later(s=>s.removeItem(LATER));if(params.get("review")==="1"&&review()&&await review().allowed())await review().open(week);else await open();}catch(error){message=errorMessage=error.message;render();}};
+      // Signing out from the review link keeps the link, so the next login lands on the review.
+      const leave=()=>{later(s=>s.setItem(LATER,JSON.stringify({week,at:Date.now()})));window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});document.getElementById("signout").click();};
+      const openAfterBoot=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session){if(params.get("review")!=="1")return;if(!landing)later(s=>s.setItem(LATER,JSON.stringify({week,at:Date.now()})));window.addEventListener("fran:location",()=>setTimeout(openAfterBoot,0),{once:true});return;}if(typeof bootInFlight!=="undefined"&&bootInFlight)await bootInFlight;later(s=>s.removeItem(LATER));if(params.get("review")==="1"&&review())await review().openLink(week,leave);else await open();}catch(error){message=errorMessage=error.message;render();}};
       setTimeout(openAfterBoot,0);
     }
   }

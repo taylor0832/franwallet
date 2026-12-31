@@ -10,13 +10,15 @@
   let week = "", data = null, busy = "", failure = "", scope = null, ticket = 0, status = "", saving = Promise.resolve(), unsaved = false, tab = "1";
   const choice = {}, closed = {}, opened = {}, typed = {}, editing = {}, scopes = {}, errors = {}, asking = {}, edits = {}, timers = {};
   const known = (v, f) => (v === null || v === undefined ? '<span class="sr-unknown">Not known yet</span>' : E(f(v))), big = (v) => Number(H(v)).toLocaleString("en-US");
-  // Asked once per signed-in person. Anything but a clear yes from the server is a no.
-  let asked = null, askedFor = null;
-  function allowed() {
-    const who = agent().scope().split(":")[0]; if (!who) return Promise.resolve(false);
-    if (askedFor !== who) { askedFor = who; asked = agent().api("sunday_access").then((r) => r?.on === true, () => false); }
+  // Asked once per signed-in person. Only a clear yes opens the review. A check that fails is not an answer, so the next one asks again.
+  let asked = null, askedFor = null, held = null;
+  const person = () => agent().scope().split(":")[0];
+  function access() {
+    const who = person(); if (!who) return Promise.resolve("no");
+    if (askedFor !== who) { askedFor = who; asked = agent().api("sunday_access").then((r) => (r?.on === true ? "yes" : "no"), () => { if (askedFor === who) askedFor = null; return "failed"; }); }
     return asked;
   }
+  const allowed = () => access().then((a) => a === "yes");
   const shift = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   // The operator's own calendar day: Sunday evening in the US is already Monday in UTC.
   const nextMonday = () => { const n = new Date(), day = [n.getFullYear(), String(n.getMonth() + 1).padStart(2, "0"), String(n.getDate()).padStart(2, "0")].join("-"); return shift(day, (8 - n.getDay()) % 7 || 7); };
@@ -229,6 +231,8 @@
     const el = event.target.closest("button"); if (!el) return; const x = el.dataset, has = (name) => name in x;
     if (has("srRefresh")) return run("Refreshing…", "", async () => {});
     if (has("srWeek")) return flush().then(() => open(shift(week, Number(x.srWeek)), "plan"));
+    if (has("srRetry")) return held && openLink(held.start, held.leave);
+    if (has("srLeave")) return held?.leave();
     if (x.srGoto === "payroll") return flush().then(() => switchTab("payroll"));
     if (has("srApprove")) return approve("judgment", x.srApprove);
     if (has("srGoto")) { tab = x.srGoto; status = ""; render(); (page.querySelector(".sr-nav") || page).scrollIntoView({ block: "start" }); return document.getElementById("sr-step-" + tab).focus({ preventScroll: true }); }
@@ -276,6 +280,18 @@
     if (from === scope) render();
   }
   // Another person or store group signed in: nothing from the last one may stay on the page.
+  // The email link. It holds this page from the start, so nobody is left on another page without a reason.
+  async function openLink(start, leave) {
+    reset(); scope = null; held = { who: person(), start, leave }; switchTab("sunday-review");
+    const mine = held, show = (h, p, b) => { page.innerHTML = '<div class="sr-empty">' + (h ? "<h1>" + h + "</h1>" : "") + "<p " + (b ? "" : 'role="status"') + ">" + p + "</p>" + (b || "") + "</div>"; };
+    show("", "Opening the Sunday review…");
+    const answer = await access(); if (held !== mine) return;
+    if (answer === "yes") { held = null; return open(start); }
+    const email = typeof ME !== "undefined" && ME?.email;
+    if (answer === "no") show("This review is only open to one login for now.", email ? "You’re signed in as " + E(email) + "." : "You’re signed in with a different login.", '<button type="button" class="btn btn-primary" data-sr-leave>Sign out</button>');
+    else show("The Sunday review could not be opened.", "Franwallet could not check your access. Check your connection and try again.", '<button type="button" class="btn btn-primary" data-sr-retry>Try again</button>');
+  }
+  window.addEventListener("fran:location", () => { if (held && held.who !== person()) { held = null; reset(); } });
   window.addEventListener("fran:location", () => { if (scope !== null && scope !== agent().scope()) { scope = null; reset(); } });
   document.addEventListener("click", (event) => { if (event.target.closest("[data-sr-open]")) open(); });
   // The Payroll button exists only for people on the list. The shell redraws that header, so it is put back when it goes.
@@ -288,5 +304,5 @@
   }
   window.addEventListener("fran:location", entry);
   const payroll = document.querySelector("#page-payroll"); if (payroll && typeof MutationObserver !== "undefined") new MutationObserver(entry).observe(payroll, { childList: true, subtree: true });
-  window.FranSundayReview = { open, allowed };
+  window.FranSundayReview = { open, openLink, allowed };
 })();

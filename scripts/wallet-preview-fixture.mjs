@@ -1,5 +1,6 @@
 // Invented sample data for the signed-in wallet preview (scripts/wallet-preview.mjs).
 // Nothing here comes from a real store, owner, bank or lender. Keep it that way: this repository is public.
+import { sundayReview } from './sunday-review-fixture.mjs';
 const MEMBER = '00000000-0000-4000-8000-000000000001';
 const WALLET = '00000000-0000-4000-8000-0000000000a1';
 const iso = (d) => new Date(d).toISOString();
@@ -183,6 +184,7 @@ export function respond(fx, { method, path, query, body }) {
           missing: none ? [{ label: 'Lease' }, { label: 'Insurance policy' }, { label: 'Franchise agreement' }] : [{ label: 'Workers compensation policy' }] }; }
       return {};
     }
+    if (fn === 'labor-agent') return sundayReview(body);
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};
     if (fn === 'billing') return fx.billing;
     if (fn === 'service-commerce') return { offers: [], engagements: [], enrollments: [], can_purchase: true, staff: false };

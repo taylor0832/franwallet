@@ -4,6 +4,7 @@
 // and never contacts the real backend, so no real store's numbers can end up in a screenshot.
 //
 //   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full] [--click '<selector>'] [--slow routines=6000]
+//   sunday-review opens the Sunday labor review.
 //   A view may carry a step after a colon: banking:accounts clicks the Finance "accounts" tab.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -73,7 +74,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200) + (process.env.PREVIEW_DEBUG ? '\n' + String(e.stack).slice(0, 900) : '')));
 for (const spec of views) {
   const [view, step] = spec.split(':');
-  await page.goto(origin + '/wallet.html?view=' + view, { waitUntil: 'load' });
+  await page.goto(origin + '/wallet.html?view=' + (view === 'sunday-review' ? 'payroll&labor=1&review=1&week=2027-03-08' : view), { waitUntil: 'load' });
   await page.waitForSelector('#view-wallet:not(.hidden)', { timeout: 15000 }).catch(() => errors.push(view + ': wallet never appeared'));
   await page.waitForTimeout(2500);
   // Ask your Wallet opens through its own launcher, not from the address.

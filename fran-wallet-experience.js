@@ -625,7 +625,7 @@ function actionWorkspace(latest,pending){
 // Latest week with sales and worked hours; labor % is the same estimate the Payroll hero uses.
 function weekLabor(){
  const observed=window.FranSalesEvidence?.latest(state.records,state.wallet.id);
- if(observed){const w={start:observed.start,end:observed.end,sales:observed.amount,salesSource:observed.source,salesFinal:false,hours:null,evidence:observed};return {w,pct:null,label:short(w.start)+' – '+short(w.end),provisional:true};}
+ if(observed&&!current()){const w={start:observed.start,end:observed.end,sales:observed.amount,salesSource:observed.source,salesFinal:false,hours:null,evidence:observed};return {w,pct:null,label:short(w.start)+' – '+short(w.end),provisional:true};}
  const weeks=laborWeeks();const w=[...weeks].reverse().find(x=>x.sales>0&&x.hours!=null)||[...weeks].reverse().find(x=>x.sales!=null);if(!w)return null;const wr=costPerHour(w.end||addDays(w.start,6))||costPerHour(),pct=current()?w.percent:wr&&w.hours!=null&&w.sales>0?w.hours*wr.rate/w.sales*100:null;const end=w.evidence?w.end:new Date(w.start+'T12:00:00Z').getUTCDay()===1?addDays(w.start,6):w.end||addDays(w.start,6);return {w,pct,label:short(w.start)+' – '+short(end),provisional:w.salesFinal===false||w.hoursFinal===false};}
 function operatingPulse(){
  const host=$('wallet-home');if(!host)return;host.querySelector('.wallet-operating-pulse')?.remove();host.querySelector('.sx-home-cards')?.remove();

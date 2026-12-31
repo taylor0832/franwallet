@@ -48,6 +48,7 @@ test('nothing saved for a store means the page keeps what it had', () => {
 test('the Payroll page reads the current weeks, waits only for sales that are really missing, and adds no dropdown or fold', () => {
   const s = read('fran-wallet-experience.js'), part = s.slice(s.indexOf('function storeLaborProgress'), s.indexOf('function bookedGoal'));
   assert.doesNotMatch(part, /<details|<select/);const pay = s.slice(s.indexOf('\nfunction payroll()'), s.indexOf('function payMonth'));assert.doesNotMatch(pay, /<details|<select/);
+  assert.match(s, /if\(observed&&!current\(\)\)/, 'the Dashboard week uses current sales over an older observed week');
   assert.match(s, /document\.createElement\(list\?'div':'details'\)/);
   assert.match(read('wallet.html'), /fran-store-labor\.js\?v=/);
 });

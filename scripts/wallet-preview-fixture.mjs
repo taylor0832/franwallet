@@ -94,6 +94,16 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
   // Daily sales as the daily loader stores them: date, net, complete and provider only. Invented amounts.
   const dailySales = empty || variant === 'nopayroll' ? [] : Array.from({ length: 96 }, (_, i) => { const date = day(96 - i, now), dow = new Date(date + 'T12:00:00Z').getUTCDay();
     return record('sales', 'pos-day:' + date, { date, net: Math.round(([3100, 2450, 2600, 2900, 3300, 4700, 4300][dow] * (0.9 + rand() * 0.22) * (1 + i / 900)) * 100) / 100, complete: true, provider: 'Point of sale daily report' }, 96 - i); });
+  // The Payroll page's current figures, in the shape the labor-agent function returns. Invented amounts.
+  const storeLabor = (() => {
+    const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), monday0 = weekStart(0), today = iso(now).slice(0, 10), cents = (v) => Math.round(v * 100) / 100, part = (v, s) => ({ cost: cents(v), percent: Math.round(v / s * 1000) / 10 });
+    const none = empty || variant === 'nopayroll', list = none ? [] : [8, 7, 6, 5, 4, 3, 2, 1].map((back) => { const start = weekStart(back), sales = 19800 + back * 310, hours = 212 + back * 3, cost = hours * 17.5 + 620 + sales * 0.06;
+      return { start, end: add(start, 5), sales, missing_sales: [], closed_dates: [], worked_hours: hours, scheduled_hours: hours - 6, labor_percent: Math.round(cost / sales * 1000) / 10, labor_cost: cents(cost), labor_parts: { crew: part(hours * 17.5, sales), salary: part(620, sales), other: part(sales * 0.06, sales) }, labor_basis: 'payroll', labor_pay_dates: null, unapproved_entries: back === 1 ? 4 : 0, problem_entries: 0 }; });
+    const ahead = none ? [] : [0, 7].map((n) => ({ start: add(monday0, n), end: add(monday0, n + 5), closed_dates: [], expected_sales: 20400, low: 19900, high: 20900, published_hours: n ? 0 : 224, guide_hours: 206, labor_percent: n ? 9 : 28.3, missing: [] }));
+    const months = payroll.slice(-3).map((r) => ({ period_start: r.data.period_start, period_end: r.data.partial ? add(today, -4) : r.data.period_end, partial: r.data.partial, runs: 2, gross: r.data.gross, tips: r.data.tips, taxes: r.data.taxes, employer_cost: r.data.employer_cost, hours: r.data.hours, overtime: r.data.overtime, synced_at: iso(now - 36e5) }));
+    return { wallet_id: WALLET, today, closed: null, goal_percent: 27, weeks: list, ahead, payroll_months: months, people_paid: { [yr]: 11 }, crew_rate: { rate: 17.5, basis: 'payroll', start: null, end: null },
+      sources: { sales_from: weekStart(16), sales_days_missing: [], sales_through: none ? null : add(today, -1), hours_through: none ? null : add(today, -1), schedule_through: none ? null : add(monday0, 5), schedule_read_at: iso(now - 72e5), payroll_through: null, payroll_read_at: months.at(-1)?.synced_at || null } };
+  })();
   const records = [...statements, ...debts, ...policies, ...payroll, ...weeks, ...schedule, ...dailySales];
 
   const location = { wallet: { id: WALLET, name: wallet.name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records,
@@ -144,7 +154,7 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
       childLocations[id] = { wallet: { id, name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records: rows.map((r) => ({ ...r, wallet_id: id })) };
     }
   }
-  return { MEMBER, WALLET, member, wallet, wallets, childLocations, bankRows, location, summary, lifecycle, billing, ledger };
+  return { MEMBER, WALLET, member, wallet, wallets, childLocations, bankRows, location, summary, lifecycle, billing, ledger, storeLabor };
 }
 
 // Answers one request to the backend. Returns a JSON-serialisable body; unknown calls get an empty, harmless answer.
@@ -184,7 +194,7 @@ export function respond(fx, { method, path, query, body }) {
           missing: none ? [{ label: 'Lease' }, { label: 'Insurance policy' }, { label: 'Franchise agreement' }] : [{ label: 'Workers compensation policy' }] }; }
       return {};
     }
-    if (fn === 'labor-agent') return sundayReview(body);
+    if (fn === 'labor-agent') return action === 'store_labor' ? fx.storeLabor : sundayReview(body);
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};
     if (fn === 'billing') return fx.billing;
     if (fn === 'service-commerce') return { offers: [], engagements: [], enrollments: [], can_purchase: true, staff: false };

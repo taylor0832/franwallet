@@ -23,6 +23,10 @@ test('an older report that covers more than the synced months is kept whole, and
   const quarter = old('01', '31', {period_end: '2027-03-31'}), state = {records: [quarter]};S.apply(state, {payroll_months: [month('03'), month('04')]});
   assert.deepEqual(plain(state.records.map(r => r.data.period_start)), ['2027-01-01', '2027-04-01']);
 });
+test('Ask Fran gets one full payroll row per month: the parts add up to the employer cost, and the dates covered are stated', () => {
+  const state = {records: []};S.apply(state, {payroll_months: [month('02', {employer_cost: 12100, gross: 11000, taxes: 900}), month('03')]});const d = state.records[0].data;
+  assert.equal(d.gross + d.taxes + d.benefits, 12100);assert.deepEqual([d.report_start, d.report_end], ['2027-02-01', '2027-03-28']);
+});
 test('weeks come from daily records; an older weekly report fills only a week that has no daily sales at all', () => {
   const saved = [{start: '2027-02-22', sales: 1, salesSource: 'old'}, {start: '2027-03-01', sales: 8000, salesSource: 'old'}, {start: '2027-03-08', sales: 2, salesSource: 'old'}];
   const weeks = S.weeks({weeks: [week('2027-02-22'), week('2027-03-01', {sales: null, labor_percent: null, missing_sales: ['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06']}), week('2027-03-08', {sales: null, labor_percent: null, missing_sales: ['2027-03-10']}), week('2027-03-15', {unapproved_entries: 3})]}, saved);
@@ -44,5 +48,6 @@ test('nothing saved for a store means the page keeps what it had', () => {
 test('the Payroll page reads the current weeks, waits only for sales that are really missing, and adds no dropdown or fold', () => {
   const s = read('fran-wallet-experience.js'), part = s.slice(s.indexOf('function storeLaborProgress'), s.indexOf('function bookedGoal'));
   assert.doesNotMatch(part, /<details|<select/);const pay = s.slice(s.indexOf('\nfunction payroll()'), s.indexOf('function payMonth'));assert.doesNotMatch(pay, /<details|<select/);
+  assert.match(s, /document\.createElement\(list\?'div':'details'\)/);
   assert.match(read('wallet.html'), /fran-store-labor\.js\?v=/);
 });

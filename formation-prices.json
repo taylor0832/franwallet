@@ -1,0 +1,45 @@
+{
+ "as_of": "December 23, 2026",
+ "states": {
+  "Arizona": {
+   "llc": "$382",
+   "corporation": "Not open yet"
+  },
+  "California": {
+   "llc": "$387",
+   "corporation": "Not open yet"
+  },
+  "Delaware": {
+   "llc": "$407",
+   "corporation": "Not open yet"
+  },
+  "Florida": {
+   "llc": "$422",
+   "corporation": "$367"
+  },
+  "Georgia": {
+   "llc": "$407",
+   "corporation": "$447"
+  },
+  "North Carolina": {
+   "llc": "$425",
+   "corporation": "$425"
+  },
+  "Tennessee": {
+   "llc": "$606",
+   "corporation": "$399.35"
+  },
+  "Texas": {
+   "llc": "$597",
+   "corporation": "Not open yet"
+  },
+  "Utah": {
+   "llc": "$356",
+   "corporation": "$356"
+  },
+  "Wyoming": {
+   "llc": "$400",
+   "corporation": "$400"
+  }
+ }
+}

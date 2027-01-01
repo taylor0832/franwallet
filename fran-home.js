@@ -249,7 +249,7 @@ function mount(host, { data, go, give, today, store }) {
   host.onchange = (e) => { if (e.target.name !== 'due') return;ui.due = e.target.value;const s = host.querySelector('[data-due]');if (s) s.textContent = ui.due ? 'Due ' + nice(ui.due) : 'No date'; };
   host.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.name === 'q') { e.preventDefault();e.target.form.requestSubmit(); } };
   host.onsubmit = (e) => { e.preventDefault();ui.q = e.target.elements.q.value.trim();if (!ui.q) return;ui.asked = true;ui.away = false;paint(true); };
-  return { paint, home, open, begin, ui };
+  return { paint, home, open, begin, ui, keep };
 }
 
 // ---------- made-up stores for ?home=demo and the tests ----------
@@ -309,6 +309,8 @@ function attach() {
   /** Today opens on the same job as Home, and its replies use the same sales figures. Nothing is offered until every store has been read. */
   const ready = () => { if (!theirs()) return null;const x = data();return x.loading ? null : x; };
   Object.assign(window.FranHome, { first: () => { const x = ready();return x && firstJob(x, view.ui.off); }, list: () => { const x = ready();return x ? starts(x).filter((s) => !view.ui.off[s.id]) : []; }, begin: (id) => { const s = starts(data()).find((o) => o.id === id);if (s) view.begin(s); }, rows: () => ready()?.rows || [], day: today, work: (id) => { trail = null;switchOn('home');view.open(id); } });
+  /** The same records for the new Today and Work (fran-work.js, preview only), so they can never disagree with Home. Null means this person has no Home. */
+  Object.assign(window.FranHome, { known: () => theirs() ? { ...data(), mine, team, off: view.ui.off, scope: wallet(), who: person() } : null, put: (id, v) => { if (v) view.ui.off[id] = v;else delete view.ui.off[id];view.keep(); }, give: async (s, p, due) => { await give(s, p, due);soon(); }, api, took: (next) => { if (next?.items) team = next;soon(); } });
   const view = mount(page, { data, go, give, today, store: isDemo ? { getItem: () => null, setItem() {} } : localStorage });
   /** The way back: shown on whichever page a piece of work led to, until the person is home again or closes it. */
   const crumb = () => { bar.hidden = !trail || at === 'home';if (!bar.hidden) bar.innerHTML = `<button type="button" class="fhm-btn plain" data-back>‹ Back to: ${E(trail.label)}</button><button type="button" class="fhm-btn plain" data-end aria-label="Close this bar">Close</button>`; };

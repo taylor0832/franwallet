@@ -88,3 +88,7 @@ test('the Employees tab loads pay by person only when it is opened, and adds no 
   const page = read('fran-wallet-experience.js'), part = page.slice(page.indexOf(" employees.innerHTML="), page.indexOf(" employees.querySelector('input').oninput"));
   assert.ok(!page.includes('recent pay runs are not included'));assert.ok(!/<details|<select/.test(part));assert.ok(/!employees\.hidden/.test(page));
 });
+
+test('on Sunday, last week is the one that ended Saturday, as in the Sunday plan', () => {
+  for (const [today, monday] of [['2027-01-02', '2026-12-21'], ['2027-01-03', '2026-12-28'], ['2027-01-04', '2026-12-28'], ['2027-01-09', '2026-12-28'], ['2027-01-10', '2027-01-04']]) assert.equal(S.lastWeek(today), monday, today);
+});

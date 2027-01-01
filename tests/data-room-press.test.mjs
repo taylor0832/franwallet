@@ -45,7 +45,7 @@ async function signedIn(width) {
 }
 
 for (const width of [390, 1280]) test(`signed in at ${width} wide, the menu opens every store, a square opens that paper, and the way back works`, { skip }, async () => {
-  const { page, sent, errors, close } = await signedIn(width);
+  const { page, sent, errors, close } = await signedIn(width), seen = {};
   try {
     await page.waitForFunction(() => window.FranHome && document.querySelector('.page.active') && !document.getElementById('view-wallet').classList.contains('hidden'), null, { timeout: 15000 });
     await page.evaluate(() => [...document.querySelectorAll('.sidebar [data-page="documents"]')].find((b) => /data room/i.test(b.textContent)).click());
@@ -56,10 +56,13 @@ for (const width of [390, 1280]) test(`signed in at ${width} wide, the menu open
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/real-board-${width}.png`, fullPage: true });
     await page.click('[data-a="harbor:franchise"]');await page.waitForSelector('.page.active [data-k="bring"]', { timeout: 15000 });
     assert.match(await page.locator('#bank-room h1').innerText(), /Franchise agreement/);
+    // The email page may or may not be open to this sign-in. Either way the button must do something a person can see.
+    if (await page.locator('#bank-room [data-k="email"]').count()) { await page.click('#bank-room [data-k="email"]');await page.waitForFunction(() => document.querySelector('.page.active')?.id !== 'page-documents' || /mailbox/.test(document.querySelector('#bank-room .bkr-note')?.textContent || ''), null, { timeout: 8000 });seen.email = await page.evaluate(() => document.querySelector('.page.active').id);if (seen.email !== 'page-documents') { await page.evaluate(() => window.switchTab('documents'));await page.waitForSelector('#bank-room h1'); } }
     await page.click('#bank-room [data-k="tab"][data-a="home"]');assert.match(await page.locator('#bank-room h1').innerText(), /Harbor has 5 of 10 papers ready/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the room scrolls sideways');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/real-room-${width}.png`, fullPage: true });
     await page.click('#bank-room [data-k="everystore"]');await page.waitForSelector('.page.active .rmv-board');
+    if (process.env.SHOTS) console.log('email button led to', seen.email || 'no button');
     assert.deepEqual(errors, []);
     assert.ok(!sent.some(([, a]) => ['publish', 'readiness_evidence', 'finish_upload', 'revoke'].includes(a)), 'looking around saved or shared something');
   } finally { await close(); }

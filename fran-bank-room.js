@@ -257,7 +257,7 @@ function click(e) {
     sent: () => { const r = letterNow(), follow = workdays(day0(), 3);setAsked(r.ids, r.item, { to: r.to, at: day0(), follow });ui.note = `Noted. It comes back ${nice(follow)} if nothing has arrived.`;ui.bad = false;if (many_()) ui.view = 'board';else ui.view = 'home';render(true); },
     unask: () => { setAsked([state.wallet.id], a, null);ui.note = 'OK. It’s back on the list.';ui.bad = false;render(); },
     search: () => work(async () => { await loadAll();ui.note = Bank.elsewhere(ui.item, self(), all.stores).length ? '' : 'No other store has a file with this store’s name on it.'; }),
-    email: () => window.FranDesk.openEmail(state.wallet.name, MAIL[a]),
+    email: () => { if (window.FranDesk.openEmail(state.wallet.name, MAIL[a]) === false) { ui.note = 'The shared mailbox isn’t open to this sign-in, so there is no email to look through.';ui.bad = true;render(); } },
     openaway: () => work(async () => { const [id, file] = a.split(':');saveBlob(await fetchFile(id, file), nameAt(id, file));ui.note = 'Saved to your downloads.'; }),
     bring: () => work(async (same) => { const [id, file] = a.split(':'), blob = await fetchFile(id, file), name = nameAt(id, file), i = list().items.find((x) => x.id === ui.item);if (!same()) return;await put(new File([blob], name, { type: blob.type }), i.upload || 'Other');window.refreshLocation?.(true);ui.note = `A copy of ${name} is here now. The other store still has its own.`; }), table: () => { ui.table = a;go('table'); },
     download: () => download(report(a)), savecopy: () => { const t = report(a);upload(new File([csv(t)], `${MADE[a]?.[0] || t.name} ${today()}.csv`, { type: 'text/csv' }), MADE[a]?.[1] || 'Other'); },

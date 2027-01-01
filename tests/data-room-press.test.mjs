@@ -42,7 +42,7 @@ async function signedIn(width) {
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(origin + '/wallet.html', { waitUntil: 'load' });
-  return { page, sent, errors, close: async () => { await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); } };
+  return { page, sent, errors, close: async () => { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); } };
 }
 
 for (const width of [390, 1280]) test(`signed in at ${width} wide, the menu opens every store, a square opens that paper, and the way back works`, { skip }, async () => {

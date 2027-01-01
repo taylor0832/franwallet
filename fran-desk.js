@@ -479,7 +479,15 @@ async function network(body) {
   const r = await fetch(SUPABASE_URL + '/functions/v1/my-desk', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(Error(), { code: j.error });return j; // no code: we don't know what happened
 }
+/** The mailbox's list holds each wallet's full name, "Brand — Northside, CA". People read "Northside" here, and the server still gets the full name back. */
+const townOf = (v) => String(v ?? '').replace(/^.+ — /, '').replace(/, [A-Z]{2}$/, '');
+function townsOnly(call) {
+  let full = new Map();const look = (r) => { if (!Array.isArray(r?.stores) || r.stores.some((x) => typeof x !== 'string')) return;const seen = r.stores.map(townOf);full = new Map(r.stores.map((x, i) => [x, seen.indexOf(seen[i]) === seen.lastIndexOf(seen[i]) ? seen[i] : x])); };
+  const name = (v) => full.get(v) || v, walk = (v, key) => typeof v === 'string' ? key === 'store' || key === 'stores' ? name(v) : v : Array.isArray(v) ? v.map((x) => key === 'places' ? { ...x, name: name(x.name) } : walk(x, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)])) : v;
+  return async (b) => { if (!/^inbox/.test(b?.action)) return call(b);const back = (v) => [...full].find(([, t]) => t === v)?.[0] || v, r = await call(b.store ? { ...b, store: back(b.store) } : b);look(r);return walk(r); };
+}
 function mount(host, { api = network, isDemo = false, go = (u) => location.assign(u), first = null, email = false, bills = false, wide = () => true, lead = () => null, jobs = () => [], begin = null, work = () => {}, figures = () => ({ rows: [], day: '' }) } = {}) {
+  api = townsOnly(api);
   let v = first, find = 0;const ui = { evening: false, drafts: {}, settings: false, rules: false, tab: null, compose: null, say: '', demo: isDemo, at: null, busy: false, team: null, item: null, edit: null, paying: null, share: null, box: null, letter: null, mail: null };
   /** The open email scrolls on its own beside the list, so a redraw keeps the reader's place in it. */
   let shown = null;
@@ -588,7 +596,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     t_edit: (b) => { const i = item(b);ui.item = i.id;ui.edit = { ...i, item_id: i.id, amount: i.amount_cents ? (i.amount_cents / 100).toFixed(2) : '' };ui.compose = ui.paying = null;ui.say = '';paint();host.querySelector('[name=title]')?.focus(); },
     t_write: (b) => { const i = item(b), mail = i.contact_email || !live(v, 'slack');ui.item = i.id;ui.edit = ui.paying = null;ui.compose = { item_id: i.id, provider: mail ? 'google' : 'slack', to: mail ? i.contact_email || '' : '', label: mail ? i.contact_name || i.contact_email || '' : '', ...i.starter };ui.say = '';paint();(host.querySelector('[name=ask]') || host.querySelector('.fdk-send [name=body]'))?.focus(); },
     t_ask: (b) => { const i = item(b);acts.t_write(b);ui.compose = { ...ui.compose, ...askToPay(i) };paint(); }, copy_pay: async (b) => { try { await navigator.clipboard.writeText(payLines(item(b)));b.textContent = 'Copied'; } catch { b.textContent = 'Couldn’t copy'; } },
-    t_found: (b) => { const m = [...ui.box.open, ...ui.box.waiting].find((x) => x.id === b.closest('[data-found]').dataset.found);ui.edit = { kind: 'bill', amount_state: 'unchecked', owner_id: '', title: plainSubject(m.subject).slice(0, 200), vendor: m.from, due_on: m.due_on || '', store: m.store || '', wallet_id: ui.team.stores?.find((s) => !s.closed && s.name === m.store)?.id || '', contact_name: m.from, contact_email: m.email };ui.compose = ui.paying = null;ui.say = '';paint();top();host.querySelector('[name=amount]')?.focus(); },
+    t_found: (b) => { const m = [...ui.box.open, ...ui.box.waiting].find((x) => x.id === b.closest('[data-found]').dataset.found);ui.edit = { kind: 'bill', amount_state: 'unchecked', owner_id: '', title: plainSubject(m.subject).slice(0, 200), vendor: m.from, due_on: m.due_on || '', store: m.store || '', wallet_id: ui.team.stores?.find((s) => !s.closed && townOf(s.name) === townOf(m.store))?.id || '', contact_name: m.from, contact_email: m.email };ui.compose = ui.paying = null;ui.say = '';paint();top();host.querySelector('[name=amount]')?.focus(); },
     note: (b) => { const t = task(b);ui.at = t.id;ui.note = { id: t.id, ...starter(t) };ui.compose = ui.share = null;ui.say = '';paint();host.querySelector('[name=note]')?.focus(); }, unnote: () => { ui.note = null;paint(); },
     copy_note: async (b) => { try { await navigator.clipboard.writeText(host.querySelector('[name=note]').value);b.textContent = 'Copied'; } catch { b.textContent = 'Couldn’t copy. Select the text instead'; } }, mail_note: (b) => { b.href = mailTo({ ...ui.note, text: host.querySelector('[name=note]').value }); },
     share: (b) => { const t = task(b);ui.note = null;ui.at = t.id;ui.share = { id: t.id, title: t.title, due_on: t.due_on || '' };ui.compose = null;ui.say = '';paint();host.querySelector('[data-form=share] [name=title]')?.focus(); }, unshare: () => { ui.share = null;paint(); },
@@ -706,5 +714,5 @@ function attach() {
   window.FranDesk.place = () => { if (on) place(); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, api: network, core: { html, billsHtml, billGroups, nextBill, maybeBills, readable, emailHtml, claudeLink, draftAsk, due, addDays, wording, teamHead, inboxHead, pickDay, starter, fit, salesFill, storeNamed } };attach();
+window.FranDesk = { mount, demo, api: network, core: { html, billsHtml, billGroups, nextBill, maybeBills, readable, emailHtml, claudeLink, draftAsk, due, addDays, wording, teamHead, inboxHead, pickDay, starter, fit, salesFill, storeNamed, townsOnly } };attach();
 })();

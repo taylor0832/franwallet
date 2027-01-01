@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;globalThis.document ??= { addEventListener() {}, getElementById: () => null, querySelector: () => null };
 new Function(read('fran-desk.js')).call(globalThis);
-const { core: { emailHtml, storeNamed }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+const { core: { emailHtml, storeNamed, townsOnly }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
 const plan = (t, x = {}) => ({ id: t.id, do: t.hint?.do || 'do', stores: t.hint?.store ? [t.hint.store] : [], could: t.hint?.stores || [], file: t.hint?.file || null, kind: t.hint?.paper || null, title: t.hint?.title || t.subject, due_on: t.hint?.due_on || '', who: '', ...x });
 const start = async () => { const api = demo(), box = await api({ action: 'inbox' });return { api, box, fresh: box.open.filter((t) => t.hint) }; };
 
@@ -36,4 +36,10 @@ test('the card, its undo and the store page reach a phone without a sideways scr
 test('another page can name a store by its full wallet name or its id', () => {
   const b = { stores: ['Hill', 'Spring Hill', 'Northside'], places: [{ name: 'Northside', wallet_id: 'w1' }] };
   assert.deepEqual(['Northside', 'Brand — Northside, CA', 'w1', 'Brand — Spring Hill, TN', 'Brand — Elsewhere, CA', null].map((x) => storeNamed(b, x)), ['Northside', 'Northside', 'Northside', 'Spring Hill', null, null]);
+});
+test('a mailbox that lists full wallet names shows the town, and sends the full name back', async () => {
+  const sent = [], all = ['Brand — Northside, CA', 'Brand — Lakeview, MI', 'Brand — Twin, CA', 'Brand — Twin, MI'], api = townsOnly(async (b) => { sent.push(b);return { stores: all, places: [{ name: all[0], wallet_id: 'w1' }], open: [{ id: 'a', title: all[0], store: null, hint: { store: all[0], stores: all.slice(0, 2) } }], papers: [{ store: all[1] }], filed: { store: all[0] } }; });
+  const r = await api({ action: 'inbox' });assert.deepEqual(r.stores, ['Northside', 'Lakeview', all[2], all[3]], 'two towns with one name keep their full names');
+  assert.deepEqual([r.places[0].name, r.open[0].hint.store, r.open[0].hint.stores, r.papers[0].store, r.filed.store, r.open[0].title], ['Northside', 'Northside', ['Northside', 'Lakeview'], 'Lakeview', 'Northside', all[0]]);
+  await api({ action: 'inbox_file', store: 'Northside' });await api({ action: 'inbox_update', store: null });await api({ action: 'save_item', store: 'Northside' });assert.deepEqual(sent.slice(1).map((b) => b.store), [all[0], null, 'Northside']);
 });

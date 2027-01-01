@@ -31,7 +31,7 @@ const workdays = (d, n) => { while (n) { d = new Date(Date.parse(d) + 864e5).toI
 async function loadAll(force = false) {
   if (all.busy || (!force && all.stores.length && Date.now() - all.at < FRESH && all.stores.every((s) => s.state))) return;
   const mark = all = { at: Date.now(), stores: force ? [] : all.stores.filter((s) => s.state && Date.now() - all.at < FRESH), busy: true, error: '' };
-  try { await status();const old = new Map(mark.stores.map((s) => [s.id, s]));mark.stores = own().map((w) => old.get(w.id) || blank(w));if (many_()) render();await openStores(mark.stores); } catch (e) { mark.error = e.message; } finally { mark.busy = false;if (many_()) render(); }
+  try { await status();const old = new Map(mark.stores.map((s) => [s.id, s]));mark.stores = own().map((w) => old.get(w.id) || blank(w));if (many_()) render();await openStores(mark.stores);payAll(mark.stores); } catch (e) { mark.error = e.message; } finally { mark.busy = false;if (many_()) render(); }
 }
 const shown = () => { const m = Bank.markets(own()).find((x) => x.id === ui.market);return m ? all.stores.filter((s) => m.ids.includes(s.id)) : all.stores; }, boardNow = () => Bank.board(shown(), { today: day0() });
 function board() {
@@ -187,6 +187,14 @@ function everywhere() {
     ${rows.length ? `<ul class="bkr-list bkr-pair">${rows.map((x) => `<li><span><b>${E(x.store.name)}</b><small>${x.access_mode === 'recipients' ? E((x.recipient_emails || []).join(', ') || 'Named people only') : 'Anyone with the link'}. Ends ${nice(x.expires_at)}.</small></span><span>${B('endat', 'End access', '', x.store.id + ':' + x.id)}</span></li>`).join('')}</ul>` : ''}${rows.length > 1 ? `<div class="bkr-acts">${B('endall', `End access to all ${rows.length}`)}</div>` : ''}`;
 }
 /** Opens the picked stores three at a time. One that fails says so and never counts as checked. */
+/** Payroll runs come from the payroll connection, which the store's own records don't carry. One store at a time, and a miss changes nothing. */
+const paid = new Map();
+async function pay(where) {
+  const id = where?.wallet?.id;if (!id || where.pay) return false;
+  if (!paid.has(id)) paid.set(id, call('location', 'portfolio_summary', { wallet_id: id }).then((d) => d?.pay || null).catch(() => { paid.delete(id);return null; }));
+  const got = await paid.get(id);if (!got || where.pay) return false;where.pay = got;return true;
+}
+async function payAll(list) { let any = false;for (const s of list) if (s.state && await pay(s.state)) any = true;if (any && many_()) render(); }
 async function openStores(list) {
   let done = 0;const queue = list.filter((s) => !s.state);
   await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) { const s = queue.shift();try { const [where, records] = await Promise.all([call('location', 'load', { wallet_id: s.id }), call('lifecycle', 'load', { wallet_id: s.id })]);if (where?.wallet?.id !== s.id) throw Error('This store’s records didn’t open.');s.state = where;s.life = records;s.draft = starter(s.full, where, records, 'lender');s.error = ''; } catch (e) { s.error = e.message; } done += 1;const p = host?.querySelector('.bkr-note');if (p) p.textContent = `Opening stores, ${done} of ${list.length}…`; } }));
@@ -340,7 +348,7 @@ function submit(e) {
     if (!same()) return;ui.link = r.url;ui.view = 'done';ui.draft = null;window.refreshLocation?.(true);
   });
 }
-window.addEventListener('fran:location', (e) => { const next = e.detail;if (many_()) { state = life = null;render();return; }if (next?.wallet?.id !== state?.wallet?.id) { ui = fresh();life = null; }state = next;render(); });
+window.addEventListener('fran:location', (e) => { const next = e.detail;if (many_()) { state = life = null;render();return; }if (next?.wallet?.id !== state?.wallet?.id) { ui = fresh();life = null; }state = next;render();pay(next).then((got) => { if (got && state === next) render(); }); });
 window.addEventListener('fran:readiness', (e) => { if (e.detail?.location?.wallet?.id !== state?.wallet?.id) return;life = e.detail.life;state = e.detail.location || state;const s = all.stores.find((x) => x.id === state.wallet.id);if (s) Object.assign(s, { state, life });if (pending?.id === state.wallet.id) { ui.view = pending.paper ? 'item' : 'home';ui.item = pending.paper || null;pending = null;render(true); } else render(); });
 window.addEventListener('fran:room-section', () => { if (mine() && ui.view === 'home') { ui.view = 'records';render(); } });
 window.addEventListener('fran:open-evidence', (e) => { if (mine() && life && list().items.some((i) => i.id === e.detail?.id)) { ui.item = e.detail.id;go('item'); } });

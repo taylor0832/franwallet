@@ -24,3 +24,39 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 #fran-entry-choice.is-chosen h2,#fran-entry-choice.is-chosen>p:not([data-entry-status]){display:none}
 #fran-entry-choice [data-entry-status]{margin:0}
 .entry-change{margin-left:6px;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Sign-in page: light look, matching /start. */
+#view-signin{background:#f5f7f4;color:#173b32}
+#view-signin a[href="/"]{color:#164f43}
+#view-signin .signup-top{border-bottom:1px solid #dce5df}
+#view-signin .signup-top .st-logo{color:#173b32}
+#view-signin .signup-top .st-logo .dot{background-color:#164f43;box-shadow:none}
+#view-signin .signup-top .st-help,#view-signin .signup-top .st-help a{color:#164f43;font-size:15px}
+#view-signin .signup-card{background:#fff;border:1px solid #dce5df;backdrop-filter:none;box-shadow:0 30px 60px -40px rgba(14,46,39,.35)}
+#view-signin .signin-main h1{color:#173b32}
+#view-signin .signin-main .sc-sub{color:#566b63;font-size:16px}
+#view-signin .live-chip{background:#f5f7f4;border:1px solid #dce5df;color:#164f43}
+#view-signin .field label{color:#173b32;font-size:14px}
+#view-signin .field input{background:#fff;border:1px solid #b9c9c1;color:#173b32;font-size:16px}
+#view-signin .field input::placeholder{color:#7b8c85}
+#view-signin .btn-modal.coral{background:#a94425;color:#fff}
+#view-signin .su-toolkit{background:#f5f7f4;border:1px solid #dce5df;color:#566b63;font-size:13px;text-align:left}
+#view-signin .su-toolkit a,#view-signin .su-toolkit strong{color:#164f43}
+#view-signin .notice.ok{color:#173b32}
+#view-signin .signin-next{background:#f5f7f4;border-left:1px solid #dce5df}
+#view-signin .signin-next>small{color:#a94425;font-size:12px}
+#view-signin .signin-next h2{color:#173b32}
+#view-signin .signin-next>p{color:#566b63;font-size:15px}
+#view-signin .signin-next .sp-card{background:#fff;border:1px solid #dce5df;color:#173b32}
+#view-signin .signin-next .sp-head{color:#566b63;letter-spacing:0;font-size:13px}
+#view-signin .signin-next .sp-head b{background:#f5f7f4;color:#164f43;font-size:13px}
+#view-signin .signin-next .sp-parts{gap:0;margin-top:12px}
+#view-signin .signin-next .sp-parts li{background:none;border-top:1px solid #dce5df;border-radius:0;padding:12px 0;align-items:flex-start}
+#view-signin .signin-next .sp-parts li::before{display:none}
+#view-signin .signin-next .sp-n{width:74px;height:auto;background:none;color:#a94425;font-size:13px;font-weight:700;place-items:start;padding-top:2px}
+#view-signin .signin-next .sp-parts strong{color:#173b32;font-size:15px;font-weight:600;line-height:1.4}
+#view-signin .signin-next .sp-foot{color:#566b63;font-size:13px}
+#view-signin .signin-trust{background:#fff;border:1px solid #dce5df;color:#566b63;font-size:13px}
+#view-signin .signup-footer{color:#566b63}
+@media(max-width:860px){#view-signin .signin-next{border-left:0;border-top:1px solid #dce5df}}
+#view-signin .live-chip,#view-signin .signin-next>small{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}

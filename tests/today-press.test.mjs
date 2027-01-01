@@ -82,6 +82,10 @@ test('a link straight to Today lists every store’s jobs, and keeps them when t
   const s = await signedIn('today=1');try { await s.page.waitForSelector('#page-today.active [data-job="bank"]', { timeout: 15000 });assert.match(await s.page.textContent('#page-today .fdk-lead'), /1,234\.50/);assert.equal((await s.on()).page, 'page-today');
     await s.page.evaluate(() => window.refreshLocation(true));await s.page.waitForTimeout(1200);assert.equal(await s.page.locator('#page-today [data-job="bank"]').count(), 1, 'still listed'); } finally { await s.close(); }
 });
+// The Sunday email's own link. It must still show the plan after the wallet has opened and every page has settled.
+for (const [what, link, late] of [['the Sunday email’s link', 'view=payroll&labor=1&review=1&week=2027-03-08', null], ['the Sunday email’s link on a slow connection', 'view=payroll&labor=1&review=1&week=2027-03-08', 'fran-home.js'], ['a link to plan labor', 'view=payroll&labor=1', null]]) test(`${what} opens the plan and stays there`, { skip }, async () => {
+  const s = await signedIn(link, late);try { await s.page.waitForSelector('#page-sunday-review.active h1', { timeout: 15000 }).catch(() => {});await s.page.waitForTimeout(2000);const at = await s.on();assert.equal(at.page, 'page-sunday-review');assert.match(at.text, /published|plan/i); } finally { await s.close(); }
+});
 test('signing in lands on Home and stays there, however slowly the wallet opens', { skip }, async () => {
   const s = await signedIn('');try { await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });await s.page.waitForTimeout(1200);assert.equal((await s.on()).page, 'page-home'); } finally { await s.close(); }
 });

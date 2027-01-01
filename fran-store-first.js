@@ -10,7 +10,8 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}/.test(String(d || '')), gap = (a, b) =>
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 
 /** Each page gives: label, figure, note, need (what needs attention), calm (nothing does), act and where the button goes. */
-function bankingCard(state, M, today, { short, review } = {}) {
+/** pay and ledger say whether the payroll check and this month's payments have been read: 'wait' while loading, 'failed' after a miss. All clear is only said once both are in. */
+function bankingCard(state, M, today, { short, review, pay, ledger } = {}) {
   const accounts = M.accounts(state).filter((a) => ['depository', 'checking', 'savings', 'cash management', 'money market'].includes(a.type)), cash = M.cash(state), dates = accounts.map((a) => a.synced).filter(isDay).sort(), at = dates[0];
   if (!accounts.length) return { label: 'Cash in bank', figure: 'Not connected', words: true, need: 'Connect this store’s bank to see its balance. Fran can’t move money or see the login.', act: 'Connect the bank', go: { attr: 'data-wallet-connect-bank' } };
   if (M.bankReview(state).length) return { label: 'Cash in bank', figure: 'Being held back', words: true, need: 'The same account looks connected twice, so a total would count it twice.', act: 'See both connections', go: { attr: 'data-fin-view="accounts"' } };
@@ -19,7 +20,10 @@ function bankingCard(state, M, today, { short, review } = {}) {
   if (at && gap(at, today) > 3) return { ...base, need: `The bank last sent a balance ${many(gap(at, today), 'day')} ago. Don’t pay bills from this figure.`, act: 'Check the connection', go: { attr: 'data-fin-view="accounts"' } };
   if (short) return { ...base, need: short.say.split('. ').slice(1, 2).join('') + '. The bank has less than that.', act: short.act, go: { tab: short.route } };
   if (review > 0) return { ...base, need: `${many(review, 'payment')} ${review === 1 ? 'hasn’t' : 'haven’t'} been reviewed yet this month.`, act: 'Review payments', go: { attr: 'data-fin-view="transactions"' } };
-  return { ...base, calm: 'Nothing here needs you right now.', act: 'See balances by account', go: { attr: 'data-wallet-cash' } };
+  const see = { act: 'See balances by account', go: { attr: 'data-wallet-cash' } }, both = pay === ledger, what = both ? 'payroll and this month’s payments' : pay === 'wait' || pay === 'failed' ? 'this week’s payroll' : 'this month’s payments';
+  if (pay === 'wait' || ledger === 'wait') return { ...base, wait: `Still checking this balance against ${pay === 'wait' && ledger === 'wait' ? 'payroll and this month’s payments' : pay === 'wait' ? 'this week’s payroll' : 'this month’s payments'}.`, ...see };
+  if (pay === 'failed' || ledger === 'failed') return { ...base, wait: `This balance hasn’t been checked against ${what}, because ${both ? 'they' : pay === 'failed' ? 'payroll' : 'the payments'} couldn’t be read just now.`, ...see };
+  return { ...base, calm: 'Nothing here needs you right now.', ...see };
 }
 function debtCard(state, today) {
   const loans = (state.records || []).filter((r) => r.kind === 'debt');
@@ -77,13 +81,13 @@ function insuranceCard(state, today) {
 }
 function cardHtml(c) {
   const g = c.go;
-  return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : 'fsf-calm'}">${E(c.need || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${typeof v === 'string' ? E(v) : money(v)}</dd></div>`).join('')}</dl>` : ''}`;
+  return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : c.wait ? 'fsf-calm fsf-wait' : 'fsf-calm'}"${c.wait ? ' role="status"' : ''}>${E(c.need || c.wait || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${typeof v === 'string' ? E(v) : money(v)}</dd></div>`).join('')}</dl>` : ''}`;
 }
 if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, payrollCard, insuranceCard, cardHtml };
 if (typeof document === 'undefined') return;
 
 const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity', 'payroll', 'insurance'];
-let state = null, life = null, waiting = false;
+let state = null, life = null, waiting = false, ledger = null;
 const today = () => new Date().toLocaleDateString('en-CA');
 /** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
 const SPOT = {
@@ -97,7 +101,13 @@ const SPOT = {
 };
 function cardFor(route) {
   const M = window.FranWalletModel, day = today();if (!M) return null;
-  if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
+  if (route === 'banking') {
+    let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }
+    // Payroll arrives after the store opens, and this month's payments after that. Until each is in, the card says it is still checking.
+    const mine = ledger?.wallet === state.wallet.id ? ledger : null, asked = document.querySelector('#wallet-finance-intro [aria-label="Recent transactions"] .sx-panel-empty')?.textContent.startsWith('Loading');
+    const pay = state.laborStatus === 'loading' ? 'wait' : state.laborStatus === 'failed' ? 'failed' : 'ok', led = mine?.data ? 'ok' : mine ? 'failed' : asked ? 'wait' : 'ok';
+    return bankingCard(state, M, day, { short, pay, ledger: led, review: mine?.data ? M.toReview(mine.data) : parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 });
+  }
   if (route === 'debt') return debtCard(state, day);
   if (route === 'insurance') return insuranceCard(state, day);
   if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
@@ -152,4 +162,6 @@ window.addEventListener('fran:location', (e) => { if (state?.wallet?.id !== e.de
 window.addEventListener('fran:readiness', (e) => { if (e.detail.location?.wallet?.id === state?.wallet?.id) { life = e.detail.life;queue(); } });
 window.addEventListener('fran:plan-now', queue);
 window.addEventListener('fran:labor-now', queue);
+window.addEventListener('fran:store-labor', queue);
+window.addEventListener('fran:ledger', (e) => { ledger = e.detail;queue(); });
 })();

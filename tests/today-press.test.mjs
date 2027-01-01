@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null) {
+async function signedIn(query = 'view=today', late = null, view = null) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -37,10 +37,10 @@ async function signedIn(query = 'view=today', late = null) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk') { sent.push(body);answer = await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (fn === 'my-desk') { sent.push(body);answer = body.action === 'view' && view ? view() : await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
-  await page.goto(`${origin}/wallet.html?${query}`);
+  await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
   const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
   return { page, sent, on, close: async () => { for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
 }
@@ -90,6 +90,31 @@ for (const late of ['fran-desk.js', 'fran-home.js']) test(`a slow connection sti
     await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });
     await s.page.waitForFunction(() => ['home', 'today', 'invoices'].every((r) => document.querySelector(`#release-nav [data-page="${r}"]`)), null, { timeout: 10000 });
     await s.page.waitForTimeout(800);assert.equal((await s.on()).page, 'page-home');
+  } finally { await s.close(); }
+});
+test('someone already signed in waits on "Opening your wallet", not the sign-up form', { skip }, async () => {
+  const s = await signedIn('', 'fran-desk.js');try {
+    await s.page.waitForSelector('#view-opening', { state: 'visible', timeout: 5000 });assert.equal(await s.page.isVisible('#view-signin'), false);
+    await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });assert.equal(await s.page.isVisible('#view-opening'), false);
+  } finally { await s.close(); }
+});
+test('Today says so when its answer is empty, and Try again brings it back', { skip }, async () => {
+  let broken = true;const good = { day: '2027-01-01', brief: null, connections: [], first: [], more: [], later: [], done_today: [], messages: [], team: true };
+  const s = await signedIn('', null, () => broken ? { team: true } : good);try {
+    const { page } = s;await page.waitForSelector('#release-nav [data-page=today]', { state: 'attached', timeout: 15000 });await page.evaluate(() => window.switchTab('today'));
+    await page.locator('#page-today [role=alert]', { hasText: 'Today didn’t load. Try again.' }).waitFor({ timeout: 5000 });broken = false;
+    await page.locator('#page-today button', { hasText: 'Try again' }).click();await page.waitForFunction(() => !document.querySelector('#page-today [role=alert]') && document.querySelector('#page-today h1'), null, { timeout: 5000 });
+  } finally { await s.close(); }
+});
+test('Bills has its own tab in Finance, and only shows there', { skip }, async () => {
+  const s = await signedIn('bills=demo');try {
+    const { page } = s;await page.waitForSelector('#page-home.active h1', { timeout: 15000 });
+    await page.evaluate(() => { setActiveWallet('s1');window.refreshLocation(true); });await page.waitForTimeout(800);await page.evaluate(() => window.switchTab('banking'));
+    const tab = (n) => page.locator('#wallet-finance-intro .sx-tabs button', { hasText: new RegExp('^' + n + '$') }), bills = page.locator('#fw-bills');
+    await tab('Bills').waitFor({ timeout: 8000 });assert.equal(await bills.isVisible(), false);
+    await tab('Bills').click();await bills.getByText('Amounts you confirmed').waitFor({ timeout: 5000 });
+    await bills.getByRole('button', { name: 'Looks right' }).first().click();await bills.getByText(/^Is it always/).waitFor({ timeout: 5000 });
+    await tab('Home').click();await page.waitForTimeout(200);assert.equal(await bills.isVisible(), false);
   } finally { await s.close(); }
 });
 test('a half-typed task stays, with its date and cursor, while Today redraws around it', { skip }, async () => {

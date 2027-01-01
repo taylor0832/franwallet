@@ -8,6 +8,7 @@
 const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAME = { google: 'Gmail', slack: 'Slack', granola: 'Granola' }, KIND = { google: 'email', slack: 'Slack message' };
 const ERRORS = {
+  DAY_NOT_LOADED: 'Today didn’t load. Try again.',
   UNAUTHORIZED: 'Your FranWallet session ended. Sign in again.', NOTHING_CONNECTED: 'Connect Gmail, Slack or Granola first.', BRIEF_JUST_MADE: 'Your brief was refreshed a moment ago.', BRIEF_LIMIT_REACHED: 'That’s all the refreshes for today. Your list still works, and tomorrow’s brief will be fresh.',
   BRIEF_UNAVAILABLE: 'The brief could not be written just now. Your list is unchanged. Try again in a few minutes.', CLAUDE_NOT_SET_UP: 'The brief isn’t set up yet. Your list still works.', SERVICE_NOT_SET_UP: 'That connection isn’t set up in FranWallet yet.',
   MESSAGE_RECIPIENT_INVALID: 'Check who this goes to. Use one email address, or pick someone from Slack.', MESSAGE_EMPTY: 'Write the message first.', MESSAGE_SUBJECT_MISSING: 'Add a subject.', MESSAGE_TOO_LONG: 'That message is too long to send from here.',
@@ -20,6 +21,8 @@ const ERRORS = {
   CONVERSATION_MOVED: 'Someone wrote in this conversation after you opened it. Nothing was sent. Open the email again to read the latest.', FILL_IN_THE_BRACKETS: 'Fill in the parts in [brackets] first.', ACCOUNT_CANT_READ: 'FranWallet isn’t allowed to read this mailbox. Connect it again and allow reading.', NAME_UNKNOWN: 'That name isn’t on the list any more.', NAME_MISSING: 'Type a name first.', TOO_MANY_NAMES: 'That’s the most names this list can hold.', NOT_AN_EMAIL: 'That’s a to-do, so there is no email to open.', DATE_INVALID: 'Check the date.', RULE_EMPTY: 'Pick a kind of email or a store.',
   SERVICE_UNREACHABLE: 'That service could not be reached. Try again in a few minutes.', SERVICE_BUSY: 'That service asked us to slow down. Try again in a few minutes.', NOTHING_ALLOWED: 'Nothing was allowed on that screen, so the account wasn’t connected.',
 };
+/** An answer with its lists in it. Anything less can't be drawn. */
+const whole = (v) => !!v && ['connections', 'first', 'more', 'later', 'done_today', 'messages'].every((k) => Array.isArray(v[k]));
 const wording = (code) => ERRORS[code] || 'Something went wrong. Try again in a moment.';
 const dayText = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -484,7 +487,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     done: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'done' }, 'Done. You can undo it under Wrap up.'), drop: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'dismissed' }, 'Dropped. It won’t come back.'),
     tomorrow: (b) => run({ action: 'update_task', task_id: task(b).id, due_on: addDays(v.day, 1) }, 'Moved to tomorrow.'), reopen: (b) => run({ action: 'update_task', task_id: task(b).id, status: 'open' }, 'Back on your list.'),
     all_tomorrow: async () => { for (const t of [...v.first, ...v.more]) if (!await run({ action: 'update_task', task_id: t.id, due_on: addDays(v.day, 1) })) return;ui.say = 'Everything still open is set for tomorrow.';paint(); },
-    top: () => (begin || work)(ui.top.id), top_more: () => work(ui.top.id), job: (b) => work(b.closest('[data-job]').dataset.job), jobs_all: () => isDemo ? work() : window.switchTab('home'),
+    again: () => load(), top: () => (begin || work)(ui.top.id), top_more: () => work(ui.top.id), job: (b) => work(b.closest('[data-job]').dataset.job), jobs_all: () => isDemo ? work() : window.switchTab('home'),
     fill: (b) => { keep();const c = ui.compose, t = [...v.first, ...v.more, ...v.later].find((x) => x.id === c.task_id), k = figures(), n = t && salesFill(t, k.rows, k.day, b.dataset.id ? [b.dataset.id] : null);if (!n) c.problem = 'That store has no finished month on file.';else { c.problem = c.body.includes(c.fill.line) ? '' : 'You changed that line, so it was left as you wrote it.';c.body = c.body.replace(c.fill.line, () => n.line);if (!c.problem) c.fill = { ...n, names: c.fill.names }; }paint(); },
     reply: (b) => { const t = task(b), k = figures(), fill = salesFill(t, k.rows, k.day);ui.at = t.id;ui.note = null;ui.compose = { fill, task_id: t.id, provider: t.reply.provider, to: t.reply.to, label: t.reply.label, subject: t.reply.subject, body: fill?.text || t.reply.text };ui.say = '';paint();host.querySelector('textarea')?.focus(); },
     by: (b) => { keep();ui.by = b.dataset.id;paint(); },
@@ -536,10 +539,10 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
     if (bills ? !ui.team : !v && !ui.box) host.innerHTML = `<div class="fdk"><p role="status">${email ? 'Opening your email…' : bills ? 'Loading invoices…' : 'Loading your day…'}</p></div>`;
     try {
       if (bills) { [v, ui.team] = await Promise.all([api({ action: 'view' }), api({ action: 'team' })]);paint();if (v.inbox && !ui.box) { try { ui.box = await api({ action: 'inbox' });if (!ui.edit && !ui.compose && !ui.paying) paint(); } catch { /* the list works without it */ } } return; }
-      if (!email) { v = await api({ action: 'view' });if (ui.team) ui.team = await api({ action: 'team' });return paint(); }
+      if (!email) { const next = await api({ action: 'view' });if (!whole(next)) throw Object.assign(Error(), { code: 'DAY_NOT_LOADED' });v = next;if (ui.team) ui.team = await api({ action: 'team' });return paint(); }
       ui.box = await api({ action: 'inbox' });if (ui.letter && !boxOf(ui.box, ui.letter)) ui.letter = ui.mail = null;
       const on = ui.box.connection.status === 'active';if (on && !(Date.now() - Date.parse(ui.box.sorted_at) < 5 * 6e4)) return await checkMail(true);if (ui.letter || !on) paint();else await settle();
-    } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p></div>`; }
+    } catch (e) { host.innerHTML = `<div class="fdk"><p role="alert">${E(wording(e.code))}</p><div class="fdk-acts">${btn('again', 'Try again', 'fdk-main')}</div></div>`; }
   };
   /** Another page asks for one email: show that one, not the next in line. */
   const openLetter = async (id) => { ui.rules = false;ui.letter = id;ui.mail = null;await load();const k = ui.box && boxOf(ui.box, id);if (k) { ui.tab = k;await openMail(ui.box[k].find((t) => t.id === id)); } };
@@ -576,7 +579,7 @@ function attach() {
     if (on) return place();if (busy || !who) return;busy = true;let first = null;try { first = await api({ action: 'view' }); } catch { /* not switched on for this person */ }
     busy = false;if (!first || person() !== who) return;
     // A login several people use has no Today: there is nothing personal to show, and nothing personal can be connected.
-    const pages = [...(first.inbox ? [add('email', 'Email and to-dos', { email: true, wide: () => matchMedia('(min-width:901px)').matches })] : []), ...(first.team ? [add('invoices', 'Invoices', { bills: true })] : []), ...(first.shared ? [] : [add('today', 'Today', { first, ...home })])];if (!pages.length) return;
+    const pages = [...(first.inbox ? [add('email', 'Email and to-dos', { email: true, wide: () => matchMedia('(min-width:901px)').matches })] : []), ...(first.team ? [add('invoices', 'Invoices', { bills: true })] : []), ...(first.shared ? [] : [add('today', 'Today', { first: whole(first) ? first : null, ...home })])];if (!pages.length) return;
     on = { who, pages: pages.reverse() };place();example();if (landing) window.switchTab(landing);
     const open = isDemo && asked.get('open');if (open && wanted === 'email') window.FranDesk.openMail(open);if (open && wanted === 'invoices') window.FranDesk.openBill(open);
   };

@@ -154,14 +154,14 @@ function mount(host, wallet, opts = {}) {
   view.refresh();return view;
 }
 
-// ---------- wallet.html: a section at the end of Finance ----------
+// ---------- wallet.html: the Bills tab in Finance ----------
 const activeKey = () => { try { return typeof WALLET_ID !== 'undefined' && WALLET_ID !== 'all' ? WALLET_ID : null; } catch { return null; } };
 function autoMount() {
   const page = document.getElementById('page-banking');if (!page) return;
   let host = document.getElementById('fw-bills');if (!host) { host = document.createElement('div');host.id = 'fw-bills';page.append(host); }
   mount(host, activeKey());
 }
-document.addEventListener('click', (e) => { if (e.target.closest('[data-page="banking"],[data-goto="banking"],[data-route="banking"]')) autoMount(); });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-page="banking"],[data-goto="banking"],[data-route="banking"],[data-fin-view="bills"]')) setTimeout(autoMount); });
 window.addEventListener('fran:location', () => { if (document.getElementById('page-banking')?.classList.contains('active')) autoMount(); });
-window.FranBills = { mount, core: { sort, soon, row, always, html } };
+window.FranBills = { mount, open: autoMount, core: { sort, soon, row, always, html } };
 })();

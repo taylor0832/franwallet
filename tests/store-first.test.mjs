@@ -105,3 +105,8 @@ test('debt and financing have nothing folded, no menus and no plain file button'
   for (const part of [debt, imp, fin]) assert.doesNotMatch(part, /<details|<summary|<select|\$\{select\(/);
   assert.match(imp, /class="fw-file"/);assert.match(l, /type="radio"/);assert.match(fin, /documents\.length\?'':'disabled'/);
 });
+
+test('insurance policies and the budget have nothing folded and no menus', () => {
+  const x = read('fran-wallet-experience.js'), ins = x.slice(x.indexOf('function insurance('), x.indexOf('\nfunction', x.indexOf('function insurance(') + 9));assert.match(ins, /<article class="wallet-policy">/);
+  for (const part of [ins, read('fran-plan.js')]) assert.doesNotMatch(part, /<details|<summary|<select/);
+});

@@ -1,0 +1,86 @@
+// Presses every kind of job on Today, signed in, in a real browser, and checks which page and which item opens.
+// Made-up stores only: every server call is answered here, and nothing leaves this computer except the public sign-in library.
+// Needs Playwright (set PWP to its folder if it isn't installed here). Without a browser these tests say they were skipped.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { buildFixture, respond } from '../scripts/wallet-preview-fixture.mjs';
+
+const root = new URL('../', import.meta.url), BACKEND = 'nlshvthmcnwuygaeague.supabase.co', need = createRequire(import.meta.url);
+let chromium = null;try { ({ chromium } = need(process.env.PWP || 'playwright')); } catch { /* skipped below */ }
+const skip = chromium ? false : 'no browser here';
+const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
+let server, browser, origin;
+before(async () => {
+  if (skip) return;
+  server = http.createServer(async (q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1) || 'index.html';if (!/\.\w+$/.test(p)) p += '.html';try { const d = await readFile(new URL(p, root));r.writeHead(200, { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));origin = 'http://127.0.0.1:' + server.address().port;browser = await chromium.launch();
+});
+after(async () => { await browser?.close();server?.close(); });
+
+/** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
+async function signedIn(query = 'view=today') {
+  const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
+  // The example's own answers, from the page's real code, in a second window that is never signed in.
+  const maker = await context.newPage();await maker.route('**/*', (r) => r.request().url().startsWith(origin) ? r.continue() : r.abort());await maker.goto(origin + '/404.html');
+  for (const f of ['fran-wallet-model.js', 'fran-portfolio-model.js', 'fran-home.js', 'fran-desk.js']) await maker.addScriptTag({ url: '/' + f }).catch(() => {});
+  await maker.evaluate(() => { window.answers = window.FranDesk.demo(); });const rows = await maker.evaluate((d) => window.FranHome.demo(d), day);
+  const token = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: fx.MEMBER, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 }) + '.test';
+  const user = { id: fx.MEMBER, aud: 'authenticated', role: 'authenticated', email: fx.member.email, app_metadata: {}, user_metadata: {}, created_at: fx.member.created_at };
+  await page.addInitScript(([key, value, id]) => { if (localStorage.getItem(key)) return;localStorage.setItem(key, value);localStorage.setItem('fran_tour_done:' + id, '1');localStorage.setItem('fran_name_prompted:' + id, '1');localStorage.setItem('fran_wallet_active_' + id, 'all'); }, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify({ access_token: token, refresh_token: 't', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, user }), fx.MEMBER]);
+  await page.route('**/*', async (route) => {
+    const q = route.request(), u = new URL(q.url());if (u.origin === origin) return route.continue();if (/(^|\.)jsdelivr\.net$/.test(u.hostname)) { const local = process.env.SUPABASE_JS;return local && /supabase-js/.test(u.pathname) ? route.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : route.continue(); }if (u.hostname !== BACKEND) return route.abort();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
+    const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
+    if (fn === 'my-desk') { sent.push(body);answer = await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
+  });
+  await page.goto(`${origin}/wallet.html?${query}`);
+  const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
+  return { page, sent, on, close: () => context.close(), today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
+}
+const reach = (page, id) => page.waitForSelector(`#${id}.active`, { timeout: 8000 }).catch(async () => assert.fail(`${id} didn’t open: ${await page.evaluate(() => [...document.querySelectorAll('.page.active')].map((p) => p.id + ': ' + p.innerText.slice(0, 200)).join(' | '))}`));
+
+const JOBS = {
+  bank: { kind: 'a bank reconnect', title: /Reconnect the bank at Northside/, page: 'page-banking', wallet: 's2' },
+  'mail-m1': { kind: 'an email', title: /Tell the plumber which day works/, page: 'page-email', wallet: 'all', shows: /Pat Lee/ },
+  insurance: { kind: 'an insurance policy', title: /Check the insurance at Eastgate/, page: 'page-insurance', wallet: 's3' },
+  schedule: { kind: 'a schedule', title: /Post next week’s schedule/, page: 'page-sunday-review', wallet: null },
+};
+test('signed in, the late bill on Today opens that bill', { skip }, async () => {
+  const s = await signedIn();try { await s.today();await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');await s.page.waitForSelector('#page-invoices h1');const at = await s.on();assert.match(at.text, /1,234\.50/);assert.match(at.text, /A-77/, 'this bill, not the list');assert.doesNotMatch(at.text, /Add a bill/); } finally { await s.close(); }
+});
+for (const [id, job] of Object.entries(JOBS)) test(`signed in, ${job.kind} on Today opens its own job, then the right page and store`, { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();await s.page.click(`#page-today [data-job="${id}"] button`);await reach(s.page, 'page-home');assert.match(await s.page.textContent('#page-home h1'), job.title);
+    await s.page.click('#page-home [data-h="go"]');await reach(s.page, job.page);await s.page.waitForTimeout(800);const at = await s.on();
+    assert.equal(at.page, job.page, 'still there once the store has loaded');if (job.wallet) assert.equal(at.wallet, job.wallet);if (job.shows) assert.match(at.text, job.shows);
+  } finally { await s.close(); }
+});
+test('signed in, a person’s own task works on the first press, also right after the page reads its list again', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();const reads = () => s.sent.filter((b) => b?.action === 'view').length, was = reads();
+    await s.page.evaluate(() => window.switchTab('home'));await s.page.evaluate(() => window.switchTab('today'));for (let i = 0; i < 50 && reads() === was; i++) await s.page.waitForTimeout(50);assert.ok(reads() > was, 'the list was read again');
+    await s.page.waitForTimeout(300);const title = 'Send Dana the December sales report', has = () => s.page.evaluate((t) => document.querySelector('#page-today').innerText.includes(t), title);assert.ok(await has());
+    const before = s.sent.length;await s.page.locator('#page-today button', { hasText: /^Done$/ }).first().click();await s.page.waitForTimeout(500);
+    const wrote = s.sent.slice(before).filter((b) => b.action !== 'view');assert.equal(wrote.length, 1, 'one press, one save');assert.ok(Object.values(wrote[0]).includes('1'), 'the task that was pressed');
+  } finally { await s.close(); }
+});
+test('Today and Home give the same count, and the first press still lands after every list has been read again', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();const label = await s.page.textContent('#page-today [data-act="jobs_all"]'), n = Number(label.match(/\d+/)[0]);assert.equal(n, await s.page.evaluate(() => window.FranHome.list().length));
+    await s.page.evaluate(() => { for (const e of ['fran:portfolio', 'fran:home']) window.dispatchEvent(new Event(e)); });await s.page.waitForTimeout(150);
+    await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');
+  } finally { await s.close(); }
+});
+test('the made-up Today opens the same bill and the same job', { skip }, async () => {
+  const s = await signedIn('today=demo');try {
+    await s.page.waitForSelector('#page-today.active [data-job="insurance"]');await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');assert.match((await s.on()).text, /A-77/);
+    await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
+  } finally { await s.close(); }
+});

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
 vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData: class { [Symbol.iterator]() { return Object.entries(globalThis.__form)[Symbol.iterator](); } }, setTimeout }));
-const { mount, demo, core: { split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const { mount, demo, core: { bankDay, split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
 const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
 const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
 
@@ -77,7 +77,7 @@ test('a payroll with no steady day shows both amounts, asks for the larger, and 
 });
 test('money is asked for on one or two dates, with the stores named, and still adds up', () => {
   const r = (name, by) => ({ name, cents: by.reduce((a, b) => a + b[1], 0), need: { by: by.map(([date, cents]) => ({ date, cents })) } }), g = plain(sendBy([r('A', [['2027-01-02', 330000], ['2027-01-07', 84100]]), r('B', [['2027-01-03', 4000], ['2027-01-06', 130000], ['2027-01-10', 250000]])], '2027-01-13'));
-  assert.deepEqual(g, [{ date: '2027-01-02', cents: 334000, stores: [{ name: 'A', cents: 330000 }, { name: 'B', cents: 4000 }] }, { date: '2027-01-06', cents: 464100, stores: [{ name: 'A', cents: 84100 }, { name: 'B', cents: 380000 }] }]);
+  assert.deepEqual(g, [{ date: '2026-12-31', cents: 334000, stores: [{ name: 'A', cents: 330000 }, { name: 'B', cents: 4000 }] }, { date: '2027-01-06', cents: 464100, stores: [{ name: 'A', cents: 84100 }, { name: 'B', cents: 380000 }] }]);
 });
 test('every screen with an amount, and the message, says these are estimates to check', async () => {
   const says = /estimates, still being checked against the bank/, { host, press } = await page();assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));
@@ -102,7 +102,7 @@ test('owner parts add up by date and in total for any split', () => {
 });
 test('an owner’s page shows their part and why, only that company, and no way to pay, send or link', async () => {
   const { host, v, calls, press } = await page(), c = () => v.x.companies[0];press('draft', { id: 'c1' });const p = plan(c(), v.x);globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: { dataset: { cForm: 'start' } } });await new Promise((r) => setTimeout(r));
-  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);
+  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,496 from you by Dec 31/);
   assert.ok(!/Jordan Lee|Riley Chen|Harbor|Lowest point|In the bank|\$6,200/.test(inside), 'no balances and no other owners');assert.match(inside, /Rent<small>Dec 31/);assert.ok(!/<(a|button|input|form)\b/.test(inside));assert.equal(calls.length, saves, 'looking saves nothing');
 });
 test('a bill left out for having no date still shows what the bank last paid', async () => { const { host, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Sales tax \(last paid \$412\.60 on Dec 10\)/); });
@@ -118,4 +118,36 @@ test('a heavy week of food and other spending is shown as extra, never added to 
 test('while stores are still being checked the page says how many are done', () => {
   const store = (id) => ({ id, name: id, floor_cents: 0 }), x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: ['a', 'b', 'd'].map(store) }], checks: { a: { check: check([step('2027-01-04', 100)]), lines: [] }, d: { closed: true } } };
   assert.match(window.FranCapital.core.listHtml(x, {}), /Adding up what’s needed\. 1 of 2 stores checked/);
+});
+test('money is never asked for on a day banks are closed', () => {
+  for (const d of ['2027-01-01', '2027-01-02', '2027-01-18', '2027-02-15', '2027-05-31', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25']) assert.ok(!bankDay(d), d);
+  for (const d of ['2027-01-04', '2027-06-18', '2027-11-26', '2027-12-24', '2027-05-24', '2027-01-11']) assert.ok(bankDay(d), d);
+  const ask = (date, from) => plain(byDay([{ cents: 100, need: { by: [{ date, cents: 100 }] } }], date, from))[0].date;
+  assert.equal(ask('2027-01-03', '2026-12-30'), '2026-12-31', 'the last bank day before it is needed');assert.equal(ask('2027-01-01', '2027-01-01'), '2027-01-04', 'or the next one when that has passed');assert.equal(ask('2027-01-06', '2027-01-01'), '2027-01-06');
+  const store = { id: 's', name: 'S', floor_cents: 0 }, x = (today) => ({ today, days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [store] }], checks: { s: { check: check([step(today, -400)]), lines: [] } } });
+  assert.match(window.FranCapital.core.listHtml(x('2027-01-01'), {}), /needed by Jan 4[^]*Banks are closed today\. Jan 4 is the first day money can arrive/);assert.ok(!/Banks are closed/.test(window.FranCapital.core.listHtml(x('2027-01-04'), {})));
+});
+/** The real page over a made-up backend with eight stores. Each store answers only when told to. */
+function stores8() {
+  const asked = [], waiting = [], host = { innerHTML: '', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, stores = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: 'Store ' + i, floor_cents: 0 }));
+  const api = { view: async () => ({ companies: [{ id: 'c', name: 'Sample', owners: [], stores, calls: [] }], bills: [] }), check: (s) => { asked.push(s);return new Promise((r) => waiting.push(r)); } };
+  const tick = () => new Promise((r) => setTimeout(r, 5)), answer = async (n = waiting.length) => { for (const r of waiting.splice(0, n)) r({ check: check([step(today, 5000)]), lines: [] });await tick(); };
+  return { view: mount(host, { api, today: () => today }), asked, waiting, answer, tick };
+}
+test('leaving the page stops new store checks, and coming back picks up where it stopped', async () => {
+  const p = stores8();p.view.open(null);await p.tick();assert.equal(p.asked.length, 3);
+  p.view.leave();await p.answer();assert.equal(p.asked.length, 3, 'nothing new starts on another page');assert.equal(Object.keys(p.view.x.checks).length, 3, 'answers already on their way are kept');
+  p.view.open(null);await p.tick();assert.equal(p.asked.length, 6);for (let i = 0; i < 3; i++) await p.answer();
+  assert.deepEqual([...p.asked].sort(), ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], 'each store is checked once');
+  p.view.leave();p.view.open(null);await p.tick();assert.equal(p.asked.length, 8, 'opening it again within five minutes reuses the answers');
+});
+test('a refresh in the middle never has more than three stores waiting', async () => {
+  const p = stores8();p.view.open(null);await p.tick();p.view.refresh();await p.tick();assert.equal(p.waiting.length, 3);
+  for (let i = 0; i < 6; i++) { await p.answer(1);assert.ok(p.waiting.length <= 3); }while (p.waiting.length) await p.answer();
+  assert.equal(Object.keys(p.view.x.checks).length, 8);assert.equal(p.asked.length, 11, 'the three first answers belong to the older look and are read again');
+});
+test('coming back to an open company after a long break still finishes the stores that were waiting', async () => {
+  const p = stores8(), real = Date.now;p.view.open(null);await p.tick();p.view.leave();await p.answer();p.view.ui.at = 'call';
+  const later = real() + 6e5;Date.now = () => later;try { p.view.open(null);await p.tick(); } finally { Date.now = real; }
+  assert.equal(p.asked.length, 6);
 });

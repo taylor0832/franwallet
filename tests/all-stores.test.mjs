@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const code = read('fran-portfolio.js'), css = read('fran-portfolio.css'), page = read('wallet.html');
+const finance = code.slice(code.indexOf('function finance('), code.indexOf('function accounting('));
+
+test('all-stores Finance only offers to connect a bank when a store has none', () => {
+  assert.match(finance, /has no bank connected, so its cash is not in this total/);
+  assert.match(finance, /button:need\?need\[1\]:cash\.count\?'See every account':'Connect an account'/);
+  assert.ok(!finance.includes('pfx-primary" data-portfolio-connect'), 'no standing Connect an account button');
+  assert.match(code, /live\(rows\)\.some\(x=>!\(x\.summary\.accounts\|\|\[\]\)\.some\(isDeposit\)\)\?\[\['plus','Connect an account'/, 'quick action only when a bank is missing');
+});
+test('all-stores Finance and Payroll open on one figure, what needs attention and one button', () => {
+  assert.match(finance, /return first\(\{label:'Cash in bank/);
+  assert.match(code, /if\(view==='payroll'\)return payrollFirst\(rows\)\+payrollCards\(rows\)/);
+  assert.ok(!code.includes('Books open'), 'Payroll never headlines "Books open"');
+  assert.ok(!code.includes('How labor is tracking'));
+  // A store's own pages clear .fsf-card when the wallet is not one store, so this card keeps its own class.
+  assert.ok(!/class="fsf-card/.test(code));
+});
+test('Payroll shows labor % when most stores have closed books, and says which are left out', () => {
+  assert.match(code, /x\.v\.count\*2>=eligible/);
+  assert.match(code, /Not counted yet, because/);
+});
+test('large figures stay on one line', () => {
+  assert.match(css, /#portfolio-home \.pfx-hero-num,#portfolio-home \.pfx-strip dd,#portfolio-home \.pfx-card>strong\{white-space:nowrap/);
+  assert.match(css, /#portfolio-home \.pfx-strip dd\{font-size:clamp\(/);
+});
+test('nothing is folded and no client is named in the all-stores view', () => {
+  assert.ok(!/<details class="(pfx-how|pf-more|portfolio-parent"|portfolio-labor-crew-strip)/.test(code));
+  assert.ok(!code.includes('B&B is separate') && !code.includes('B&B and parent'));
+});
+test('the page loads the new all-stores script and styles', () => {
+  const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
+  assert.equal(v('fran-portfolio.js'), '20270101-allstores-1');
+  assert.equal(v('fran-portfolio.css'), '20270101-allstores-1');
+});

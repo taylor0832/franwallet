@@ -155,7 +155,46 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
       childLocations[id] = { wallet: { id, name, brand: wallet.brand, state: 'UT', member_id: MEMBER, wallet_type: 'location' }, records: rows.map((r) => ({ ...r, wallet_id: id })) };
     }
   }
-  return { MEMBER, WALLET, member, wallet, wallets, childLocations, bankRows, location, summary, lifecycle, billing, ledger, storeLabor };
+  // "portfolio" variant: one owner, five stores and a parent company, opened on the all-stores view. Every figure is invented.
+  let summaries = null, debtSchedule = null, laborMeta = null, ACTIVE = WALLET;
+  if (variant === 'portfolio' || variant === 'portfolio-gaps') {
+    const gaps = variant === 'portfolio-gaps', D = (n) => day(n, now), mKey = (o) => { const d = new Date(now); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + o, 1, 12)).toISOString().slice(0, 7); };
+    const mEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0, 12)).toISOString().slice(0, 10), today = D(0);
+    const names = ['Maple Street', 'Oak Avenue', 'Cedar Crossing', 'Birch Plaza', 'Willow Creek'], parent = '00000000-0000-4000-8000-0000000000p1';
+    const ids = names.map((_, i) => '00000000-0000-4000-8000-0000000000d' + (i + 1));
+    wallets.length = 0; summaries = {};
+    names.forEach((name, i) => wallets.push({ ...wallet, id: ids[i], name: 'Sample Cookie Co. — ' + name + ', UT', wallet_type: 'location', parent_wallet_id: parent }));
+    wallets.push({ ...wallet, id: parent, name: 'Maple Holdings Inc.', wallet_type: 'holding', parent_wallet_id: null });
+    names.forEach((name, i) => {
+      const base = 236000 + i * 34500, noBank = gaps && i === 4;
+      const financial = [-7, -6, -5, -4, -3, -2, -1].map((o) => { const key = mKey(o), income = Math.round(base * (1 + o * 0.012) + i * 900), open = o === -1 && i > 1;
+        return { key, label: key, start: key + '-01', end: mEnd(key), income, gross: Math.round(income * 0.71), cogs: Math.round(income * 0.29), operating: Math.round(income * (0.11 + i * 0.012)) - (i === 3 ? 21000 : 0), labor: Math.round(income * (0.255 + i * 0.011)), partial: open, source_incomplete: false }; });
+      const months = [-6, -5, -4, -3, -2, -1].map((o) => { const key = mKey(o); return { start: key + '-01', end: mEnd(key), cost: Math.round(base * 0.262 + o * 180), hours: 1480 + i * 120 + o * 6, overtime: 12 + i }; });
+      if (today.slice(8) > '07') months.push({ start: today.slice(0, 8) + '01', end: D(3) < today.slice(0, 8) + '01' ? today.slice(0, 8) + '01' : D(3), cost: Math.round(base * 0.262 * (Number(today.slice(8)) - 3) / 30), hours: Math.round((1480 + i * 120) * (Number(today.slice(8)) - 3) / 30), overtime: 2 });
+      const days = Array.from({ length: 75 }, (_, k) => ({ date: D(66 - k), hours: 46 + i * 4 + (k % 7 > 4 ? 9 : 0), shifts: 9 + (k % 7 > 4 ? 2 : 0) }));
+      summaries[ids[i]] = { ...summary, latest: { key: mKey(i > 1 ? -2 : -1) }, financial, booksDate: iso(now - 5 * 3600e3),
+        bill: { connected: true, incomplete: false, synced: iso(now - 1800e3), start: D(120), days: Array.from({ length: 121 }, (_, k) => ({ date: D(120 - k), amount: 310 + ((k * 37 + i * 91) % 420) })) },
+        cash: noBank ? null : 41872.18 + i * 56120.4, pay: { ...summary.pay, months },
+        accounts: noBank ? [] : [{ institution: 'First Example Bank', mask: '48' + i + '1', name: 'Business Checking', type: 'depository', available: 30210.18 + i * 50000, current: 31000 + i * 50000, synced: iso(now - 3 * 3600e3) },
+          { institution: 'First Example Bank', mask: '77' + i + '0', name: 'Business Savings', type: 'depository', available: 11662 + i * 6120.4, current: 11662 + i * 6120.4, synced: iso(now - 3 * 3600e3) },
+          ...(i === 1 ? [{ institution: 'First Example Bank', mask: '9004', name: 'Business Card', type: 'credit', available: 8200, current: 6815.4, synced: iso(now - 3 * 3600e3) }] : [])],
+        company: { name: name + ' Cookies LLC', owners: [{ name: 'Sam Rivera', percentage: 100 }] },
+        insurance: [{ coverage_type: 'General liability', expiration: D(-(40 + i * 31)) }], documents: { total: 14 + i, categories: ['Lease', 'Insurance'] },
+        scheduling: { start: days[0].date, end: days.at(-1).date, days }, entityName: name + ' Cookies LLC',
+        bankDate: noBank ? null : iso(now - 3 * 3600e3), bankStatus: noBank ? 'Connect bank' : 'Current', bankAction: noBank, attention: noBank };
+    });
+    summaries[parent] = { ...summary, cash: 18230.77, accounts: [{ institution: 'First Example Bank', mask: '1200', name: 'Holding Checking', type: 'depository', available: 18230.77, current: 18230.77, synced: iso(now - 3 * 3600e3) }], bankDate: iso(now - 3 * 3600e3), bankStatus: 'Current', bankAction: false, company: { name: 'Maple Holdings Inc.', owners: [] } };
+    const ref = (i) => ({ wallet_id: ids[i], name: wallets[i].name }), asOf = D(32);
+    const loans = gaps ? [] : [
+      { lender: 'Example Community Bank', reference: 'Loan 1001', balance: 1204500.25, payment: 14210, apr: 7.25, maturity: D(-2900), as_of: asOf, older_than_31_days: true, counted_under: { wallet_id: parent, name: 'Maple Holdings Inc.' }, saved_on: ref(0), borrowers: [ref(0), ref(1)] },
+      { lender: 'Sample Equipment Finance', reference: 'Note 22', balance: 318400, payment: 6120.5, apr: 9.1, maturity: D(-1400), as_of: asOf, older_than_31_days: true, counted_under: ref(2), saved_on: ref(2), borrowers: [ref(2)] },
+      { lender: 'Example Community Bank', reference: 'Loan 1044', balance: 742980.6, payment: 9875, apr: 6.9, maturity: D(-2500), as_of: asOf, older_than_31_days: true, counted_under: ref(3), saved_on: ref(3), borrowers: [ref(3)] }];
+    debtSchedule = { source: 'Loan records saved in the Wallet', read_only: true, total_recorded: { balance: loans.length ? loans.reduce((n, l) => n + l.balance, 0) : null, loans: loans.length, oldest_as_of: loans.length ? asOf : null, partial: false, left_out: [] },
+      loans, none_recorded: gaps ? wallets.map((w) => w.name) : [wallets[1].name, wallets[4].name], papers_mention_a_loan: [], closed_stores: [], no_debt_verified: false };
+    laborMeta = { goals: ids.map((wallet_id) => ({ wallet_id, metric: 'booked_labor_percent', target: 27 })), references: [] };
+    ACTIVE = 'all';
+  }
+  return { MEMBER, WALLET, ACTIVE, member, wallet, wallets, childLocations, bankRows, location, summary, summaries, debtSchedule, laborMeta, lifecycle, billing, ledger, storeLabor };
 }
 
 // Answers one request to the backend. Returns a JSON-serialisable body; unknown calls get an empty, harmless answer.
@@ -177,7 +216,7 @@ export function respond(fx, { method, path, query, body }) {
     if (fn === 'location') {
       if (action === 'list_locations') return { locations: [] };
       if (action === 'load') return fx.childLocations[body?.wallet_id] || fx.location;
-      if (action === 'portfolio_summary') return { summary: fx.summary };
+      if (action === 'portfolio_summary') return { summary: fx.summaries?.[body?.wallet_id] || fx.summary };
       if (action === 'plan_load') return { versions: [] };
       if (action === 'support_inbox') return { requests: [] };
       if (action === 'ingestion_status') return { banks: [], sources: [] };
@@ -195,6 +234,9 @@ export function respond(fx, { method, path, query, body }) {
           missing: none ? [{ label: 'Lease' }, { label: 'Insurance policy' }, { label: 'Franchise agreement' }] : [{ label: 'Workers compensation policy' }] }; }
       return {};
     }
+    if (fn === 'wallet-finance' && action === 'get_debt_schedule' && fx.debtSchedule) return fx.debtSchedule;
+    if (fn === 'wallet-finance' && action === 'store_status') return { stores: [] };
+    if (fn === 'labor-performance' && fx.laborMeta) return fx.laborMeta;
     if (fn === 'labor-agent') return action === 'store_labor' ? fx.storeLabor : sundayReview(body);
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};
     if (fn === 'billing') return fx.billing;

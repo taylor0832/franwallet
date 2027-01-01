@@ -100,3 +100,15 @@ test('late store work, which opens with its step written, comes before a late em
   const box = { lead: true, open: [{ id: 'm', title: 'Re: sink', subject: 'sink', from: 'A', due_on: '2026-12-20' }] }, late = deskStarts(box, null, today).out[0];
   const s = starts(x({ desk: [late] }));assert.ok(late.late);assert.equal(s[0].id, 'bank');assert.ok(s.findIndex((i) => i.id === late.id) > 0);
 });
+const core = window.FranHome.core;
+test('Home and Today share one first job, and putting it off moves both on', () => {
+  const rows = window.FranHome.demo('2027-01-01'), x = { rows, today: '2027-01-01', desk: [] }, first = core.firstJob(x);assert.equal(first.id, core.starts(x)[0].id);
+  assert.equal(core.firstJob(x, { [first.id]: { until: '2027-01-02' } }).id, core.starts(x)[1].id);assert.equal(core.firstJob({ rows: [], today: '2027-01-01' }), null);
+});
+test('a month of sales says which stores it covers, and never counts an unfinished month', () => {
+  const rows = window.FranHome.demo('2027-01-01'), s = core.monthSales(rows, '2027-01-01', 'December');
+  assert.equal(s.label, 'December 2026');assert.equal(s.stores, 3);assert.equal(s.of, 4);assert.equal([...s.out].join(), 'Harbor');assert.equal(s.amount, '$214,800');
+  assert.equal(core.monthSales(rows, '2027-01-01', 'December', ['Harbor']), null);assert.equal(core.monthSales(rows, '2027-01-01', 'March'), null);
+  rows[0].summary.financial.at(-1).partial = true;assert.equal(core.monthSales(rows, '2027-01-01', 'December').stores, 2);
+  rows[3].summary.company = { operating_status: 'closed' };assert.ok(!core.monthSales(rows, '2027-01-01', 'December').out.includes('Harbor'), 'a closed store isn’t missing');
+});

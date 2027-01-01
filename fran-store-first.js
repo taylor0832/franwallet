@@ -1,4 +1,4 @@
-/* Finance, Budget, Debt and Company each open on one figure, what needs attention and one button.
+/* Finance, Budget, Debt, Company and its deadlines each open on one figure, what needs attention and one button.
    Set up, help and message buttons sit at the foot of the page. Reads what the page already loaded; saves nothing. */
 (() => {
 'use strict';
@@ -60,7 +60,7 @@ function cardHtml(c) {
 if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, cardHtml };
 if (typeof document === 'undefined') return;
 
-const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company'];
+const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity'];
 let state = null, life = null, waiting = false;
 const today = () => new Date().toLocaleDateString('en-CA');
 /** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
@@ -69,20 +69,24 @@ const SPOT = {
   plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
   debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
   company: () => (document.querySelector('#page-company>.sx-company') ? document.querySelector('#page-company>.sx-tabs') : null),
+  entity: () => { const on = document.querySelector('#fw-entity>[data-workspace-panel=overview]');return on && !on.hidden && !$('page-entity').classList.contains('finc-focus') ? document.querySelector('#compliance-tabs') : null; },
 };
 function cardFor(route) {
   const M = window.FranWalletModel, day = today();if (!M) return null;
   if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
   if (route === 'debt') return debtCard(state, day);
-  if (route === 'company') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
+  if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
   const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
 }
 function foot(route) {
   const page = $('page-' + route), bits = [...page.querySelectorAll('.main-hdr>.eco-support,.main-hdr>.hub-setup-chip,.main-hdr>.fran-page-guide,.main-hdr>.setup-entry')];
   if (route === 'company') bits.unshift(...page.querySelectorAll('.main-hdr>.wallet-button:not(.setup-entry)'));
+  if (route === 'entity') bits.unshift(...page.querySelectorAll('#wallet-compliance>.wallet-heading>.wallet-button,#wallet-compliance>.wallet-fran-context,.main-hdr>.context-ai'));
   let f = page.querySelector(':scope>.fsf-foot');
   if (!f && !bits.length) return;
   if (!f) { f = document.createElement('section');f.className = 'fsf-foot';f.setAttribute('aria-label', 'Help and setup');f.innerHTML = '<h2>Help and setup</h2><div></div>'; }
+  // These pages redraw their own buttons, so a new one replaces the copy already at the foot.
+  for (const b of bits) for (const o of f.lastElementChild.children) if (o.textContent === b.textContent) { o.remove();break; }
   f.lastElementChild.append(...bits);if (page.lastElementChild !== f) page.append(f);
 }
 function paint() {

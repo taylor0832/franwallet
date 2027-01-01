@@ -223,3 +223,14 @@ test('emails that look like bills are offered once; private ones and ones alread
   assert.equal(of([m()]), 1);assert.equal(of([m({ held: 'legal' })]), 0);assert.equal(of([m({ subject: 'Lunch' })]), 0);assert.equal(of([m({ subject: 'Statement of Information' })]), 0);team.ended.push({ title: 'Invoice 9' });assert.equal(of([m()]), 0);
   team.items = [];team.ended = [];team.totals = { agreed: 0, unsettled: 0, no_amount: 0 };const page = billsHtml(v, ui({ team, box: { open: [m()], waiting: [] } }));assert.match(page, /This email may be a bill/);assert.ok(!page.includes('No invoices yet') && !page.includes('Clear <b>'));assert.equal((page.match(/fdk-main/g) || []).length, 1);
 });
+test('a reply that asks for a month of sales comes with the figure, and a store they name limits it', () => {
+  const { salesFill } = window.FranDesk.core, rows = ['Lakeview', 'Harbor'].map((name) => ({ wallet: { name } })), asked = [], sales = (r, day, month, only) => { asked.push(only);return { label: month + ' 2026', amount: '$9,000', stores: 1, of: only ? 1 : 2, out: only ? [] : ['Harbor'] }; };
+  const t = (x) => ({ title: 'Send the December sales report', quote: '', reply: { subject: 's', text: 'Hi,\n\nHere are the December sales for [store]: [amount].\n\nThanks' }, ...x }), all = salesFill(t(), rows, 'd', null, sales);
+  assert.match(all.text, /Here are the December 2026 sales for 1 of our 2 stores: \$9,000\. That leaves out Harbor, where December isn’t finished yet\.\n\nThanks/);
+  const one = salesFill(t({ quote: 'For Lakeview please' }), rows, 'd', null, sales);assert.equal(asked.at(-1).join(), 'Lakeview');assert.match(one.text, /sales for Lakeview: \$9,000\./);assert.equal(one.names.length, 1);
+  assert.equal(salesFill(t(), rows, 'd', null, () => null), null);assert.equal(salesFill(t({ title: 'Pay', reply: { text: 'We will pay [amount].' } }), rows, 'd', null, sales), null);assert.equal(salesFill(t(), [], 'd', null, sales), null);
+});
+test('Today opens on Home’s first job when it isn’t on the list, and steps aside while someone writes', async () => {
+  const v = await demo()({ action: 'view' }), top = { id: 'bank', title: 'Reconnect the <bank>', say: 'Sign in again.' }, page = html(v, ui({ top }));
+  assert.match(page, /<h1[^>]*>Reconnect the &lt;bank&gt;<\/h1>/);assert.ok(page.indexOf('data-act="top"') < page.indexOf('Next, from your own list'));assert.ok(!html(v, ui({ top, at: v.first[0].id })).includes('data-act="top"'));
+});

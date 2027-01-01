@@ -152,7 +152,7 @@ test('the new Today is off without its address, and with it works from the signe
   const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('#fran-work').count(), 0); } finally { await plain.close(); }
   const s = await signedIn('new=1');try {
     await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
-    assert.match(await s.page.textContent('#fran-work h1'), /things need you/);
+    await s.page.waitForFunction(() => /things need you/.test(document.querySelector('#fran-work h1')?.textContent));
     await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
     const before = s.sent.length;await s.page.click('.fwk-card [data-fwk="paid"]');await s.page.waitForSelector('.fwk-note');assert.match(await s.page.textContent('.fwk-note'), /didn’t move any money/);
     await s.page.click('[data-fwk="undo"]');await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
@@ -167,7 +167,7 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
   const day = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 7), base = { store: 'Lakeview', to: 'Sample Landlord', email: 'sales@landlord.example', version: 1, mark: null };
   const work = [{ ...base, id: 'r1', wallet_id: 's1', kind: 'report', month, due: day, attach: true }, { ...base, id: 'g1', wallet_id: 's1', kind: 'grow', title: 'Write to Sample School', subject: 'Cookies', text: 'Hi,\n\nHello.', why: 'Nearby', say: 'Nearby.' }, { ...base, id: 'r2', wallet_id: 's2', store: 'Northside', kind: 'report', month, due: day, net: 1000, past: [] }, { ...base, id: 'r9', wallet_id: 'not-on-this-screen', store: 'Elsewhere', kind: 'report', month, due: day, attach: true }];
   let mode = 'ok';const office = (b) => { if (mode === 'changed' && b.action === 'office_mark') return { error: 'WORK_CHANGED' };if (mode === 'down') return { error: 'STORAGE_UNAVAILABLE' };if (b.action === 'office_mark') { const w = work.find((o) => o.id === b.work_id);if (w.version !== b.version) return { error: 'WORK_CHANGED' };w.mark = b.mark;w.version++;return { version: w.version }; }return { work }; };
-  const s = await signedIn('new=1', null, null, office), marks = () => s.sent.filter((b) => b.action === 'office_mark'), title = (t) => s.page.waitForFunction((w) => [...document.querySelectorAll('#fran-work h2, #fran-work .fwk-peek, #fran-work .fwk-row')].some((n) => n.textContent.includes(w)), t, { timeout: 15000 });
+  const s = await signedIn('new=1', null, null, office), marks = () => s.sent.filter((b) => b.action === 'office_mark'), title = async (t) => { await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction((w) => [...document.querySelectorAll('#fran-work h2, #fran-work .fwk-peek, #fran-work .fwk-row')].some((n) => n.textContent.includes(w)), t, { timeout: 15000 }); };
   try {
     await title('sales to the landlord');assert.doesNotMatch(await s.page.textContent('#fran-work'), /Elsewhere/, 'a store that isn’t on the screen');
     const pick = async () => { await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.click('.fwk-row:has-text("Send Lakeview")'); }, sent = async () => { await pick();await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForSelector('.fwk-note'); };

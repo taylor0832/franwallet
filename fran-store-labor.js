@@ -53,6 +53,8 @@ function weeks(labor,saved){
 }
 /** The newest finished week with a labor percent, and what the week after it is waiting for. */
 function headline(list){const last=list.at(-1),best=[...list].reverse().find(w=>w.percent!==null)||null;return {start:best?.start??null,why:!last||best===last?'':last.sales===null?'sales':!(last.hours>0)?'hours':'cost'};}
+/** The Monday of the newest finished week. Stores are closed Sundays, so a week is over on Sunday, as it is in the Sunday plan. */
+function lastWeek(today){const d=new Date(today+'T12:00:00Z').getUTCDay();return day(d===0?-6:-d-6)(today);}
 const useful=l=>(l.weeks||[]).some(w=>w.sales!==null||w.worked_hours>0)||!!(l.payroll_months||[]).length;
 let ticket=0;
 async function load(state){
@@ -64,5 +66,5 @@ async function load(state){
  }catch(_){tell('failed',null);}finally{clearTimeout(timer);}
 }
 root.addEventListener?.('fran:location',e=>{load(e.detail);});
-root.FranStoreLabor={apply,addPeople,people,namesThrough,weeks,headline,useful,load};
+root.FranStoreLabor={apply,addPeople,people,namesThrough,weeks,headline,lastWeek,useful,load};
 })(typeof window!=='undefined'?window:globalThis);

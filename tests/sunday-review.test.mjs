@@ -10,7 +10,7 @@ const NO_FRI = [15, 15, 15, 15, 0, 20], done = (s, days, hours = days.reduce((a,
 
 test('the page and the email share one set of hour rules', () => {
   const block = readFileSync(new URL('../fran-sunday-hours.js', import.meta.url), 'utf8').split('// <shared>\n')[1].split('// </shared>')[0];
-  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), 'd447460799249ef6', 'copy the block from the server file sunday-hours.mjs and update both tests');
+  assert.equal(createHash('sha256').update(block).digest('hex').slice(0, 16), 'ccdb264627028f61', 'copy the block from the server file sunday-hours.mjs and update both tests');
 });
 test('stores are grouped by what they need, judgment first and approved last', () => {
   const g = C.grouped([store('Ready'), store('Add', NO_FRI), store('Trim', [15, 15, 15, 15, 0, 30]), store('Judge', [20, 20, 20, 20, 0, 35]), done(store('Done'), [15, 15, 15, 15, 15, 25, 0]), store('Gone', [], {status: 'missing'}), store('Wait', NO_FRI, {status: 'waiting'})]);

@@ -158,3 +158,11 @@ test('which stores have closed is asked once for a store’s own page, and again
   let n = 0;const ask = make(async () => { n++;if (n === 1) throw Error('down');return { oak: 'closed', elm: 'operating' }; }, sb);
   assert.equal(await ask('oak'), null);assert.deepEqual(await Promise.all([ask('oak'), ask('elm')]), [true, false]);assert.equal(await ask('oak'), true);assert.equal(n, 2);
 });
+test('someone who only runs stores gets one button for a job that covers several, and it opens all of them', () => {
+  const rows = demo('2026-12-30'), v = runs({ rows }), job = starts(v).find((s) => s.list?.length > 1), one = (html) => html.match(/<div class="fhm-first">[\s\S]*?<\/div><\/div>/)[0];
+  assert.ok(job, 'the made-up stores have a job for more than one store');
+  const off = Object.fromEntries(starts(v).filter((s) => s.id !== job.id).map((s) => [s.id, {}])), home = one(pageHtml(v, ui({ off })));
+  assert.match(home, new RegExp(`data-h="start"[^>]*>See all ${job.list.length} stores<`));assert.equal(home.match(/<button/g).length, 1);
+  const page = pageHtml(v, ui({ at: job.id, kept: job }));for (const l of job.list) assert.ok(page.includes(l.name), l.name);assert.equal(page.match(/<em>Open store<\/em>/g).length, job.list.length);
+  assert.doesNotMatch(pageHtml(x(), ui()), /Open store/, 'an owner’s page is as before');
+});

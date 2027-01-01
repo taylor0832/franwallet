@@ -43,7 +43,7 @@ async function signedIn(query = 'view=today', late = null, view = null, office =
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
   const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
-  return { page, sent, on, close: async () => { for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
+  return { page, sent, on, close: async () => { await context.setOffline(true);for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
 }
 const reach = (page, id) => page.waitForSelector(`#${id}.active`, { timeout: 8000 }).catch(async () => assert.fail(`${id} didn’t open: ${await page.evaluate(() => [...document.querySelectorAll('.page.active')].map((p) => p.id + ': ' + p.innerText.slice(0, 200)).join(' | '))}`));
 
@@ -259,5 +259,5 @@ test('the sign-in page for someone who was added talks about their stores, not a
     const colors = await page.evaluate(() => { document.getElementById('signin-ok').classList.add('show');return [...document.querySelectorAll('#signin-ok p, #signin-ok .wl-confirm')].map((e) => getComputedStyle(e).color); });
     assert.ok(colors.length >= 3 && colors.every((c) => c === 'rgb(23, 59, 50)'), 'the “Check your email” step is dark text on a light card: ' + colors);
     await page.goto(origin + '/wallet.html');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);assert.match(await text(), /Start your company/, 'a new owner still gets the usual page');
-  } finally { await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }
+  } finally { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }
 });

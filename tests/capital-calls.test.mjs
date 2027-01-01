@@ -81,3 +81,6 @@ test('every screen with an amount, and the message, says these are estimates to 
   press('draft', { id: 'c1' });assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));press('store', { id: 's1' });assert.match(host.innerHTML, says);assert.match(host.innerHTML, /Expected sales deposits/);assert.match(host.innerHTML, /Date from Lease, page 2/);
   assert.match(message({ name: 'S' }, { total_cents: 100, needed_by: today, stores: [] }, { name: 'A', percent: 100, amount_cents: 100, receipts: [] }), says);
 });
+test('a wallet with no setup and no cash check is listed apart, not as a missing answer', async () => {
+  const api = demo(today), { host } = await page({ ...api, check: async (s) => s === 's4' ? { error: true } : api.check(s) });assert.match(host.innerHTML, /Not set up yet<.h2>[^]*Harbor Street LLC/);assert.ok(!/No answer for/.test(host.innerHTML));
+});

@@ -1,0 +1,8 @@
+/* A button nobody styled still looks like a Franwallet button, never the browser's grey box.
+   fran-plain.js adds this name only to buttons that no screen has styled. */
+.fp-btn{appearance:none;min-height:40px;padding:9px 16px;border:1px solid #c8d9cf;border-radius:8px;background:#fff;color:#173b32;font:600 14px/1.3 'DM Sans',system-ui,sans-serif;text-align:center;cursor:pointer}
+.fp-btn:hover:not(:disabled){background:#f1f6f2}
+.fp-btn:disabled{opacity:.5;cursor:default}
+.fp-btn:focus-visible{outline:3px solid #a94425;outline-offset:2px}
+:is(h1,h2,h3,p)+.fp-btn,.fp-btn+:is(h1,h2,h3,section,article){margin-top:12px}
+@media(max-width:700px){.fp-btn{min-height:44px}}

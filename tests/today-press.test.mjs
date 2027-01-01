@@ -53,7 +53,7 @@ const JOBS = {
   schedule: { kind: 'a schedule', title: /Post next week’s schedule/, page: 'page-sunday-review', wallet: null },
 };
 test('signed in, the late bill on Today opens that bill', { skip }, async () => {
-  const s = await signedIn();try { await s.today();await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');await s.page.waitForSelector('#page-invoices h1');const at = await s.on();assert.match(at.text, /1,234\.50/);assert.match(at.text, /A-77/, 'this bill, not the list');assert.doesNotMatch(at.text, /Add a bill/); } finally { await s.close(); }
+  const s = await signedIn();try { await s.today();await s.page.locator('#page-today .fdk-lead', { hasText: 'Pipe Co' }).locator('[data-act="top"]').click();await reach(s.page, 'page-invoices');await s.page.waitForSelector('#page-invoices h1');const at = await s.on();assert.match(at.text, /1,234\.50/);assert.match(at.text, /A-77/, 'this bill, not the list');assert.doesNotMatch(at.text, /Add a bill/); } finally { await s.close(); }
 });
 for (const [id, job] of Object.entries(JOBS)) test(`signed in, ${job.kind} on Today opens its own job, then the right page and store`, { skip }, async () => {
   const s = await signedIn();try {
@@ -75,7 +75,7 @@ test('Today and Home give the same count, and the first press still lands after 
   const s = await signedIn();try {
     await s.today();const label = await s.page.textContent('#page-today [data-act="jobs_all"]'), n = Number(label.match(/\d+/)[0]);assert.equal(n, await s.page.evaluate(() => window.FranHome.list().length));
     await s.page.evaluate(() => { for (const e of ['fran:portfolio', 'fran:home']) window.dispatchEvent(new Event(e)); });await s.page.waitForTimeout(150);
-    await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');
+    await s.page.locator('#page-today .fdk-lead', { hasText: 'Pipe Co' }).locator('[data-act="top"]').click();await reach(s.page, 'page-invoices');
   } finally { await s.close(); }
 });
 test('a link straight to Today lists every store’s jobs, and keeps them when the wallet reads its stores again', { skip }, async () => {
@@ -95,8 +95,9 @@ for (const late of ['fran-desk.js', 'fran-home.js']) test(`a slow connection sti
 test('a half-typed task stays, with its date and cursor, while Today redraws around it', { skip }, async () => {
   const s = await signedIn('');try {
     await s.today();const { page } = s, box = page.locator('#page-today form.fdk-add'), title = box.locator('input[name=title]');
-    await title.pressSequentially('Call the');await box.locator('button', { hasText: 'Tomorrow' }).click();await title.focus();
-    await page.evaluate(() => { for (const e of ['fran:home', 'fran:readiness']) window.dispatchEvent(new CustomEvent(e)); });await page.waitForTimeout(400);await page.keyboard.type(' plumber');
+    const redraw = () => page.evaluate(() => { for (const e of ['fran:home', 'fran:readiness']) window.dispatchEvent(new CustomEvent(e)); }).then(() => page.waitForTimeout(400));
+    await title.click();await redraw();await page.keyboard.type('Call the');await box.locator('button', { hasText: 'Tomorrow' }).click();await title.focus();
+    await redraw();await page.keyboard.type(' plumber');
     assert.equal(await title.inputValue(), 'Call the plumber');assert.match(await box.locator('[aria-pressed=true]').innerText(), /Tomorrow/);
     await box.locator('button', { hasText: /^Add$/ }).click();await page.locator('#page-today').getByText('Added.').waitFor();assert.equal(await title.inputValue(), '');assert.ok(s.sent.find((x) => x.action === 'add_task').due_on);
   } finally { await s.close(); }
@@ -104,7 +105,7 @@ test('a half-typed task stays, with its date and cursor, while Today redraws aro
 test('the two-minute check: open the first job, add your own task, press Done, then undo it', { skip }, async () => {
   const s = await signedIn('');try {
     const { page } = s, today = page.locator('#page-today'), button = (name, in_ = today) => in_.locator('button:visible', { hasText: new RegExp('^' + name + '$') });
-    await page.locator('#page-home button:visible', { hasText: /^Open the bill$/ }).first().click();await page.waitForSelector('#page-invoices.active');assert.match((await s.on()).text, /Pay the plumber for the new sink/);
+    await page.locator('#page-home button:visible', { hasText: /^Open the bill$/ }).first().click();await page.waitForSelector('#page-invoices.active');await page.locator('#page-invoices').getByText('Pay the plumber for the new sink').first().waitFor();
     await s.today();await page.fill('#page-today form.fdk-add input[name=title]', 'Release check');await button('Add').click();await today.getByText('Added.').waitFor();
     const mine = page.locator('#page-today [data-task]', { hasText: 'Release check' });await button('Done', mine).click();await today.getByText('Done. You can undo it under Wrap up.').waitFor();assert.equal(await mine.count(), 0);
     await button('Wrap up').click();await button('Undo', mine).click();await today.getByText('Back on your list.').waitFor();
@@ -114,7 +115,7 @@ test('the two-minute check: open the first job, add your own task, press Done, t
 });
 test('the made-up Today opens the same bill and the same job', { skip }, async () => {
   const s = await signedIn('today=demo');try {
-    await s.page.waitForSelector('#page-today.active [data-job="insurance"]');await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');assert.match((await s.on()).text, /A-77/);
+    await s.page.waitForSelector('#page-today.active [data-job="insurance"]');await s.page.locator('#page-today .fdk-lead', { hasText: 'Pipe Co' }).locator('[data-act="top"]').click();await reach(s.page, 'page-invoices');assert.match((await s.on()).text, /A-77/);
     await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
   } finally { await s.close(); }
 });

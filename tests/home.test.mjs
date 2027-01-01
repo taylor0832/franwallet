@@ -144,3 +144,12 @@ test('with one store the bank card speaks about one store, and Today gets the sa
   const s = storeStarts(demo(today), today)[0];assert.ok(!/these stores|Open one/.test(s.say), s.say);assert.equal(core.goLabel(s), 'Reconnect: Northside');
 });
 test('a labor figure says where it comes from', () => { assert.match(insights(x()).find((i) => /labor/.test(i[2]))[3], /From QuickBooks\. Payroll uses Gusto/); });
+test('a closed store keeps its filings, loans and policies, and is never asked for payroll money', () => {
+  const p = (id, action) => ({ id, action, rank: 90, title: id, finding: '', source: '', uncertainty: '' }), x = { today: day1, one: core.afterClosing({ name: 'Oak', list: [p('file', 'task'), p('loss', 'finance'), p('loan', 'debt'), p('pay', 'payroll'), p('policy', 'insurance')], short: [{ id: 'short', rank: 99 }], more: [{ id: 'schedule', rank: 78 }], insights: [], sources: [] }) };
+  assert.deepEqual([...core.starts(x)].map((s) => s.id).sort(), ['file', 'loan', 'policy']);assert.match(core.pageHtml(x, { at: 'home', off: {}, q: '' }), /Oak has closed,/);
+});
+test('which stores have closed is asked once for a store’s own page, and again only after a failure', async () => {
+  const s = read('fran-portfolio.js'), part = s.slice(s.indexOf('let statusAsked'), s.indexOf('async function load(')), make = new Function('requestStatus', 'sb', `let marks={};const isShut=(id)=>marks[id]==='closed';${part};return closedFor;`), sb = { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } };
+  let n = 0;const ask = make(async () => { n++;if (n === 1) throw Error('down');return { oak: 'closed', elm: 'operating' }; }, sb);
+  assert.equal(await ask('oak'), null);assert.deepEqual(await Promise.all([ask('oak'), ask('elm')]), [true, false]);assert.equal(await ask('oak'), true);assert.equal(n, 2);
+});

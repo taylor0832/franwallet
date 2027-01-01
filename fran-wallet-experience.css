@@ -119,15 +119,9 @@ body.wallet-refined #page-insurance>.main-hdr{display:none!important}
 
 .wallet-beneficial-owners{margin-top:12px}.wallet-beneficial-owners>small{display:block;margin-bottom:6px;color:var(--muted)}.wallet-source-progress{margin:12px 0;font-size:13px;color:var(--teal)}.wallet-source-progress summary{cursor:pointer}.wallet-source-progress p{color:var(--text);line-height:1.6;max-width:80ch}.wallet-passport-facts .wallet-note{display:block;margin-top:8px}
 /* A labeled, non-interactive preview explains the value before payroll setup. */
-.payroll-connect-preview{position:relative;isolation:isolate;min-height:610px;margin:20px 0;overflow:hidden;border:1px solid #dce5df;border-radius:14px;background:#fff}
-.payroll-preview-label{position:relative;z-index:2;padding:18px 24px;color:#53685e;font-size:12px}
-.payroll-preview-dashboard{padding:0 24px 24px;filter:blur(3px);opacity:.4;user-select:none;pointer-events:none}
-.payroll-preview-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.payroll-preview-metrics>div{padding:18px;background:#f2f6f2}.payroll-preview-metrics strong{display:block;font-size:28px;margin-top:8px;color:#173f36}
-.payroll-preview-chart{padding:20px 0}.payroll-preview-chart>div{display:flex;align-items:end;gap:12px;height:140px}.payroll-preview-chart i{display:block;flex:1;background:#467c65}.payroll-preview-dashboard table{width:100%;font-size:13px;border-collapse:collapse}.payroll-preview-dashboard td,.payroll-preview-dashboard th{padding:16px 4px;text-align:left;border-bottom:1px solid #dce5df}
-.payroll-preview-prompt{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));padding:30px;text-align:center;background:#fff;border-radius:14px;box-shadow:0 16px 52px #16382d18}.payroll-preview-prompt h2{font-family:'DM Sans',sans-serif;font-size:26px;line-height:1.2;color:#173f36}.payroll-preview-prompt p{font-size:15px;line-height:1.6;color:#53685e}.payroll-preview-prompt button{margin:6px}.payroll-preview-prompt small{display:block;margin-top:14px;color:#53685e;font-size:12px}.payroll-connect-intro ul{padding:0;list-style:none;margin:24px 0}.payroll-connect-intro li{margin:20px 0}.payroll-connect-intro li strong,.payroll-connect-intro li span{display:block}.payroll-connect-intro li span{margin-top:4px;color:#53685e}.payroll-connect-intro p{line-height:1.6}.payroll-connect-intro [data-connect-provider]{width:100%}
-@media(max-width:600px){.payroll-preview-prompt{padding:22px 18px}.payroll-preview-prompt h2{font-size:23px}.payroll-preview-prompt button{display:block;width:100%;margin:8px 0}.payroll-preview-metrics{gap:8px}.payroll-preview-metrics strong{font-size:20px}.payroll-connect-preview{min-height:660px}}
+.payroll-connect-preview{margin:0 0 22px;padding:20px 24px;border:1px solid #dce5df;border-radius:14px;background:#fff}.payroll-connect-preview h2{margin:0 0 4px;font:600 18px/1.35 'DM Sans',sans-serif;color:#173f36}.payroll-connect-preview p{margin:0 0 14px;max-width:58ch;font-size:15px;line-height:1.55;color:#53685e}
+.payroll-connect-intro ul{padding:0;list-style:none;margin:24px 0}.payroll-connect-intro li{margin:20px 0}.payroll-connect-intro li strong,.payroll-connect-intro li span{display:block}.payroll-connect-intro li span{margin-top:4px;color:#53685e}.payroll-connect-intro p{line-height:1.6}.payroll-connect-intro [data-connect-provider]{width:100%}
 
-.payroll-preview-prompt>div:first-child svg{width:38px;height:38px;color:#24594b}.payroll-preview-prompt h2{margin:16px 0 12px}
 .wallet-labor-chart>div{display:flex;align-items:center;flex-direction:column;gap:12px;min-width:0;font-size:12px;color:var(--wallet-muted)}
 [data-workspace-panel=schedule] .wallet-labor-chart{grid-template-columns:repeat(auto-fit,minmax(55px,1fr))}
 
@@ -200,8 +194,8 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 @media(max-width:520px){.wallet-fran-context{padding:18px;gap:14px}.wallet-fran-orb{width:34px;height:34px}.wallet-context-questions .wallet-button{width:100%}.wallet-waterfall>div{gap:14px}.wallet-amount-share{min-width:95px}}
 
 /* Labor performance: explain-how popovers and named gaps. */
-.wallet-labor-progress .wl-label{position:relative;display:flex;align-items:center;gap:6px}.wallet-labor-progress .wl-info{display:inline-grid;place-items:center;width:18px;height:18px;min-height:18px;padding:0;border:1px solid #b9cbc0;border-radius:50%;background:#fff;color:#164f43;font:italic 600 11px/1 Georgia,serif;cursor:pointer;position:relative;flex:none}.wallet-labor-progress .wl-info::after{content:'';position:absolute;inset:-13px}.wallet-labor-progress .wl-info[aria-expanded=true],.wallet-labor-progress .wl-info:hover{background:#164f43;color:#fff}.wallet-labor-progress .wl-info:focus-visible{outline:3px solid #a94425;outline-offset:2px}.wallet-labor-progress .wl-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:min(320px,80vw);padding:12px 14px;background:#173b32;color:#f4f7f3;border-radius:10px;font-size:12.5px;line-height:1.5;font-weight:400;box-shadow:0 8px 24px #10251f33;text-transform:none;letter-spacing:0}.wallet-labor-progress .wl-pop[hidden]{display:none}.wallet-labor-progress .wl-gap{color:#8c4228}.wallet-labor-progress .wl-weeks{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-@media(max-width:700px){.wallet-labor-progress .wl-pop{position:fixed;left:16px;right:16px;top:auto;bottom:16px;width:auto}}
+.wallet-labor-progress .wl-label{position:relative;display:flex;align-items:center;gap:6px}:is(.wallet-labor-progress,.fsf-foot) .wl-info{display:inline-grid;place-items:center;width:18px;height:18px;min-height:18px;padding:0;border:1px solid #b9cbc0;border-radius:50%;background:#fff;color:#164f43;font:italic 600 11px/1 Georgia,serif;cursor:pointer;position:relative;flex:none}:is(.wallet-labor-progress,.fsf-foot) .wl-info::after{content:'';position:absolute;inset:-13px}:is(.wallet-labor-progress,.fsf-foot) .wl-info[aria-expanded=true],:is(.wallet-labor-progress,.fsf-foot) .wl-info:hover{background:#164f43;color:#fff}:is(.wallet-labor-progress,.fsf-foot) .wl-info:focus-visible{outline:3px solid #a94425;outline-offset:2px}:is(.wallet-labor-progress,.fsf-foot) .wl-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:min(320px,80vw);padding:12px 14px;background:#173b32;color:#f4f7f3;border-radius:10px;font-size:12.5px;line-height:1.5;font-weight:400;box-shadow:0 8px 24px #10251f33;text-transform:none;letter-spacing:0}:is(.wallet-labor-progress,.fsf-foot) .wl-pop[hidden]{display:none}.wallet-labor-progress .wl-gap{color:#8c4228}.wallet-labor-progress .wl-weeks{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:700px){:is(.wallet-labor-progress,.fsf-foot) .wl-pop{position:fixed;left:16px;right:16px;top:auto;bottom:16px;width:auto}}
 /* Payroll tab: labor performance leads; open months stay quiet; reconciliation is a follow-up link. */
 .wallet-labor-progress>header p.wl-orient{margin-top:6px;color:#4f685b;max-width:560px;line-height:1.5}
 .wallet-labor-history strong.wl-muted{color:#6d8277;font-size:18px;font-weight:600;margin:8px 0 6px}
@@ -302,7 +296,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .wl-facts{gap:6px 8px}.wl-facts dd{font-size:12px}
  .wallet-labor-goal{flex-direction:column;align-items:flex-start;gap:4px}
  .wallet-sources li:last-child:nth-child(odd){grid-column:1/-1}
- #page-payroll .workspace-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#page-payroll .workspace-tabs button{white-space:nowrap;flex:none;min-height:44px}
+ #page-payroll .workspace-tabs{display:flex;flex-wrap:wrap;overflow:visible;gap:0 4px}#page-payroll .workspace-tabs button{white-space:nowrap;flex:none;min-height:44px;padding:8px 10px}
  .wl-history-head nav{width:100%;display:flex}.wl-history-head nav button{flex:1;min-height:44px}
  .wallet-sources ul{grid-template-columns:1fr 1fr;gap:8px}
  #page-payroll .main-hdr{flex-direction:row;flex-wrap:wrap}
@@ -310,7 +304,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .payroll-more-menu>button,.wallet-labor-goal button,.wallet-reconcile-link button,.wl-hero .wl-link{min-height:44px}
 }
 /* Payroll lower half (Oct 8, history): one History card, a quiet help row, one records list. */
-.wallet-labor-progress .wl-info{font:italic 600 11px/1 var(--sans,'DM Sans',sans-serif)}
+:is(.wallet-labor-progress,.fsf-foot) .wl-info{font:italic 600 11px/1 var(--sans,'DM Sans',sans-serif)}
 .wallet-history{background:#fff;border:1px solid #dce5df;border-radius:12px;padding:24px;margin:0 0 18px}
 .wh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 32px;flex-wrap:wrap}
 .wh-eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a94425}
@@ -423,26 +417,26 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 .wallet-refined .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wallet-refined .wallet-labor-progress{background:transparent;border:0;border-radius:0;padding:0;margin:20px 0 28px}
 /* Connection pills */
-.wallet-labor-progress .wallet-sources{margin:0 0 18px}
-.wallet-labor-progress .wallet-sources h3{font-size:12px;font-weight:600;color:#566b63;margin:0 0 8px}
-.wallet-labor-progress .wallet-sources ul{display:flex;flex-wrap:wrap;gap:8px}
-.wallet-labor-progress .wallet-sources li{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 8px 5px 6px;border-radius:999px;background:#e8f4ed;border:1px solid #cfe6d8;color:#1d5c43;font-size:13px;line-height:1.2;position:relative}
-.wallet-labor-progress .wallet-sources li::before{content:none}
-.wallet-labor-progress .wallet-sources .ws-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--fw-good);color:#fff;font-size:12px;font-weight:700;flex:none}
-.wallet-labor-progress .wallet-sources .ws-name{display:inline;font-size:13px;font-weight:650;color:inherit}
-.wallet-labor-progress .wallet-sources .ws-when{display:inline;font-size:13px;color:#2f5f4c;font-variant-numeric:tabular-nums}
-.wallet-labor-progress .wallet-sources .ws-when::before{content:'· ';color:#7fa592}
-.wallet-labor-progress .wallet-sources li.attention{background:#fff3ec;border-color:#f4d4c3;color:#8c3a14}
-.wallet-labor-progress .wallet-sources li.attention .ws-mark{background:var(--fw-warn)}
-.wallet-labor-progress .wallet-sources li.attention .ws-when{color:#8c3a14}
-.wallet-labor-progress .wallet-sources li.missing{background:#f1f3f0;border-color:#dfe5e0;color:#405c51}
-.wallet-labor-progress .wallet-sources li.missing .ws-mark{background:#c9d3cc;color:#405c51}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources{margin:0 0 18px}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources h3{font-size:12px;font-weight:600;color:#566b63;margin:0 0 8px}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources ul{display:flex;flex-wrap:wrap;gap:8px}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 8px 5px 6px;border-radius:999px;background:#e8f4ed;border:1px solid #cfe6d8;color:#1d5c43;font-size:13px;line-height:1.2;position:relative}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li::before{content:none}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--fw-good);color:#fff;font-size:12px;font-weight:700;flex:none}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-name{display:inline;font-size:13px;font-weight:650;color:inherit}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-when{display:inline;font-size:13px;color:#2f5f4c;font-variant-numeric:tabular-nums}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-when::before{content:'· ';color:#7fa592}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.attention{background:#fff3ec;border-color:#f4d4c3;color:#8c3a14}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.attention .ws-mark{background:var(--fw-warn)}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.attention .ws-when{color:#8c3a14}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.missing{background:#f1f3f0;border-color:#dfe5e0;color:#405c51}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.missing .ws-mark{background:#c9d3cc;color:#405c51}
 .wallet-labor-progress .ws-act{position:relative;min-height:28px;padding:3px 11px;border:1px solid #c8d9cf;border-radius:999px;background:#fff;color:#164f43;font:650 12px var(--sans,'DM Sans',sans-serif);cursor:pointer}
 .wallet-labor-progress .ws-act::after{content:'';position:absolute;inset:-8px -4px}
 .wallet-labor-progress .ws-act:hover{background:#f1f6f2}
-.wallet-labor-progress .wallet-sources .wl-info{width:20px;height:20px;min-height:20px;background:transparent;border-color:currentColor;color:inherit;opacity:.75}
-.wallet-labor-progress .wallet-sources .wl-info:hover,.wallet-labor-progress .wallet-sources .wl-info[aria-expanded=true]{opacity:1;background:#164f43;border-color:#164f43;color:#fff}
-.wallet-labor-progress .wallet-sources li:nth-last-child(-n+2) .wl-pop{left:auto;right:0}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .wl-info{width:20px;height:20px;min-height:20px;background:transparent;border-color:currentColor;color:inherit;opacity:.75}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .wl-info:hover,:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .wl-info[aria-expanded=true]{opacity:1;background:#164f43;border-color:#164f43;color:#fff}
+:is(.wallet-labor-progress,.fsf-foot) .wallet-sources li:nth-last-child(-n+2) .wl-pop{left:auto;right:0}
 /* Dark hero */
 .wallet-labor-progress .wl-hero{position:relative;overflow:hidden;grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr);gap:20px 36px;padding:30px 32px 24px;margin:0 0 20px;border:0;border-radius:22px;color:#fff;background:radial-gradient(circle at 96% -10%,rgba(232,115,74,.18),transparent 42%),linear-gradient(135deg,#0f3d35 0%,#1a6b5c 100%);box-shadow:0 18px 40px #0f3d3526}
 .wallet-labor-progress .wl-hero .wl-eyebrow{color:#f6a27f}
@@ -524,7 +518,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 #page-payroll>details.partner-files>summary::before{content:'+';background:#f1f3f0;color:#405c51}
 @media(max-width:900px){.wallet-labor-progress .wl-hero{grid-template-columns:1fr}.wallet-history .wh-stats{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){
- .wallet-labor-progress .wallet-sources li{min-height:44px}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources li{min-height:44px}
  .wallet-labor-progress .wl-hero{padding:22px 18px 18px;border-radius:20px}
  .wallet-labor-progress .wl-hero-figure strong{font-size:46px}
  .wallet-labor-progress .wl-hero-side{padding:14px 16px}.wallet-labor-progress .wl-hero-side dd{font-size:24px}
@@ -537,14 +531,14 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .wallet-records-list summary,#page-payroll>details>summary{padding:10px 14px 10px 10px;column-gap:12px}
 }
 @media(max-width:600px){
- .wallet-labor-progress .wallet-sources ul{display:grid;grid-template-columns:1fr 1fr;gap:8px}
- .wallet-labor-progress .wallet-sources li{display:grid;grid-template-columns:22px minmax(0,1fr) 20px;grid-template-areas:'mark name info' 'mark when info';column-gap:8px;row-gap:1px;border-radius:16px;padding:7px 10px 7px 8px}
- .wallet-labor-progress .wallet-sources li.missing{grid-template-areas:'mark name info' 'mark act info'}
- .wallet-labor-progress .wallet-sources .ws-mark{grid-area:mark}.wallet-labor-progress .wallet-sources .ws-name{grid-area:name;font-size:12.5px}
- .wallet-labor-progress .wallet-sources .ws-when{grid-area:when;font-size:12px}.wallet-labor-progress .wallet-sources .ws-when::before{content:none}
- .wallet-labor-progress .wallet-sources .ws-act{grid-area:act;justify-self:start;margin-top:3px}
- .wallet-labor-progress .wallet-sources .wl-info{grid-area:info}
- .wallet-labor-progress .wallet-sources li:last-child:nth-child(odd){grid-column:1/-1}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources ul{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources li{display:grid;grid-template-columns:22px minmax(0,1fr) 20px;grid-template-areas:'mark name info' 'mark when info';column-gap:8px;row-gap:1px;border-radius:16px;padding:7px 10px 7px 8px}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources li.missing{grid-template-areas:'mark name info' 'mark act info'}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-mark{grid-area:mark}:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-name{grid-area:name;font-size:12.5px}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-when{grid-area:when;font-size:12px}:is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-when::before{content:none}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources .ws-act{grid-area:act;justify-self:start;margin-top:3px}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources .wl-info{grid-area:info}
+ :is(.wallet-labor-progress,.fsf-foot) .wallet-sources li:last-child:nth-child(odd){grid-column:1/-1}
 }
 /* ===== Store command centers: Home, Finance, Accounting, Company (Oct 2026, DESIGN.md "warm, confident numbers") ===== */
 .wallet-refined{--sx-ink:#173b32;--sx-muted:#566b63;--sx-line:#e3eae5;--sx-track:#eef2ef;--sx-orange:#a94425}
@@ -923,3 +917,7 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 @media(max-width:600px){#wallet-home .sx-to-home{display:grid}#wallet-home .wallet-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}#wallet-home .wallet-heading .fran-page-guide>button{width:44px;height:44px;padding:0 0 0 12px;overflow:hidden;white-space:nowrap;text-align:left;border-radius:22px}#wallet-home .wallet-heading .fran-page-guide>button span{margin-right:30px}}
 
 .wallet-calendar-layout>.sx-renewals{margin:0;min-width:0}.wallet-calendar-layout{align-items:start}
+
+/* Payroll: the week first; months and the books check are pages of their own. */
+#wallet-payroll[data-view=week]>:is(.wallet-history,.wallet-tieout,.wallet-records,.wallet-help),#wallet-payroll[data-view=months]>:is(.wallet-heading,.wallet-labor-progress,.wallet-tieout,.wallet-records,.wallet-help,.pay-more),#wallet-payroll[data-view=books]>:is(.wallet-heading,.wallet-labor-progress,.wallet-history,.pay-more){display:none}
+.pay-more{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}.pay-more button,#wallet-payroll>[data-pay-view]{min-height:44px}#wallet-payroll>[data-pay-view]{margin:16px 0}.wallet-tieout-figures{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important}

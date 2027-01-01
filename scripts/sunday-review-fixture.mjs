@@ -5,7 +5,7 @@ const { draftWeek, costAt, percentAt } = globalThis.FranSundayHours;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], SHARE = [.13, .13, .14, .15, .18, .27, 0];
 const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), r1 = (v) => Math.round(v * 10) / 10, sum = (a) => a.reduce((x, y) => x + y, 0);
 const STORES = [
-  { id: 'maple', name: 'Maple Street, UT', manager: 'Sam', sales: 9700, last: 5910, worked: 86.5, over: 3.5, late: 6, hours: [15, 14, 16, 17, 0, 24] },
+  { id: '00000000-0000-4000-8000-0000000000a1', name: 'Maple Street, UT', manager: 'Sam', sales: 9700, last: 5910, worked: 86.5, over: 3.5, late: 6, hours: [15, 14, 16, 17, 0, 24] },
   { id: 'cedar', name: 'Cedar Ridge, UT', manager: 'Sam', sales: 10200, last: 6455, worked: 98, over: 14, late: 0, hours: [20, 19, 21, 22, 0, 28] },
   { id: 'willow', name: 'Willow Creek, UT', manager: 'Lee', sales: 9100, last: 5890, worked: 91, over: -2.5, late: 11, hours: [18, 17, 19, 20, 3, 27] },
   { id: 'birch', name: 'Birch Hollow, UT', manager: null, sales: 5200, last: 3015, worked: 72, over: 4, late: 0, min: 90, hours: [16, 0, 16, 15, 0, 19], loose: [0, 0, 0, 0, 0, 8] },
@@ -14,7 +14,7 @@ const STORES = [
   { id: 'fern', name: 'Fern Hill, UT', manager: 'Robin', sales: 9600, last: 6200, worked: 88, over: 1, late: 0, hours: [0, 0, 0, 0, 0, 0], usual: [17, 16.5, 17, 17.5, 18, 24, 0] },
   { id: 'hazel', name: 'Hazel Court, UT', manager: 'Robin', sales: 9800, last: 6650, worked: 92, over: 1, late: 0, real: [22, 21, 23, 24, 26, 30, 0], hours: [16, 16, 18, 19, 18, 21] },
   { id: 'aspen', name: 'Aspen Grove, UT', manager: null, sales: null, last: null, worked: 78.5, over: 1, late: 0, hours: [15, 15, 15, 16, 17, 22] }];
-const runs = {}, answers = {}, normal = {}, RATE = 16, FIXED = 60, OTHER = 6, PAID = { start: '2027-01-01', end: '2027-02-20' };
+const goals = {}, runs = {}, answers = {}, normal = {}, RATE = 16, FIXED = 60, OTHER = 6, PAID = { start: '2027-01-01', end: '2027-02-20' };
 // Hours each store really works by day; a store with no published week here has none saved, which the page says.
 const real = (s) => s.real || [0, 1, 2, 3, 4, 5, 6].map((d) => (d < 6 ? Math.round((s.worked / 6) * 2) / 2 : 0));
 // Whether the preview's signed-in person is on the review's list. PREVIEW_REVIEW=off shows what everyone else sees.
@@ -37,11 +37,14 @@ export function sundayReview(body) {
   if (body?.action === 'reopen') { Object.assign(run, { status: 'draft', revision: run.revision + 1 }); return { run: { id: s.id, ...run } }; }
   if (body?.action === 'sunday_answer') { answers[s.id] = body.answer; return { saved: true }; }
   if (body?.action === 'sunday_store') { if ('manager_name' in body) s.manager = body.manager_name || null; if ('normal_day_hours' in body) normal[s.id] = body.normal_day_hours; return { saved: true }; }
+  // The figures an owner may change. The rest is kept as saved.
+  if (body?.action === 'portfolio') return { locations: STORES.map((x) => ({ wallet: { id: x.id, name: x.name }, access: 'owner', config: goals[x.id] || { revision: 3, target_labor_percent: 25, minimum_hours: x.min || 80, weekly_salaried_cost: FIXED, weekly_shared_leadership_cost: null, salaried_schedule_hours: 0, blended_hourly_cost: RATE, baseline_sales: 10000, baseline_hours: 110 } })) };
+  if (body?.action === 'save_config') { goals[s.id] = { ...body.config, revision: body.revision + 1 }; return { config: goals[s.id] }; }
   if (body?.action === 'sunday_access') return { on: listed() };
   if (body?.action !== 'sunday_review') return {};
   const stores = STORES.map((x) => draft(x, body.week_start)), date = add(body.week_start, 4), friday = (x) => x.this_week.days[4], group = (list) => list.map((x) => ({ wallet_id: x.wallet_id, name: x.name }));
   // Friday is empty at most stores, so it is asked once.
-  const blank = stores.filter((x) => x.status === 'draft' && friday(x).open && !friday(x).hours && !friday(x).confirmed_open), closed = stores.filter((x) => !friday(x).open), open = stores.filter((x) => friday(x).confirmed_open), day = 'Friday, Mar ' + Number(date.slice(8));
+  const blank = stores.filter((x) => x.status === 'draft' && friday(x).open && !friday(x).hours && !friday(x).confirmed_open), closed = stores.filter((x) => !friday(x).open), open = stores.filter((x) => friday(x).confirmed_open), day = 'Friday, ' + new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   for (const x of blank) x.status = 'waiting';
   const empty = stores.filter((x) => x.status !== 'approved' && x.status !== 'missing' && friday(x).open && !friday(x).hours), known = stores.filter((x) => x.last_week.sales !== null), sales = sum(known.map((x) => x.last_week.sales)), all = stores.map((x) => x.last_week), part = (k) => { const cost = sum(known.map((x) => x.last_week.labor_parts[k].cost)); return { cost, percent: r1(cost / sales * 100) }; };
   return { week_start: body.week_start, stores, viewer: 'Robin Vale', owner_of: STORES.map((x) => x.id), saves_answers: true, headline: empty.length ? `${empty.length} ${empty.length === 1 ? 'store has' : 'stores have'} no published shifts ${day}` : 'Every open day is covered at ' + stores.filter((x) => draftWeek(x, x.choice).group !== 'missing').length + ' stores',

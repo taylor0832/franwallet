@@ -316,7 +316,7 @@ function attach() {
   bar.onclick = (e) => { if (e.target.closest('[data-end]')) { trail = null;return crumb(); }if (!e.target.closest('[data-back]')) return;const t = trail;if (t.from && t.from !== wallet() && !isDemo) setActiveWallet(t.from);switchOn('home');if (t.at) view.open(t.at, t.kept); };
   /** Home can be ready before the wallet has finished opening. The wallet's own first page, the dashboard, must not replace it then. */
   let early = false;const starting = () => !!document.getElementById('view-wallet')?.classList.contains('hidden');
-  const old = window.switchTab;window.switchTab = function (route, ...a) { if (early && route === 'dashboard' && at === 'home') route = 'home';if (!starting()) early = false;if (route === 'home' && !theirs()) route = 'dashboard';at = route;old(route, ...a);button.classList.toggle('active', route === 'home');button.setAttribute('aria-current', route === 'home' ? 'page' : 'false');crumb();if (route === 'home') { view.paint();readLedger();learn(); } };
+  const old = window.switchTab;window.switchTab = function (route, ...a) { if (early && route === 'dashboard' && at === 'home') route = 'home';if (!starting()) early = false;if (route === 'home' && !theirs()) route = 'dashboard';at = route;if (route === 'now') trail = null;old(route, ...a);button.classList.toggle('active', route === 'home');button.setAttribute('aria-current', route === 'home' ? 'page' : 'false');crumb();if (route === 'home') { view.paint();readLedger();learn(); } };
   button.onclick = () => { trail = null;view.home();switchOn('home'); };
   /** The example can open on one job, so Today's example leads to the same place. */
   let want = isDemo ? asked.get('job') : null;

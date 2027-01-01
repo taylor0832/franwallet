@@ -310,3 +310,13 @@ test('a misplaced file is found by the full wallet name too, the way the live wa
   const stores = Demo.demoStores().map((s) => ({ id: s.wallet.id, name: s.wallet.name, state: s.location, life: s.life }));
   assert.equal(Bank.elsewhere('franchise', stores.find((s) => s.id === 'harbor'), stores).length, 1);
 });
+test('a lease that ends soon is on the dates list even before anyone has checked it', () => {
+  const lease = doc('Store lease.pdf', 'lease', { current_tenancy_status: 'awaiting_assignment_review' }), moved = doc('Lease assignment.pdf', 'lease_document', { expiration: '2027-01-31', needs_review: true, record_status: 'awaiting_review' });
+  const open = item('lease', store([lease, moved]));
+  assert.equal(open.state, 'check'); assert.equal(open.ends, '2027-01-31'); assert.match(open.detail, /The term ends Jan 31, 2027\./);
+  const plainLease = doc('Store lease.pdf', 'lease', { expiration_date: '2029-05-31' }), later = store([plainLease]);
+  assert.equal(item('lease', later).ends, '2029-05-31'); assert.equal(item('lease', later, confirmed('lease', later.records)).until, '2027-06-01');
+  assert.equal(item('lease', store([doc('Store lease.pdf', 'lease', { expiration_date: '2026-11-30' })])).state, 'old');
+  const b = plain(Bank.board([{ id: 'a', name: 'Sweet — Lakeview, OH', state: store([lease, moved]), life: { records: [] } }], { today }));
+  assert.deepEqual(b.soon.filter((s) => s.id === 'lease').map((s) => s.date), ['2027-01-31']);
+});

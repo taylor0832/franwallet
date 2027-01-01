@@ -104,11 +104,13 @@ const checks = {
     return files.length ? { state: 'ready', detail: 'The franchise agreement is saved.' + (ends ? ' It runs to ' + day(ends) + '.' : ''), files, fact: ends ? 'To ' + day(ends) : 'Signed copy', until: ends || null } : { state: 'missing', detail: 'No franchise agreement is saved.' };
   },
   lease(c) {
-    const files = c.find((d, name) => ['lease', 'lease_document'].includes(d.document_type) || (!d.document_type && /\blease\b/i.test(name))), main = files.find((r) => r.data.document_type === 'lease') || files[0];
+    const files = c.find((d, name) => ['lease', 'lease_document'].includes(d.document_type) || (!d.document_type && /\blease\b/i.test(name)));
     if (!files.length) return { state: 'missing', detail: 'No lease is saved.' };
-    if (files.some((r) => r.data.current_tenancy_status === 'awaiting_assignment_review')) return { state: 'check', detail: 'The lease names an earlier tenant. Confirm it was moved to your company.', files, needs: 'assignment' };
-    if (isDay(main.data.expiration_date) && main.data.expiration_date < c.today) return { state: 'old', detail: 'The saved lease ended ' + day(main.data.expiration_date) + '.', files };
-    return { state: 'ready', detail: isDay(main.data.expiration_date) ? 'The lease is saved. It runs to ' + day(main.data.expiration_date) + '.' : 'The lease is saved.', files, fact: isDay(main.data.expiration_date) ? 'To ' + day(main.data.expiration_date) : 'Saved', until: main.data.expiration_date || null };
+    // The end of the term can be printed on the lease, an amendment or an assignment, checked or not. The latest one saved holds.
+    const ends = c.docs.filter((r) => /^lease/.test(r.data.document_type || '') || /\blease\b/i.test(r.data.name || '')).flatMap((r) => [r.data.expiration_date, r.data.expiration]).filter(isDay).map((d) => d.slice(0, 10)).sort().at(-1) || null, term = ends ? ' The term ends ' + day(ends) + '.' : '';
+    if (files.some((r) => r.data.current_tenancy_status === 'awaiting_assignment_review')) return { state: 'check', detail: 'The lease names an earlier tenant. Confirm it was moved to your company.' + term, files, needs: 'assignment', ends };
+    if (ends && ends < c.today) return { state: 'old', detail: 'The saved lease ended ' + day(ends) + '.', files, ends };
+    return { state: 'ready', detail: ends ? 'The lease is saved. It runs to ' + day(ends) + '.' : 'The lease is saved.', files, fact: ends ? 'To ' + day(ends) : 'Saved', until: ends, ends };
   },
   insurance(c) {
     const policies = c.docs.filter((r) => ['insurance_policy', 'insurance_certificate'].includes(r.data.document_type) && r.data.record_status !== 'historical');
@@ -135,15 +137,15 @@ function checklist(location, life, { audience = 'lender', today = new Date().toI
     const e = evidence.get(a.id), ids = e?.document_ids || [], chosen = c.docs.filter((d) => ids.includes(d.id));
     let found = checks[a.id](c);
     if (e?.status === 'exception') found = { state: 'skip', detail: e.note || 'You said this does not apply.' };
-    else if (['missing', 'check'].includes(found.state) && a.id !== 'bank_statements' && ids.length && chosen.length === ids.length && e.next_review >= today) found = { state: 'ready', detail: 'You confirmed ' + several(chosen.length, 'file') + ' for this.', files: chosen, fact: found.fact, until: e.next_review };
+    else if (['missing', 'check'].includes(found.state) && a.id !== 'bank_statements' && ids.length && chosen.length === ids.length && e.next_review >= today) found = { state: 'ready', detail: 'You confirmed ' + several(chosen.length, 'file') + ' for this.', files: chosen, fact: found.fact, until: soonest([e.next_review, found.ends]), ends: found.ends };
     else if (CHECKED[a.id] && found.state === 'ready') {
       const sure = e?.status === 'attached' && ids.length && chosen.length === ids.length && e.next_review >= today, mine = found.files.filter((f) => ids.includes(f.id));
       if (sure && mine.length === found.files.length) found = { ...found, files: mine, until: soonest([found.until, e.next_review]) };
-      else if (sure && mine.length && CHECKED[a.id] === 'one') found = { state: 'ready', detail: 'You checked ' + several(chosen.length, 'file') + ' for this.', files: chosen, fact: found.fact, until: soonest([found.until, e.next_review]) };
-      else found = { ...found, state: 'check', confirm: true, detail: 'Saved, but not checked yet. Open ' + (found.files.length === 1 ? 'it' : 'each one') + ' and make sure it names your company' + (a.id === 'entity' ? '.' : ' and this store’s address.') };
+      else if (sure && mine.length && CHECKED[a.id] === 'one') found = { state: 'ready', detail: 'You checked ' + several(chosen.length, 'file') + ' for this.', files: chosen, fact: found.fact, until: soonest([found.until, e.next_review]), ends: found.ends };
+      else found = { ...found, state: 'check', confirm: true, detail: 'Saved, but not checked yet. Open ' + (found.files.length === 1 ? 'it' : 'each one') + ' and make sure it names your company' + (a.id === 'entity' ? '.' : ' and this store’s address.') + (a.id === 'lease' && found.ends ? ' The term ends ' + day(found.ends) + '.' : '') };
     }
     return { id: a.id, title: a.title, why: a.why, upload: a.upload || null, action: a.action, first: a.first, state: found.state, label: found.label || STATES[found.state], detail: found.detail, confirm: !!found.confirm, files: (found.files || []).map((r) => ({ id: r.id, name: r.data.name || 'Saved file' })),
-      fact: found.fact || null, until: found.state === 'ready' ? found.until || null : null, bars: found.bars, months: found.months, parts: found.parts, gaps: found.gaps, silent: found.silent, needs: found.needs };
+      fact: found.fact || null, until: found.state === 'ready' ? found.until || null : null, ends: found.ends || null, bars: found.bars, months: found.months, parts: found.parts, gaps: found.gaps, silent: found.silent, needs: found.needs };
   });
   const counted = items.filter((i) => i.state !== 'skip'), ready = counted.filter((i) => i.state === 'ready').length;
   return { audience, items, ready, total: counted.length, next: counted.filter((i) => i.state !== 'ready').sort((a, b) => a.first - b.first)[0] || null };
@@ -224,7 +226,7 @@ function board(stores, options = {}) {
   for (const r of rows) for (const i of r.items) if (!['ready', 'skip'].includes(i.state)) { const key = i.id + (i.confirm ? ':check' : ''); if (!jobs.has(key)) jobs.set(key, { key, id: i.id, confirm: i.confirm, title: i.title, first: i.first, stores: [] }); jobs.get(key).stores.push({ id: r.id, name: r.name, company: r.company, item: i, last: r.total - r.ready === 1 }); }
   // The job that helps the most stores comes first. What you are asking a lender for waits until there is a lender.
   const list = [...jobs.values()].sort((a, b) => (a.id === 'funding_plan') - (b.id === 'funding_plan') || b.stores.length - a.stores.length || a.first - b.first);
-  const soon = rows.flatMap((r) => r.items.filter((i) => i.until && i.until <= addDays(today, 90)).map((i) => ({ date: i.until, store_id: r.id, store: r.name, id: i.id, title: i.title }))).sort((a, b) => a.date.localeCompare(b.date) || a.store.localeCompare(b.store));
+  const soon = rows.flatMap((r) => r.items.map((i) => ({ ...i, until: i.until || (i.ends >= today ? i.ends : null) })).filter((i) => i.until && i.until <= addDays(today, 90)).map((i) => ({ date: i.until, store_id: r.id, store: r.name, id: i.id, title: i.title }))).sort((a, b) => a.date.localeCompare(b.date) || a.store.localeCompare(b.store));
   return { today, rows, jobs: list, soon, full: rows.filter((r) => r.total && r.ready === r.total).length, ready: rows.reduce((n, r) => n + r.ready, 0), total: rows.reduce((n, r) => n + r.total, 0), failed: stores.filter((s) => !s.state).map((s) => ({ id: s.id, name: s.name, error: s.error || '' })) };
 }
 /** The same answer as plain data, for an assistant reading the page. Names and states only: no amounts, no files, no account numbers. */

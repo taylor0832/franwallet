@@ -34,11 +34,24 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270101-allstores-2');
-  assert.equal(v('fran-portfolio.css'), '20270101-allstores-2');
+  assert.equal(v('fran-portfolio.js'), '20270101-allstores-3');
+  assert.equal(v('fran-portfolio.css'), '20270101-allstores-3');
 });
 test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
   assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);
   assert.match(css, /#portfolio-home \.pfx-tight \.portfolio-table tbody tr\{display:grid/);
   assert.match(code, /<div class="pfx-tight pfx-tight4">'\+laborStoreTable\(rows\)/);
+});
+test('a goal saved at one store is never applied to the rest', () => {
+  assert.match(code, /stores\.every\(w=>gs\.some\(g=>g\.wallet_id===w\.id\)\)/);
+  assert.match(code, /stores '\+\(withGoal===1\?'has':'have'\)\+' a labor goal saved\./);
+});
+test('paid hours are not compared with scheduled hours as if they covered the same days', () => {
+  assert.ok(!code.includes("'% vs '+N(Math.round(sched))"));
+  assert.match(code, /salaried staff and paid time off included/);
+  assert.match(code, /Gusto regular, overtime and paid time off hours/);
+});
+test('loans saved on a parent company or a closed store are accounted for under the store table', () => {
+  assert.match(code, /is saved on a parent company or a closed store, so it is not in a row above/);
+  assert.ok(!code.includes("plural(parents.length,'company')"), 'no "companys"');
 });

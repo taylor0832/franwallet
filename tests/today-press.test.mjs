@@ -42,7 +42,7 @@ async function signedIn(query = 'view=today') {
   });
   await page.goto(`${origin}/wallet.html?${query}`);
   const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
-  return { page, sent, on, close: () => context.close(), today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
+  return { page, sent, on, close: async () => { for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
 }
 const reach = (page, id) => page.waitForSelector(`#${id}.active`, { timeout: 8000 }).catch(async () => assert.fail(`${id} didn’t open: ${await page.evaluate(() => [...document.querySelectorAll('.page.active')].map((p) => p.id + ': ' + p.innerText.slice(0, 200)).join(' | '))}`));
 

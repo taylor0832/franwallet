@@ -139,5 +139,5 @@ test('while the stores are still being read, neither page counts jobs', () => {
 });
 test('a bill waiting on funds says so, the same as Invoices, and is not called Asked', () => {
   const { fundsNotes } = window.FranDesk.core, i = { id: 'f', kind: 'bill', title: 'Pay the sign maker', vendor: 'Bright Signs', status: 'waiting', amount_state: 'agreed', amount_cents: 80000 };i.notes = fundsNotes(i, '2027-01-08', '');
-  const j = build(x({ team: { me: 'me', people: [], items: [i] } }), []).hand[0];assert.equal(j.step, 1);assert.match(j.short, /waiting on funds, expect to pay Jan 8/);assert.doesNotMatch(j.short, /Waiting on Bright|no message on record/);
+  const j = build(x({ team: { me: 'me', people: [], items: [i] } }), []).hand[0];assert.equal(j.step, 1);assert.match(j.short, /^Waiting on funds, expect to pay Jan 8, \$800\.00/);assert.doesNotMatch(j.short, /Waiting on Bright|no message on record|Nobody has this yet/);
 });

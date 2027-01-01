@@ -93,6 +93,17 @@ function deskStarts(box, mine, today) {
 const RUNS = ['schedule'];
 const starts = (x) => [...(x.rows ? storeStarts(x.rows, x.today).filter((s) => !x.runs || RUNS.includes(s.id)) : []), ...(x.one ? [...oneStarts(x.one.name, x.one.list), ...(x.one.short || [])] : []), ...(x.setup || []), ...(x.desk || [])].sort((a, b) => b.rank - a.rank);
 
+/** The one job to start with: the same on Home and on Today. Something put off until later doesn't count. */
+const firstJob = (x, off = {}) => starts(x).find((s) => !off[s.id]) || null;
+/** A month's sales, for a message that asks for them: the newest month by that name, which stores it covers and which it leaves out. */
+function monthSales(rows, today, name, only = null) {
+  const at = MONTHS.indexOf(String(name || '').slice(0, 3).toLowerCase());if (at < 0) return null;
+  const now = +today.slice(5, 7) - 1, year = +today.slice(0, 4) - (at >= now ? 1 : 0), key = `${year}-${String(at + 1).padStart(2, '0')}`, on = (rows || []).filter((r) => !r.error && r.summary && !['holding', 'management'].includes(r.wallet.wallet_type) && (!only || only.includes(short(r.wallet)))), got = [], out = [];
+  for (const r of on) { const f = (r.summary.financial || []).find((q) => q.key === key && !q.partial && !q.source_incomplete && num(q.income) !== null);if (f) got.push(Number(f.income));else if (!['closed', 'sold'].includes(r.summary.company?.operating_status)) out.push(short(r.wallet)); }
+  return got.length ? { label: `${month(key)} ${year}`, amount: money(got.reduce((a, b) => a + b, 0)), stores: got.length, of: got.length + out.length, out } : null;
+}
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
 // ---------- what stands out: a figure, what it means, and the page it came from ----------
 /** Every line names its period and how many stores it covers. A comparison uses only stores that finished both months. */
 function storeInsights(x) {
@@ -254,6 +265,9 @@ function attach() {
   const switchOn = (route) => window.switchTab(route);
   const go = (route, id, label, mail) => { trail = label ? { label, from: wallet(), at: view.ui.at, kept: view.ui.kept } : null;if (id && !isDemo && id !== wallet()) setActiveWallet(id);if (mail && window.FranDesk?.openMail) window.FranDesk.openMail(mail);else switchOn(route); };
   const give = async (s, p, due) => { const title = handTitle(s);if (box?.names?.length) box = await api({ action: 'inbox_add', title, due_on: due, given_to: p.id });else team = await api({ action: 'save_item', kind: 'todo', title, due_on: due, owner_id: p.id, amount_state: 'unchecked' }); };
+  /** Today opens on the same job as Home, and its replies use the same sales figures. Nothing is offered until every store has been read. */
+  const ready = () => { if (!theirs()) return null;const x = data();return x.loading ? null : x; };
+  Object.assign(window.FranHome, { first: () => { const x = ready();return x && firstJob(x, view.ui.off); }, rows: () => ready()?.rows || [], day: today, work: (id) => { trail = null;switchOn('home');view.open(id); } });
   const view = mount(page, { data, go, give, today, store: isDemo ? { getItem: () => null, setItem() {} } : localStorage });
   /** The way back: shown on whichever page a piece of work led to, until the person is home again or closes it. */
   const crumb = () => { bar.hidden = !trail || at === 'home';if (!bar.hidden) bar.innerHTML = `<button type="button" class="fhm-btn plain" data-back>‹ Back to: ${E(trail.label)}</button><button type="button" class="fhm-btn plain" data-end aria-label="Close this bar">Close</button>`; };
@@ -273,5 +287,5 @@ function attach() {
   });
   window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });window.addEventListener('fran:portfolio', soon);window.addEventListener('fran:formation-status', soon);
 }
-window.FranHome = { mount, demo, core: { starts, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
+window.FranHome = { mount, demo, core: { starts, firstJob, monthSales, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
 })();

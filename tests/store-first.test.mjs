@@ -50,3 +50,8 @@ test('each card has one button, escapes names and folds nothing', () => {
   const html = cardHtml(debtCard(store({ records: [loan('l1', { lender: '<b>x</b>', as_of: '2026-01-01' })] }), today));
   assert.equal(html.match(/<button/g).length, 1);assert.ok(!html.includes('<b>x'));assert.ok(!/<(details|select|summary)/.test(read('fran-store-first.js')));
 });
+test('every page reads the next date from one list, so they can’t disagree', () => {
+  const x = readFileSync(new URL('../fran-wallet-experience.js', import.meta.url), 'utf8'), card = readFileSync(new URL('../fran-store-first.js', import.meta.url), 'utf8');
+  for (const at of ['function operatingPulse(){', 'function compliance(){']) { const body = x.slice(x.indexOf(at), x.indexOf(at) + 1200);assert.match(body, /due=renewals\(\)/, at);assert.ok(!/due=tasks\(\)/.test(body), at); }
+  assert.match(x, /policies=docs\(\)[^;]*;/);assert.match(card, /route === 'entity'\) return life && window\.FranRenewals/);
+});

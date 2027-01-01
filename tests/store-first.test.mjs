@@ -76,3 +76,8 @@ test('payroll opens on the week, and the months and the books each have a page w
   for (const old of ['Tie-out', 'Ties out', 'prorated', '>Provisional<', 'accruals', 'hours guide', 'Hours guide']) assert.ok(!page.includes(old), old);
   assert.match(payrollCard({ wallet: 'w', goal: 27, percent: 27.04, period: 'Dec 21–27', sales: 20110, hours: 215, rate: 18 }).calm, /right at the 27% goal/);
 });
+test('a store with no payroll opens on one plain card, never on a made-up dashboard', () => {
+  const html = cardHtml(payrollCard({connect: true}));
+  assert.match(html, /Not connected/);assert.match(html, /data-payroll-connect/);assert.equal((html.match(/<button/g) || []).length, 1);assert.doesNotMatch(html, /\$|%/);
+  const code = readFileSync(new URL('../fran-wallet-experience.js', import.meta.url), 'utf8');assert.doesNotMatch(code, /sample data|Sample pay period|24,860/);
+});

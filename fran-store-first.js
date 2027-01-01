@@ -56,6 +56,7 @@ function planCard(now) {
 /** now is what the Payroll page worked out for the newest finished week. It uses the Sunday plan's own figures. */
 function payrollCard(now) {
   const plan = { act: 'Plan next week', go: { attr: 'data-la-open' } }, one = (v) => String(Math.round(v * 10) / 10);
+  if (now.connect) return { label: 'Labor and payroll', figure: 'Not connected', words: true, need: 'Connect payroll to see each week’s labor next to its sales. Fran reads payroll. It never runs or changes it.', act: 'Connect payroll', go: { attr: 'data-payroll-connect' } };
   if (now.loading) return { label: 'Labor last week', figure: 'Reading it now', words: true, calm: 'Sales, hours and payroll are loading.', ...plan };
   const label = now.why ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
   if (now.percent === null) return { label, figure: 'Not ready yet', words: true, need: now.why || 'This week is waiting for its sales and hours.', ...plan };
@@ -79,7 +80,7 @@ const SPOT = {
   plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
   debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
   company: () => (document.querySelector('#page-company>.sx-company') ? document.querySelector('#page-company>.sx-tabs') : null),
-  payroll: () => (document.querySelector('#wallet-payroll[data-view=week]') ? document.querySelector('#payroll-tabs') : null),
+  payroll: () => (document.querySelector('#wallet-payroll[data-view=week],#page-payroll .payroll-connect-preview') ? document.querySelector('#payroll-tabs') : null),
   entity: () => { const on = document.querySelector('#fw-entity>[data-workspace-panel=overview]');return on && !on.hidden && !$('page-entity').classList.contains('finc-focus') ? document.querySelector('#compliance-tabs') : null; },
 };
 function cardFor(route) {
@@ -87,6 +88,7 @@ function cardFor(route) {
   if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
   if (route === 'debt') return debtCard(state, day);
   if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
+  if (route === 'payroll' && document.querySelector('#page-payroll .payroll-connect-preview')) return payrollCard({ connect: true });
   if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor) : null; }
   const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
 }
@@ -96,7 +98,8 @@ function foot(route) {
   if (route === 'entity') bits.unshift(...page.querySelectorAll('#wallet-compliance>.wallet-heading>.wallet-button,#wallet-compliance>.wallet-fran-context,.main-hdr>.context-ai'));
   // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
   if (route === 'payroll') {
-    if (page.querySelector('.fsf-card')) page.querySelector('.main-hdr>[data-la-open]')?.remove();
+    const plan = page.querySelector('.main-hdr>[data-la-open]');
+    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card')) plan?.remove();
     bits.push(...page.querySelectorAll('.main-hdr>button:not([data-la-open]):not(.eco-support):not(.hub-setup-chip):not(.setup-entry),#wallet-payroll>.wallet-heading>:is(button,.fran-page-guide)'));
   }
   let f = page.querySelector(':scope>.fsf-foot');

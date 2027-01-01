@@ -486,3 +486,20 @@ body.portfolio-home-active .portfolio-active-page>*:not(#portfolio-home){display
 #portfolio-home .pfx-loans td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 #portfolio-home .pfx-loans th button span{display:block;text-align:left}
 @media(max-width:700px){#portfolio-home .pf-labor-table td .pf-meter{width:150px;max-width:100%;margin-left:0}}
+/* Parent companies: the table fits its column instead of running off the side. */
+#portfolio-home section.portfolio-parent .portfolio-table table{min-width:0}
+#portfolio-home section.portfolio-parent .portfolio-table td,#portfolio-home section.portfolio-parent .portfolio-table th{padding:12px 12px;overflow-wrap:anywhere}
+/* Payroll on a phone: each store is one short card, figures side by side, nothing hidden. */
+@media(max-width:700px){
+ #portfolio-home .pfx-tight .portfolio-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;padding:6px 14px 8px}
+ #portfolio-home .pfx-tight4 .portfolio-table tbody tr{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px}
+ #portfolio-home .pfx-tight .portfolio-table tbody th,#portfolio-home .pfx-tight .portfolio-table tbody td[colspan],#portfolio-home .pfx-tight .portfolio-table tbody td.pf-status-cell{grid-column:1/-1}
+ #portfolio-home .pfx-tight .portfolio-table tbody td{display:block;padding:6px 0 2px!important;border-top:0!important}
+ #portfolio-home .pfx-tight .portfolio-table tbody td::before{display:block;margin-bottom:2px;font-size:11px;line-height:1.25}
+ #portfolio-home .pfx-tight .portfolio-table tbody td small{display:block;font-size:11px;line-height:1.3}
+ #portfolio-home .pfx-tight .portfolio-table tbody td.pf-status-cell{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:0!important}
+ #portfolio-home .pfx-tight .portfolio-table tbody td.pf-status-cell::before{display:none}
+ #portfolio-home .pfx-tight .portfolio-table td .pf-meter{width:auto;max-width:100%}
+ #portfolio-home .pfx-tight4 .portfolio-table tbody td[data-label]::before{min-height:2.5em}
+ #portfolio-home .pfx-tight4 .portfolio-table tbody td strong,#portfolio-home .pfx-tight4 .portfolio-table tbody td b{font-size:16px}
+}

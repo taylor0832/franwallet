@@ -13,7 +13,8 @@ test('all-stores Finance only offers to connect a bank when a store has none', (
 });
 test('all-stores Finance and Payroll open on one figure, what needs attention and one button', () => {
   assert.match(finance, /return first\(\{label:'Cash in bank/);
-  assert.match(code, /if\(view==='payroll'\)return payrollFirst\(rows\)\+payrollCards\(rows\)/);
+  assert.match(code, /if\(view==='payroll'\)return payrollFirst\(rows\)\+head\('Payroll by period'/);
+  assert.ok(!code.includes('payrollCards'), 'the period cards are the only totals under the first card');
   assert.ok(!code.includes('Books open'), 'Payroll never headlines "Books open"');
   assert.ok(!code.includes('How labor is tracking'));
   // A store's own pages clear .fsf-card when the wallet is not one store, so this card keeps its own class.
@@ -33,6 +34,11 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270101-allstores-1');
-  assert.equal(v('fran-portfolio.css'), '20270101-allstores-1');
+  assert.equal(v('fran-portfolio.js'), '20270101-allstores-2');
+  assert.equal(v('fran-portfolio.css'), '20270101-allstores-2');
+});
+test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
+  assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);
+  assert.match(css, /#portfolio-home \.pfx-tight \.portfolio-table tbody tr\{display:grid/);
+  assert.match(code, /<div class="pfx-tight pfx-tight4">'\+laborStoreTable\(rows\)/);
 });

@@ -85,3 +85,8 @@ test('labor shows only where the server says it may, and nothing on the page can
   for (const html of [page(shown), F.core.weekHtml({ plan: { stores: [shown] } })]) { assert.doesNotMatch(html, /<select|<details|<input|<textarea|<form|<b>Alpha<|<b>Alpha<\/h1/);assert.doesNotMatch([...html.matchAll(/data-st="([^"]+)"/g)].map((m) => m[1]).filter((a) => !['week', 'week-open'].includes(a)).join(), /./); }
   assert.match(page(shown), /1 timesheet entry isn’t approved/);assert.match(page(shown), /Closed Jan 1/);
 });
+test('a store still waiting for a choice says so, and its first option isn’t treated as the plan to match', () => {
+  const s = week('a', 'Alpha', six(22), six(18), { status: 'waiting', missing: ['Someone still has to choose the hours for this week.'] }), html = F.core.weekHtml({ plan: { stores: [s] }, at: 'a' });
+  assert.match(html, /Waiting for an answer/);assert.match(html, /Someone still has to choose/);assert.doesNotMatch(html, /over the plan/);
+  delete s.goal_percent;delete s.next_week.goal_hours;delete s.next_week.labor_percent;delete s.last_week.labor_percent;assert.doesNotMatch(F.core.weekHtml({ plan: { stores: [s] }, at: 'a' }), /undefined|Goal|Labor/);
+});

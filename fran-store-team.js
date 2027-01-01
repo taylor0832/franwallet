@@ -72,8 +72,8 @@ function weekState(s) {
   if (s.status === 'missing' || !known(w.planned_hours)) return { rank: 0, late: true, text: 'No plan yet', more: (s.missing || []).join(' ') || 'This store’s plan couldn’t be worked out.' };
   if (w.published_hours === 0) return { rank: 1, late: true, text: 'No shifts published', more: `The plan is ${hoursOf(w.planned_hours)}. Nothing is published in When I Work yet.` };
   if (bare.length) return { rank: 2, late: true, text: `${plural(bare.length, 'open day')} without shifts`, more: `${bare.map((d) => dayName(d.date)).join(' and ')} ${bare.length === 1 ? 'has' : 'have'} no published shifts.` };
-  if (off !== null && Math.abs(off) > GAP) return { rank: 3, late: true, text: `${hoursOf(Math.abs(off))} ${off > 0 ? 'over' : 'under'} the plan`, more: `${hoursOf(w.published_hours)} are published and the plan is ${hoursOf(w.planned_hours)}.` };
-  if (s.status === 'waiting') return { rank: 4, late: false, text: 'Waiting for an answer', more: 'The owner still has a question to answer about this store’s week.' };
+  if (s.status === 'waiting') return { rank: 3, late: false, text: 'Waiting for an answer', more: (s.missing || []).join(' ') || 'The owner still has a question to answer about this store’s week.' };
+  if (off !== null && Math.abs(off) > GAP) return { rank: 4, late: true, text: `${hoursOf(Math.abs(off))} ${off > 0 ? 'over' : 'under'} the plan`, more: `${hoursOf(w.published_hours)} are published and the plan is ${hoursOf(w.planned_hours)}.` };
   return { rank: 5, late: false, text: known(off) ? 'On plan' : 'Schedule not read', more: '' };
 }
 const weekRows = (p) => (p.stores || []).map((s) => ({ ...s, name: short(s.name), state: weekState(s) })).sort((a, b) => a.state.rank - b.state.rank || a.name.localeCompare(b.name));
@@ -88,7 +88,7 @@ function weekHtml(x) {
   const total = (label, key, show) => { const t = sum(key);return fact(label, show(t.v), t.out && t.v !== null ? `${plural(t.out, 'store')} left out` : '', true); }, whole = (n) => known(n) ? Math.round(n).toLocaleString('en-US') : 'Not read';
   return `<div class="fhm fst">${head(span ? `<p class="fhm-quiet">${nice(span.start)} to ${nice(span.end)}</p>` : '')}
     ${rows.length ? `<dl class="fst-top">${total('Expected sales', 'expected_sales', money)}${total('Planned hours', 'planned_hours', whole)}${total('Published hours', 'published_hours', whole)}</dl>` : ''}
-    ${first ? `<div class="fst-next"><p><b>Start with ${E(first.name)}.</b> ${E(first.state.more)}</p>${B('week-open', 'Open ' + E(first.name), 'fhm-go', `data-id="${E(first.wallet_id)}"`)}</div>` : rows.length ? '<p>Every store’s published schedule is close to its plan.</p>' : ''}
+    ${first ? `<div class="fst-next"><p><b>Start with ${E(first.name)}.</b> ${E(first.state.more)}</p>${B('week-open', 'Open ' + E(first.name), 'fhm-go', `data-id="${E(first.wallet_id)}"`)}</div>` : rows.length && rows.every((r) => r.state.text === 'On plan') ? '<p>Every store’s published schedule is close to its plan.</p>' : ''}
     <ul class="fst-list" aria-label="Stores">${rows.map((r) => `<li><button type="button" data-st="week-open" data-id="${E(r.wallet_id)}"><b>${E(r.name)}</b><span><small>Expected sales</small>${money(r.next_week?.expected_sales)}</span><span><small>Planned hours</small>${h1(r.next_week?.planned_hours)}</span><span><small>Published</small>${h1(r.next_week?.published_hours)}</span><em class="${r.state.late ? 'late' : ''}">${E(r.state.text)}</em></button></li>`).join('') || '<li class="fhm-quiet">No stores to plan yet.</li>'}</ul>
     <p class="fhm-quiet">You can read this plan. The owner makes changes and approves it.</p></div>`;
 }

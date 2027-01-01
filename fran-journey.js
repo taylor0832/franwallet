@@ -589,19 +589,20 @@ const PATH=[
 function nextActions(next){if(!next)return ''
  if(next==='lease')return '<div class="fj-home-pair" role="group" aria-label="Add your signed lease"><button type="button" class="fj-btn primary" data-fj-do="file">'+svg('upload')+'Upload the signed lease</button><button type="button" class="fj-btn" data-fj-do="drive"'+(driveOn()?'':' aria-describedby="fj-drive-off"')+'>'+svg('drive')+'Pick from Google Drive</button></div>'+(driveOn()?'':'<p class="fj-home-fine" id="fj-drive-off">Google Drive opens the same import used in Data rooms. If it isn’t switched on for your account yet, download the lease from Drive and upload it.</p>')
  return '<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-do="area">Set up '+E(next==='accounting'?'your books':SLOTS[next].noun)+'</button></div>'}
-let homeOpen=false,wantHome=false,homeWatch=null
+let wantHome=false,homeWatch=null
 /* Home is redrawn by its own script; put the card back whenever a redraw drops it. */
 function watchHome(dash){if(homeWatch)return;homeWatch=new MutationObserver(()=>{if(wantHome&&!$('fj-home'))requestAnimationFrame(()=>{if(wantHome&&!$('fj-home'))renderHome()})});homeWatch.observe(dash,{childList:true,subtree:true})}
 function renderHome(){const dash=$('page-dashboard');let h=$('fj-home')
 wantHome=!!(dash&&loc&&owned()&&profile());if(dash)watchHome(dash)
 if(!wantHome){h?.remove();document.body.classList.remove('fj-home-on');return}
 if(!h){h=document.createElement('section');h.id='fj-home';h.className='fj-home';h.setAttribute('aria-labelledby','fj-home-title')}
-/* Right under the store's heading, so it reads as a small status line rather than a section to scroll to. */
-const anchor=dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const n=readyCount(),next=n<6?order().find(x=>!saved(x)&&due(x))||null:null,pre=stage()==='preopening',why=WHY[pre?'preopening':'operating']
 document.body.classList.add('fj-home-on');h.dataset.complete=String(n===6)
 /* While the company is being set up or is with the formation team (quote, filing, an update to send), that is the owner's next step: the bank account, lease and EIN all wait on it. */
 const fs=window.FranFormation?.status?.(),forming=!!(fs&&fs.walletId===loc.wallet.id&&(fs.withTeam||fs.unfinished)&&fs.phase!=='done')
+/* While a store is being set up, this sits under its heading and leads the page. Once most parts are in, the week's figures lead and it moves to the end. */
+const settled=!pre&&n>=4&&!forming,foot=settled&&dash.querySelector('#wallet-home>.sx-layout')
+const anchor=foot||dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const title=forming?E(fs.title)+'.':n===6?E(loc.wallet.name)+' is fully set up.':next?'Next: '+E(next==='accounting'?'your books':'your '+SLOTS[next].noun)+'.':'Pick up what’s left for '+E(loc.wallet.name)+'.'
 /* With no next step, say exactly where each remaining part stands; never imply a request that wasn't sent. */
 const rest=CANON.filter(x=>!saved(x)).map(status),count=k=>rest.filter(x=>x===k).length
@@ -611,8 +612,7 @@ const grid='<ol class="fj-home-grid">'+CANON.map(x=>{const st=status(x);return '
 const path=pre?'<h3 class="fj-home-sub">Your path to opening</h3><ol class="fj-path">'+PATH.map((p,i)=>{const d=p.done();return '<li data-done="'+d+'"><span class="fj-path-n" aria-hidden="true">'+(d?svg('check'):i+1)+'</span><span class="fj-path-copy"><strong>'+E(p.name)+'</strong><small>'+E(d?'Saved':p.sub)+'</small>'+(p.more?'<span class="fj-path-more">'+p.more.map(([l],j)=>'<button type="button" class="fj-textbtn" data-fj-path-more="'+i+':'+j+'">'+E(l)+'</button>').join('')+'</span>':'')+'</span><button type="button" class="fj-btn small" data-fj-path="'+i+'" aria-label="'+E((d?'Review ':'Start ')+p.name)+'">'+(d?'Review':'Start')+'</button></li>'}).join('')+'</ol>':''
 h.innerHTML='<div class="fj-home-row"><span class="fj-home-ring" style="--p:'+Math.round(n/6*100)+'" aria-hidden="true"><b>'+n+'</b>/6</span><div class="fj-home-copy"><small>Setup · '+n+' of 6 saved</small><h2 id="fj-home-title">'+title+'</h2><p>'+E(sub)+'</p></div>'+(n<6?'<button type="button" class="fj-textbtn fj-home-fran" data-fj-continue>Continue with Fran</button>':'')+'</div>'
  +(forming?'<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-formation>'+E(fs.action)+'</button></div>':n<6?nextActions(next):'')
- +'<details class="fj-home-more"'+(homeOpen?' open':'')+'><summary>'+(pre?'All six parts and your path to opening':'See all six parts')+'</summary>'+grid+path+'</details>'
-h.querySelector('.fj-home-more').addEventListener('toggle',e=>{homeOpen=e.target.open})
+ +'<div class="fj-home-more"><h3 class="fj-home-sub">All six parts</h3>'+grid+path+'</div>'
 h.querySelector('[data-fj-formation]')?.addEventListener('click',()=>window.FranFormation?.open?.())
 h.querySelector('[data-fj-continue]')?.addEventListener('click',()=>resume('home'))
 h.querySelectorAll('[data-fj-do]').forEach(b=>b.onclick=()=>{const k=HUBKEY[next],a=b.dataset.fjDo;metric('setup_card_action',{slot:next,action:a});if(a==='area')return hub()?.openArea?.(k,'home_card');hub()?.perform?.(k,a)})

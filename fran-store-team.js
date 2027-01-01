@@ -115,7 +115,7 @@ function attach() {
   team.page.addEventListener('submit', (e) => { e.preventDefault();const ids = new Set([...team.page.querySelectorAll('[name=store]:checked')].map((b) => b.value)), change = { on: true, pay: e.target.elements.pay.checked, email: e.target.elements.email.value.trim().toLowerCase(), stores: view.stores.filter((s) => ids.has(s.id)) };ui = { step: ids.size ? 'check' : 'add', change, error: ids.size ? '' : 'Choose at least one store.' };draw(!!ids.size); });
   const old = window.switchTab;window.switchTab = function (route, ...a) {
     const mineOnly = only(list()), has = list().some((w) => w.access_role === ROLE);
-    if (mineOnly && !OPEN.includes(route)) route = route === 'dashboard' && at !== 'home' ? 'home' : 'stores'; /* Home's own "Open the dashboard" leads to their stores. */if (route === 'stores' && !has || route === 'people' && team.button.hidden) route = 'dashboard';
+    if (mineOnly && !OPEN.includes(route)) route = route === 'dashboard' && !document.getElementById('page-home')?.classList.contains('active') ? 'home' : 'stores'; /* Home's own "Open the dashboard" leads to their stores. */if (route === 'stores' && !has || route === 'people' && team.button.hidden) route = 'dashboard';
     at = route;old(route, ...a);
     for (const p of [stores, team]) { const on = p.button.dataset.page === route;p.button.classList.toggle('active', on);p.button.setAttribute('aria-current', on ? 'page' : 'false'); }
     if (route === 'stores') read();if (route === 'people') load();

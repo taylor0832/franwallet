@@ -24,7 +24,7 @@
   const nextMonday = () => shift(today(), (8 - new Date().getDay()) % 7 || 7), isOver = (start) => shift(start, 6) < today();
   const agent = () => window.FranLaborAgent, find = (id) => whole.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
   const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
-  const draft = (s) => D.draftWeek(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(errors[key]) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
+  const draft = (s) => C.draftOf(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(plainly(errors[key])) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
 
   // A manager's message waits for all their stores, so it is built from every store even when one is on screen.
   const notes = () => { const m = C.messages(whole.stores, whole.viewer); if (!only) return m; const name = data.stores[0].name, has = (x) => x.stores.includes(name); return { ready: m.ready.filter(has), held: m.held.filter(has), own: m.own.filter((n) => n === name) }; };
@@ -42,10 +42,10 @@
     const notes = [...stores.filter((s) => s.last_week.missing_sales.length).map((s) => s.name + " has no saved sales for " + C.days(s.last_week.missing_sales) + "."), out("Sales", l.sales_left_out.filter((n) => !stores.find((s) => s.name === n).last_week.missing_sales.length)), out("Labor", l.labor_left_out)];
     const wrong = sum(stores.map((s) => s.last_week.problem_entries)), unread = sum(stores.map((s) => s.last_week.breaks_not_read));
     if (wrong) notes.push(plural(wrong, "timesheet entry", "timesheet entries") + " left out, such as a missed clock-out."); if (unread) notes.push("Breaks were not read for " + plural(unread, "entry", "entries") + ", so hours may be slightly high.");
-    const row = (s) => { const w = s.last_week, v = w.variance; return '<tr><th scope="row">' + E(s.name) + '</th><td class="sr-wide">' + known(w.sales, money) + "</td><td>" + known(w.worked_hours, H) + "</td><td>" + known(w.scheduled_hours, H) + '</td><td class="' + (v > D.LIMITS.over ? "sr-over" : "") + '">' + known(v, signed) + "</td><td>" + known(w.labor_percent, (x) => x + "%") + '</td><td class="sr-wide">' + (w.unapproved_entries || "None") + "</td></tr>"; };
+    const row = (s) => { const w = s.last_week, v = w.variance; return '<tr><th scope="row">' + E(s.name) + '</th>' + cell("Sales", w.sales, money) + cell("Worked", w.worked_hours, H) + cell("Scheduled", w.scheduled_hours, H) + '<td data-label="Difference" class="' + (v > D.LIMITS.over ? "sr-over" : "") + '">' + known(v, signed) + "</td>" + cell("Labor", w.labor_percent, pct) + cell("Timesheets to approve", w.unapproved_entries, (n) => n || "None") + "</tr>"; };
     return step(1, "Last week, " + C.span(start, end), "", (short ? '<p class="sr-callout">' + E(short) + "</p>" : "") + '<dl class="sr-figures">' + figure("Sales", known(l.sales, money), "") + figure("Hours worked", known(l.worked_hours, big), gap) + figure("Labor", known(l.labor_percent, (x) => x + "%"), l.goal_percent === null ? "" : "goal " + H(l.goal_percent) + "%" + (l.labor_estimated ? ", estimate" : "")) + "</dl>" +
       (parts ? '<div class="sr-split"><div class="sr-bar" aria-hidden="true">' + PARTS.map(([k]) => '<i class="' + k + '" style="flex-grow:' + parts[k].percent + '"></i>').join("") + "</div><ul>" + PARTS.map(([k, name]) => '<li><i class="' + k + '" aria-hidden="true"></i><span>' + name + "</span> <b>" + parts[k].percent + "%</b> <small>" + E(money(parts[k].cost)) + "</small></li>").join("") + "</ul></div>" : "") +
-      (stores.length === 1 ? "" : '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col" class="sr-wide">Sales</th><th scope="col">Worked</th><th scope="col">Scheduled</th><th scope="col">Difference</th><th scope="col">Labor</th><th scope="col" class="sr-wide">Timesheets to approve</th></tr></thead><tbody>' + C.byOverrun(stores).map(row).join("") + "</tbody></table>") +
+      (stores.length === 1 ? "" : table(["Store", "Sales", "Worked", "Scheduled", "Difference", "Labor", "Timesheets to approve"], C.byOverrun(stores).map(row).join(""))) +
       (late.length ? '<p class="sr-note"><b>' + plural(l.unapproved_entries, "timesheet entry is", "timesheet entries are") + " not approved</b> at " + E(C.list(late.map((s) => s.name + " (" + s.last_week.unapproved_entries + ")"))) + ". Hours can still change. Each manager's message asks for theirs.</p>" : "") + (notes.filter(Boolean).length ? '<p class="sr-note">' + E(notes.filter(Boolean).join(" ")) + "</p>" : ""), ["2", "Next: sales", true]);
   }
 
@@ -81,19 +81,19 @@
       const id = s.wallet_id, mine = of(id).sales !== null, done = d.group === "approved", bad = errors["sales" + id], f = C.figures(s, d, of(id));
       if (!d.sales) return "";
       return '<tr><th scope="row"><label for="sales-' + E(id) + '">' + E(s.name) + "</label></th><td>" + (done ? E(money(d.sales.used)) : '<span class="sr-money">$<input id="sales-' + E(id) + '" data-sr-sales="' + E(id) + '" inputmode="numeric" autocomplete="off" value="' + E(typed[id] ?? Math.round(d.sales.used).toLocaleString("en-US")) + '"' + (bad ? ' aria-invalid="true"' : "") + "></span>" + (mine ? '<button type="button" class="sr-link" data-sr-reset="' + E(id) + '">Back to ' + E(money(d.sales.start)) + "</button>" : "") + problem("sales" + id)) +
-        '</td><td class="sr-wide">' + (done ? "Approved" : Math.round(d.sales.high - d.sales.low) < 50 ? "One estimate" : E(money(d.sales.low) + " to " + money(d.sales.high))) + "</td><td>" + known(d.guide?.hours, H) + "</td><td>" + known(f.hours, H) + "</td><td>" + known(f.percent, (x) => x + "%") + "</td></tr>";
+        '</td><td class="sr-wide">' + (done ? "Approved" : Math.round(d.sales.high - d.sales.low) < 50 ? "One estimate" : E(money(d.sales.low) + " and " + money(d.sales.high))) + "</td><td>" + known(d.guide?.hours, H) + "</td><td>" + known(f.hours, H) + "</td><td>" + known(f.percent, (x) => x + "%") + "</td></tr>";
     };
     const priced = all.filter((x) => x.d.sales), t = C.weekRows(priced.map((x) => x.s), choice).total;
     const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(t.sales)) + '</td><td class="sr-wide"></td><td>' + E(big(t.guide)) + "</td><td>" + known(t.hours, big) + "</td><td>" + known(t.percent, (x) => x + "%") + "</td></tr>";
-    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. Change any of them and the hours follow.", dayQuestions() + paceQuestions() +
-      (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Range</th><th scope="col">Guide hours</th><th scope="col">Drafted hours</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
+    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. About half the time, one store’s ordinary week lands 15% or more away from its number, so change any you know better. The hours follow.", dayQuestions() + paceQuestions() +
+      (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Its two estimates</th><th scope="col">Goal hours</th><th scope="col">Recommended</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
       (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". The plan says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""), ["3", "Next: hours", !(data.shared_closed || []).some((q) => q.stores.length)]);
   }
 
   // Step 3
   const TEXT = {
-    judgment: ["Needs your judgment", "Each of these is your call. Pick what fits, then approve that store.", ""], trim: ["Add the day, trim the longest days", "Covering the day takes the week over its guide, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
-    add: ["Just add the day", "The rest of the week stands as published.", "Approve these"], fresh: ["Drafted from the usual week", "Nothing is published yet, so these start from what each store usually runs.", "Approve these"], ready: ["Right as published", "Every open day is covered and the week is near its guide.", "Approve these"],
+    judgment: ["Needs your judgment", "Each of these is your call. Pick what fits, then approve that store.", ""], trim: ["Add the day, trim the longest days", "Covering the day takes the week over what its sales pay for, so the difference comes off the longest days, half an hour at a time.", "Approve these"],
+    add: ["Just add the day", "The rest of the week stands as published.", "Approve these"], fresh: ["Drafted from the usual week", "Nothing is published yet, so these start from what each store usually runs.", "Approve these"], ready: ["Right as published", "Every open day is covered and the week is near what its sales pay for.", "Approve these"],
     waiting: ["Waiting on your answer", "Say whether the day is open, and these are drafted to match."], missing: ["Not planned yet", "Something these stores need is not saved."], approved: ["Approved", ""] };
   function strip(s, d, still = false) {
     const id = s.wallet_id, edit = editing[id], w = s.this_week, marked = w.closed_dates;
@@ -104,14 +104,15 @@
       return '<li class="' + (gap ? "gap" : "") + '">' + name + (edit ? '<input id="day-' + E(id) + "-" + i + '" data-sr-dayhours="' + E(id) + '" data-i="' + i + '" inputmode="decimal" autocomplete="off" aria-label="' + day.day + ' hours" value="' + E(edit[i]) + '">' : "<b>" + E(H(d.days[i])) + "</b>") + "<small>" + (!w.published_hours ? "" : gap && !was ? "was empty" : gap ? "was " + H(was) : signed(d.days[i] - was)) + "</small></li>";
     }).join("") + "</ol>";
   }
+  const extra = (s, d, o) => { const n = C.optionNote(s, d, o); return n ? ", " + n : ""; };
   function card({ s, d }) {
     const id = E(s.wallet_id), ask = asking[s.wallet_id], done = d.group === "approved", w = s.this_week, change = !w.published_hours || d.hours === null ? null : Math.round((d.hours - w.published_hours) * 10) / 10;
     const head = '<header><h4 id="srh-' + id + '">' + E(s.name) + "</h4>" + (d.hours === null || d.hours === undefined ? "" : "<p><b>" + E(H(d.hours)) + " hours</b>" + (w.published_hours === 0 && d.group !== "approved" ? " <span>nothing published yet</span>" : change === null ? "" : " <span>" + (Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published") + "</span>") + (d.percent === null ? "" : " <span>labor near " + d.percent + "%</span>") + "</p>") + "</header>", open = '<section class="sr-store" id="sr-' + id + '" tabindex="-1" aria-labelledby="srh-' + id + '">';
     if (d.group === "missing") return open + head + "<p>" + E(C.explain(d.reasons)) + "</p></section>";
     if (d.group === "waiting") return open + head + problem(s.wallet_id) + "</section>";
     const compared = d.options.some((o) => o.key === "recent");
-    const options = d.options.length && !done ? '<fieldset class="sr-options"><legend class="sr-hide">Choose for ' + E(s.name) + "</legend>" + d.options.map((o, i) => '<label class="' + (d.picked?.key === o.key ? "on" : "") + '"><input type="radio" id="opt-' + id + "-" + o.key + '" name="opt-' + id + '" data-sr-option="' + id + '" value="' + o.key + '"' + (d.picked?.key === o.key ? " checked" : "") + off() + "><span><b>" + E(o.label) + "</b>" + (i === 0 && !compared ? " <em>Suggested</em>" : "") + "<small>" + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + "</small></span></label>").join("") + "</fieldset>" : "";
-    const notes = done ? [] : [C.workNote(d), C.unreachable(s, d), d.budget > d.hours + 0.5 ? "This is " + H(d.budget - d.hours) + " under the store's minimum crew of " + H(d.budget) + ". The manager is told there is room for more." : "", d.guide.rule === "maximum" ? "The guide stops at this store's saved maximum of " + H(d.guide.hours) + " hours." : ""].filter(Boolean);
+    const options = d.options.length && !done ? '<fieldset class="sr-options"><legend class="sr-hide">Choose for ' + E(s.name) + "</legend>" + d.options.map((o, i) => '<label class="' + (d.picked?.key === o.key ? "on" : "") + '"><input type="radio" id="opt-' + id + "-" + o.key + '" name="opt-' + id + '" data-sr-option="' + id + '" value="' + o.key + '"' + (d.picked?.key === o.key ? " checked" : "") + off() + "><span><b>" + E(o.label) + "</b>" + (i === 0 && !compared ? " <em>Suggested</em>" : "") + "<small>" + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + E(extra(s, d, o)) + "</small></span></label>").join("") + "</fieldset>" : "";
+    const notes = done ? [] : [C.workNote(d), C.unreachable(s, d), d.budget > d.hours + 0.5 ? "This is " + H(d.budget - d.hours) + " under the store's minimum crew of " + H(d.budget) + ". The manager is told there is room for more." : "", d.guide.rule === "maximum" ? "The plan stops at this store's saved maximum of " + H(d.guide.hours) + " hours." : ""].filter(Boolean);
     const touched = d.edited || editing[s.wallet_id] || d.picked, ready = d.group === "judgment" && (d.picked || d.edited) ? '<button class="btn btn-primary" data-sr-approve="' + id + '"' + off() + ">Approve " + E(H(d.hours)) + " hours</button>" : "", actions = done ? '<button class="btn btn-ghost" data-sr-change="' + id + '"' + off() + ">Change</button>" : ask ? "" : ready + (editing[s.wallet_id] ? '<button class="btn btn-ghost" data-sr-done="' + id + '">Done editing</button>' : '<button class="btn btn-ghost" data-sr-edit="' + id + '"' + off() + ">Edit days</button>") + (touched ? '<button class="btn btn-ghost" data-sr-undo="' + id + '"' + off() + ">Undo</button>" : "");
     const why = ask ? '<form class="sr-why" data-sr-reason="' + id + '"><label for="why-' + id + '"><b>' + E(H(d.hours)) + " hours puts labor near " + d.percent + "%, above the " + E(H(s.goal_percent)) + '% goal. Why is it right this week?</b></label><input id="why-' + id + '" name="reason" maxlength="300" required value="' + E(ask.reason || "") + '" placeholder="For example, training two new bakers"><div class="sr-actions"><button class="btn btn-primary"' + off() + ">Approve " + E(H(d.hours)) + ' hours</button><button type="button" class="btn btn-ghost" data-sr-cancel="' + id + '">Cancel</button></div></form>' : "";
     return open + head + (d.reasons.length ? '<p class="sr-reason">' + E(d.reasons.join(" ")) + "</p>" : "") + options + (d.days ? strip(s, d) : "") + notes.map((n) => '<p class="sr-note">' + E(n) + "</p>").join("") + (actions ? '<div class="sr-actions">' + actions + "</div>" : "") + why + problem(s.wallet_id) + "</section>";
@@ -149,11 +150,11 @@
     const s = data.sources, b = data.stores.map((x) => x.this_week.basis).filter(Boolean), saved = data.stores.filter((x) => x.last_week.labor_basis === "estimate"), dated = saved.map((x) => x.last_week.labor_basis_as_of).filter(Boolean).sort()[0], paid = data.stores.map((x) => x.last_week.labor_pay_dates).filter(Boolean);
     return step("about", "About these numbers", "", '<ul class="sr-sources">' + [
       "Sales: net sales from the Crumbl dashboard, saved daily. Last saved " + when(s.sales_read_at) + ".", "Hours and shifts: When I Work, with unpaid breaks taken out of both. Schedule last read " + when(s.schedule_read_at) + ", timesheets " + when(s.hours_read_at) + ".",
-      "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. A day that was closed or near zero last year is left out and takes the change the other days show" : "; last year's matching week is not saved well enough to use") + ". Recent weeks shortened by a closed day are skipped.",
-      "Guide hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
+      "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. A day that was closed or near zero last year is left out and takes the change the other days show" : "; last year's matching week is not saved well enough to use") + ". Recent weeks shortened by a closed day are skipped. Real weeks often land outside both estimates, so treat this as a starting point and look again once Monday's sales are in.",
+      "Goal hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
       ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. Shifts worked by a salaried manager count as hours but add no crew pay. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
       ...(saved.length ? ["Labor marked estimate uses the store's saved hourly cost" + (dated ? ", some of it from " + C.span(dated, dated).split("–")[0] : "") + ", because no recent payroll is saved."] : []),
-      "A week with nothing published starts from the store's usual week: the middle of its last three schedules that covered every open day.", "Recent hours: timesheets from the last three weeks worked on every open day, so holiday weeks and weeks with a missed clock-out are skipped. A draft more than " + D.LIMITS.light + "% under them is always your choice.", "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over its guide is trimmed or needs your judgment.",
+      "A week with nothing published starts from the store's usual week: the middle of its last three schedules that covered every open day.", "Recent hours: timesheets from the last three weeks worked on every open day, so holiday weeks and weeks with a missed clock-out are skipped. A draft more than " + D.LIMITS.light + "% under them is always your choice.", "An open day with under " + D.LIMITS.thin + " hours counts as uncovered. A week more than " + D.LIMITS.over + " hours over what its sales pay for is trimmed or needs your judgment.",
       ...(data.closed_stores.length ? ["Left out: " + data.closed_stores.map((x) => x.name + " (" + x.reason + ")").join(", ") + "."] : []), ...(data.not_set_up.length ? ["No labor settings yet: " + data.not_set_up.join(", ") + "."] : [])].map((x) => "<li>" + E(x) + "</li>").join("") + "</ul>");
   }
   /** The plan: every store, or one, for a week or a month. Read only, with one way on. */
@@ -166,6 +167,27 @@
   const go = (key, label) => '<button type="button" class="btn btn-primary" data-sr-goto="' + key + '">' + label + " →</button>", coming = '<button type="button" class="btn btn-primary" data-sr-coming>Plan the coming week →</button>', table = (cols, rows) => '<table class="sr-table sr-cards"><thead><tr>' + cols.map((c) => '<th scope="col">' + c + "</th>").join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
   const wrap = (body) => '<section class="sr-step" id="sr-step-' + tab + '" tabindex="-1" aria-labelledby="sr-h-plan">' + body + "</section>", storeLink = (s) => '<th scope="row"><button type="button" class="sr-link" data-sr-store="' + E(s.wallet_id) + '">' + E(s.name) + "</button></th>";
   const five = (list) => '<dl class="sr-figures sr-five">' + list.map(([label, value, note]) => "<div><dt>" + label + "</dt><dd>" + value + "</dd><p>" + E(note || "") + "</p></div>").join("") + "</dl>";
+  // Server words a person cannot act on are said plainly, once for every store they stopped.
+  const plainly = (m) => (/Location Pro/i.test(m) ? "Location Pro has ended there, so approvals cannot be saved. Your choices stay on this page. The owner can turn it back on under Plan & billing, then approve again." : m);
+  function stopped() {
+    const by = new Map(); for (const s of data.stores) if (errors[s.wallet_id]) { const m = plainly(errors[s.wallet_id]); by.set(m, [...(by.get(m) || []), s.name]); }
+    return [...by].map(([m, names]) => '<p class="sr-error" role="alert">' + (data.stores.length > 1 ? "Not approved: " + E(C.list(names)) + ". " : "") + E(m) + "</p>").join("");
+  }
+  /** The one thing to do now, with its reason and its buttons: answer, choose, approve, then the messages. Each press brings up the next. */
+  function first(groups) {
+    const box = (k, h, why, buttons, link) => '<section class="sr-first" aria-labelledby="sr-first"><p class="sr-kicker">' + E(k) + '</p><h2 id="sr-first" tabindex="-1">' + E(h) + "</h2>" + (why ? "<p>" + E(why) + "</p>" : "") + stopped() + '<div class="sr-actions">' + buttons + (link ? '<button type="button" class="sr-link" data-sr-goto="' + link[0] + '">' + link[1] + "</button>" : "") + "</div></section>";
+    const q = (data.shared_closed || []).find((v) => v.stores.length), calls = C.choices(groups), ready = C.clear(groups), done = groups.find((g) => g.key === "approved")?.stores || [], many = data.stores.length > 1;
+    if (q) { const all = q.stores.length > 1, say = (pick, label, kind) => '<button type="button" class="btn ' + kind + '" data-sr-day="' + q.date + '" data-pick="' + pick + '"' + off() + ">" + (all ? "All " + label : "It is " + label) + "</button>"; return box("Start here", q.question, (all ? C.list(q.stores.map((s) => s.name)) + " have" : "It has") + " no shifts published that day. Sales and hours depend on the answer.", say("open", "open", "btn-primary") + say("closed", "closed", "btn-ghost"), all ? ["2", "Answer store by store"] : null); }
+    if (calls.length) {
+      const { s, d } = calls[0], id = E(s.wallet_id), set = d.edited, plainFirst = !d.options.some((o) => o.key === "recent");
+      const pick = (o, i) => '<button type="button" class="sr-choice' + (i === 0 && plainFirst ? " on" : "") + '" data-sr-choose="' + id + '" data-key="' + o.key + '"' + off() + "><b>" + E(o.label) + "</b><span>" + (o.closed ? "Marks the day closed, " : "Approves ") + E(H(o.hours)) + " hours" + (o.percent === null ? "" : ", labor near " + o.percent + "%") + E(extra(s, d, o)) + "</span></button>";
+      return box(calls.length > 1 ? calls.length + " stores need your choice" : "Your choice", s.name, set ? "You set " + H(d.hours) + " hours." : [...d.reasons, C.advice(s, d)].filter(Boolean).join(" "), set ? '<button type="button" class="btn btn-primary" data-sr-approve="' + id + '"' + off() + ">Approve " + E(H(d.hours)) + " hours</button>" : '<div class="sr-choices">' + d.options.map(pick).join("") + "</div>", ["3", "Set the days myself"]);
+    }
+    if (ready.length) { const t = C.weekRows(ready.map((x) => x.s), choice).total, one = ready.length === 1; return box(done.length ? "Almost done" : "Ready for you", one ? (many ? ready[0].s.name + " is" : "This week is") + " ready to approve" : ready.length + " stores are ready to approve", one ? C.storeLine(ready[0].s, ready[0].d) : "Every open day has a crew. " + big(t.hours) + " hours in all" + (t.percent === null ? "." : ", labor near " + t.percent + "%.") + " Each store’s hours and reason are below.", '<button type="button" class="btn btn-primary" data-sr-group="all"' + off() + ">" + (one ? "Approve " + E(H(ready[0].d.hours)) + " hours" : "Approve all " + ready.length) + "</button>", ["3", "Change a day"]); }
+    if (!done.length) return box("Not ready yet", "There is nothing to plan yet", many ? "Each store below says what it is waiting for." : "", '<button type="button" class="btn btn-primary" data-sr-refresh' + off() + ">Check again</button>", null);
+    const left = data.stores.filter((s) => s.status === "missing").map((s) => s.name), n = notes();
+    return box("Done", left.length ? "Every store that can be planned is approved" : many ? "Every store is approved" : "This week is approved", (left.length ? C.list(left) + " cannot be planned yet. " : "") + (n.ready.length ? "The messages for your managers are written." : n.held.length ? "The manager’s message waits for their other stores." : ""), go("4", many ? "Get the messages" : "Get the message"), null);
+  }
   function plan() {
     const move = turn("data-sr-week", -7, "Previous week", "←") + turn("data-sr-week", 7, "Next week", "→"), dates = C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), name = only ? data.stores[0].name + ", " + dates : "Labor plan, " + dates;
     if (later) {
@@ -174,16 +196,15 @@
       const cells = (r) => cell("Sales", r.sales, money) + cell("Hours worked", r.hours, big) + cell("Scheduled", r.published, big) + cell("Labor cost", r.cost, money) + cell("Labor", r.percent, pct);
       return wrap(head(name, "This week is finished. Here is how it went.", move, coming) + table(["Store", "Sales", "Hours worked", "Scheduled", "Labor cost", "Labor"], rows.map((r) => "<tr>" + storeLink(r.s) + cells(r) + "</tr>").join("") + (rows.length > 1 ? '<tr class="sr-total"><th scope="row">All ' + rows.length + "</th>" + cells(t) + "</tr>" : "")));
     }
-    const { rows, total: t } = C.weekRows(data.stores, choice), done = rows.filter((x) => x.d.group === "approved").length, all = done === rows.length, asks = rows.some((x) => x.d.group === "waiting"), stuck = rows.every((x) => x.d.group === "missing");
+    const { rows, total: t } = C.weekRows(data.stores, choice), done = rows.filter((x) => x.d.group === "approved").length, all = done === rows.length, asks = rows.some((x) => x.d.group === "waiting"), settle = '<button type="button" class="sr-link" data-sr-goto="1">Review last week</button>';
     if (only) {
       const x = rows[0], s = x.s, d = x.d, change = x.published && x.hours !== null && d.group !== "missing" ? Math.round((x.hours - x.published) * 10) / 10 : null;
-      const next = all ? go("4", "Get the message") : stuck ? '<button type="button" class="btn btn-primary" data-sr-refresh' + off() + ">Check again</button>" : asks ? go("2", "Answer one question") : go("3", d.group === "judgment" && !d.picked && !d.edited ? "Choose the hours" : "Review and approve");
-      return wrap(head(name, C.storeLine(s, d), move, next) + five([["Expected sales", known(x.sales, money), d.sales && Math.round(d.sales.high - d.sales.low) >= 50 ? money(d.sales.low) + " to " + money(d.sales.high) : ""], ["Recommended hours", known(x.hours, H), change === null ? "" : Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published"],
+      return wrap(head(name, C.storeLine(s, d), move, settle) + first(C.grouped(data.stores, choice)) + five([["Expected sales", known(x.sales, money), d.sales && Math.round(d.sales.high - d.sales.low) >= 50 ? "its two estimates: " + money(d.sales.low) + " and " + money(d.sales.high) : ""], ["Recommended hours", known(x.hours, H), change === null ? "" : Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published"],
         ["Published hours", x.published === null ? '<span class="sr-unknown">Not read yet</span>' : E(shifts(x.published)), "in When I Work"], ["Labor cost", known(x.cost, money), ""], ["Labor", known(x.percent, pct), s.goal_percent === null ? "" : "goal " + H(s.goal_percent) + "%"]]) + (x.draft.days ? strip(s, x.draft, true) : ""));
     }
     const cells = (r) => cell("Expected sales", r.sales, money) + cell("Recommended", r.hours, big) + cell("Published", r.published, (v) => (v ? big(v) : "None yet"), "Not read yet") + cell("Labor cost", r.cost, money) + cell("Labor", r.percent, pct);
-    return wrap(head(name, all ? "Every store is approved." : done + " of " + rows.length + " stores approved." + (asks ? " Figures assume stores with an unanswered day are open." : ""), move, all ? go("4", "Get the messages") : stuck ? '<button type="button" class="btn btn-primary" data-sr-refresh' + off() + ">Check again</button>" : go("1", "Open the Sunday review")) +
-      table(["Store", "Expected sales", "Recommended", "Published", "Labor cost", "Labor", "Status"], rows.map((x) => "<tr>" + storeLink(x.s) + cells(x) + '<td class="sr-status">' + E(x.status) + "</td></tr>").join("") + (t.stores > 1 ? '<tr class="sr-total"><th scope="row">All ' + t.stores + "</th>" + cells(t) + "<td></td></tr>" : "")));
+    return wrap(head(name, all ? "Every store is approved." : done + " of " + rows.length + " stores approved." + (asks ? " Figures assume stores with an unanswered day are open." : ""), move, settle) + first(C.grouped(data.stores, choice)) +
+      table(["Store", "Expected sales", "Recommended", "Published", "Labor cost", "Labor", "Status"], C.byNeed(rows).map((x) => "<tr>" + storeLink(x.s) + cells(x) + '<td class="sr-status"><b>' + E(x.d.group === "missing" ? "Not planned yet" : x.status) + "</b> " + E(x.d.group === "approved" ? "" : x.d.group === "waiting" ? C.blank(x.s) : C.storeLine(x.s, x.d).replace("This one needs your choice. ", "")) + "</td></tr>").join("") + (t.stores > 1 ? '<tr class="sr-total"><th scope="row">All ' + t.stores + "</th>" + cells(t) + "<td></td></tr>" : "")));
   }
   function monthPlan() {
     const m = month.key, title = (only ? data.stores[0].name + ", " : "Labor plan, ") + new Date(m + "-01T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }), move = turn("data-sr-month", -1, "Previous month", "←") + turn("data-sr-month", 1, "Next month", "→");
@@ -221,7 +242,7 @@
     else if (tab === "month") page.innerHTML = top + monthPlan() + tail;
     else {
       const groups = C.grouped(data.stores, choice);
-      page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + (only ? "" : ".") + "</h1><p>Nothing goes to a manager until you approve it and copy their message.</p></div>" + progress(groups) + ({ 1: lastWeek, 2: sales, 3: () => hoursStep(groups), 4: messages, setup: settings, about: sources })[tab]() + tail;
+      page.innerHTML = top + '<div class="sr-head"><h1>' + E(data.headline) + (only ? "" : ".") + "</h1><p>Nothing goes to a manager until you approve it and copy their message.</p></div>" + (tab === "1" ? first(groups) : "") + progress(groups) + ({ 1: lastWeek, 2: sales, 3: () => hoursStep(groups), 4: messages, setup: settings, about: sources })[tab]() + tail;
     }
     if (id) { const el = document.getElementById(id); el?.focus({ preventScroll: true }); if (caret !== null && el?.setSelectionRange) el.setSelectionRange(caret, caret); }
   }
@@ -253,13 +274,13 @@
   // One change at a time, and the page always ends on what the server says was saved.
   async function run(label, id, fn) {
     if (busy) return;
-    const from = scope, held = page.contains(document.activeElement) ? document.activeElement.id : "";
+    const from = scope, at = page.contains(document.activeElement) ? document.activeElement : null, held = at?.closest?.(".sr-first") ? "sr-first" : at?.id || "";
     busy = label; status = ""; if (id) delete errors[id]; render();
     try { await flush(); if (from === scope) await fn(); } catch (error) { if (from === scope) { if (id) errors[id] = error.message; else failure = error.message; } }
     const kept = failure;
     try { if (from === scope) await load(); } catch (error) { if (from === scope) failure = error.message; }
     if (from !== scope) return;
-    failure ||= kept; busy = ""; render(); (document.getElementById(id ? "sr-" + id : held) || document.getElementById("sr-step-" + tab))?.focus({ preventScroll: true });
+    failure ||= kept; busy = ""; render(); (document.getElementById(id && held !== "sr-first" ? "sr-" + id : held) || document.getElementById("sr-step-" + tab))?.focus({ preventScroll: true });
   }
   /** picks: open, closed or null (ask again) for one date, by store. A new answer drops that store's edits, because its days are drafted again. */
   function answer(date, picks) {
@@ -282,15 +303,23 @@
   }
   // key is a group, or one store in it when a person chose its hours.
   function approve(key, only = null) {
-    const group = (C.grouped(data.stores, choice).find((g) => g.key === key)?.stores || []).filter((x) => (only ? x.s.wallet_id === only : key !== "judgment")), stuck = group.filter((x) => x.s.wallet_id in editing && editing[x.s.wallet_id].some((t) => C.dayHours(t) === null)), ask = group.filter((x) => { const why = C.reasonFor(x.s, x.d); return why.needed && !why.automatic; });
+    const groups = C.grouped(data.stores, choice), group = (key === "all" ? C.clear(groups) : groups.find((g) => g.key === key)?.stores || []).filter((x) => (only ? x.s.wallet_id === only : key !== "judgment")), stuck = group.filter((x) => x.s.wallet_id in editing && editing[x.s.wallet_id].some((t) => C.dayHours(t) === null)), ask = group.filter((x) => { const why = C.reasonFor(x.s, x.d); return why.needed && !why.automatic; });
     if (!group.length) return;
-    if (stuck.length) { for (const x of stuck) errors[x.s.wallet_id] = "Enter hours for each day."; return render(); }
+    if (stuck.length) { for (const x of stuck) errors[x.s.wallet_id] = "Enter hours for each day."; tab = "3"; return render(); }
+    if (ask.length) tab = "3";
     for (const x of ask) asking[x.s.wallet_id] ??= {};
     const go = group.filter((x) => !ask.includes(x)); if (!go.length) { render(); return document.getElementById("why-" + ask[0].s.wallet_id)?.focus(); }
     return run("Approving…", "", async () => {
       const from = scope; let ok = 0; for (const { s, d } of go) { if (from !== scope) return; try { await save(s, d); ok++; } catch (error) { errors[s.wallet_id] = error.message; } }
-      status = plural(ok, "store") + " approved." + (ask.length ? " " + C.list(ask.map((x) => x.s.name)) + " needs a reason first." : "") + (ok < go.length ? " The others say why above." : "");
+      status = plural(ok, "store") + " approved." + (ask.length ? " " + C.list(ask.map((x) => x.s.name)) + " needs a reason first." : "") + (ok < go.length ? " " + (go.length - ok) + " not approved, with the reason above." : "");
     });
+  }
+  /** One of a store's options. One that closes a day is saved as that answer and the week is drafted again, so it is not approved yet. */
+  function pickOption(id, key) {
+    const o = draft(find(id)).options.find((v) => v.key === key); if (!o) return false;
+    if (!o.closed) { clear(id); of(id).option = o.key; return true; }
+    run("Drafting the hours…", id, async () => { const now = answerOf(id); closed[id] = [...now.closed_dates, ...o.closed]; opened[id] = now.open_dates.filter((d) => !o.closed.includes(d)); clear(id); await keep(id); if (!unsaved) { delete closed[id]; delete opened[id]; } });
+    return false;
   }
   page.addEventListener("click", (event) => {
     const el = event.target.closest("button"); if (!el) return; const x = el.dataset, has = (name) => name in x;
@@ -303,6 +332,7 @@
     if (has("srRetry")) return held && open(...held.args);
     if (has("srLeave")) return held?.leave();
     if (x.srGoto === "payroll") return flush().then(() => switchTab("payroll"));
+    if (has("srChoose")) return pickOption(x.srChoose, x.key) ? approve("judgment", x.srChoose) : null;
     if (has("srApprove")) return approve("judgment", x.srApprove);
     if (has("srGoto")) { tab = x.srGoto; status = ""; if (tab === "month") readMonth(month?.key || week.slice(0, 7)); if (tab === "setup") { delete errors["goals" + only]; readGoals(); } render(); (page.querySelector(".sr-nav") || page).scrollIntoView({ block: "start" }); return document.getElementById("sr-step-" + tab).focus({ preventScroll: true }); }
     if (has("srScope")) { scopes[x.srScope] = x.store; return render(); }
@@ -338,7 +368,7 @@
     const t = event.target, x = t.dataset;
     if (x.srSales) { const id = x.srSales, v = C.amount(t.value); typed[id] = t.value; if (v === null) { errors["sales" + id] = "Enter a dollar amount."; } else { delete errors["sales" + id]; of(id).sales = v; keepSoon(id); } return render(); }
     if (x.srDayhours) { const id = x.srDayhours; editing[id][Number(x.i)] = t.value; const v = editing[id].map(C.dayHours); if (!v.includes(null)) { of(id).days = v; delete errors[id]; } return render(); }
-    if (x.srOption) { const id = x.srOption, o = draft(find(id)).options.find((v) => v.key === t.value); if (o.closed) { const picks = o.closed; return run("Drafting the hours…", id, async () => { const now = answerOf(id); closed[id] = [...now.closed_dates, ...picks]; opened[id] = now.open_dates.filter((d) => !picks.includes(d)); clear(id); await keep(id); if (!unsaved) { delete closed[id]; delete opened[id]; } }); } clear(id); of(id).option = o.key; return render(); }
+    if (x.srOption) { pickOption(x.srOption, t.value); return render(); }
     if (t.form?.dataset.srGoals) { typed[t.name + t.form.dataset.srGoals] = t.value; return; }
     if (t.name === "reason") asking[t.form.dataset.srReason].reason = t.value; if (t.name === "manager_name") typed["mgr" + t.form.dataset.srStore] = t.value; if (t.name === "normal_day_hours") typed["norm" + t.form.dataset.srStore] = t.value;
     if (x.srMessage) { const m = notes().ready.find((v) => v.key === x.srMessage); edits[m.key] = { base: m.text, text: t.value }; }

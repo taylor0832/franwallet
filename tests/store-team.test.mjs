@@ -52,3 +52,7 @@ test('pay shows only when it is part of the login, one payday at a time, and a m
   const html = F.core.storesHtml({ issues, at: 'b', pays: true, pay }, today);assert.match(html, /\$612\.50/);assert.match(html, /Not listed/);assert.match(html, /&lt;i&gt;Kim/);assert.doesNotMatch(html, /\$99|\$0/);
   assert.match(F.core.storesHtml({ issues, at: 'b', pays: true, pay, payday: '2026-12-182026-12-05' }, today), /\$99\.00/);assert.match(F.core.storesHtml({ issues, at: 'b', pays: true, pay: null }, today), /couldn’t be read/);
 });
+test('the button on a limited Home names their stores, not the dashboard they don’t have', () => {
+  const src = readFileSync(new URL('../fran-home.js', import.meta.url), 'utf8');
+  assert.match(src, /x\.runs && !x\.preview \? B\('board', 'Open your stores', 'plain', 'data-route="stores"'\)/);
+});

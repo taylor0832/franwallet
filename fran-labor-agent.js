@@ -17,7 +17,7 @@
   document.addEventListener("click", (event) => { if (event.target.closest("[data-la-open]")) open(); });
   // The button on every Payroll page, including one store reached through team access. The shell redraws that header, so it is put back when it goes.
   function ensureEntry() {
-    const heading = document.querySelector("#page-payroll .main-hdr"); if (!heading || heading.querySelector("[data-la-open]")) return;
+    const heading = document.querySelector("#page-payroll .main-hdr"); if (!heading || heading.querySelector("[data-la-open]") || document.querySelector("#page-payroll :is(.fsf-card,.fsf-foot) [data-la-open], #wallet-payroll:is([data-view=months],[data-view=books])")) return;
     const button = document.createElement("button"); button.className = "btn btn-primary"; button.dataset.laOpen = ""; button.textContent = "Plan next week"; heading.append(button);
   }
   ensureEntry(); window.addEventListener("fran:location", ensureEntry);

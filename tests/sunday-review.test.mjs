@@ -34,7 +34,7 @@ test('typed dollars and hours are read as people write them, and nonsense is ref
 });
 test('going over the labor goal needs a reason, filled in only when the rules or a picked option explain it', () => {
   const s = store('A'), over = store('B', [20, 20, 20, 20, 0, 35]);
-  assert.equal(C.reasonFor(s, draft(s)).needed, false);assert.match(C.reasonFor(store('C', [15, 15, 15, 15, 15, 28]), draft(store('C', [15, 15, 15, 15, 15, 28]))).automatic, /Within 4 hours of the 100-hour guide/);
+  assert.equal(C.reasonFor(s, draft(s)).needed, false);assert.match(C.reasonFor(store('C', [15, 15, 15, 15, 15, 28]), draft(store('C', [15, 15, 15, 15, 15, 28]))).automatic, /Within 4 hours of the 100 hours its sales pay for/);
   assert.match(C.reasonFor(over, draft(over, {option: 'move'})).automatic, /Move hours to Friday, 115 hours/);assert.deepEqual(C.reasonFor(s, draft(s, {days: [30, 30, 30, 30, 30, 30, 0]})), {needed: true, automatic: null});
   const low = store('D', [18, 18, 18, 18, 18, 20], {}, {minimum_hours: 110});assert.match(C.reasonFor(low, draft(low)).automatic, /^Minimum crew/);
 });

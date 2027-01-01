@@ -77,14 +77,14 @@ const B = (act, label, cls = '', extra = '') => `<button type="button" class="fc
 const CHECK = '<p class="fcc-check">These amounts are estimates, still being checked against the bank. Check each store before you ask anyone for money.</p>', on = (d, today) => d <= today ? 'today' : `by ${nice(d)}`;
 const row = (act, key, title, note, value, late) => `<li><button type="button" data-c="${act}" ${id(key)}><span><b>${E(title)}</b><small class="${late ? 'fcc-late' : ''}">${E(note)}</small></span><strong>${value}</strong></button></li>`;
 function listHtml(x, ui) {
-  const open = [], needs = [], fine = [], old = [], lost = [], all = x.companies.map((co) => ({ co, p: plan(co, x) })), set = all.filter((a) => a.p.ready && a.p.total), busy = all.some((a) => a.p.waiting);
+  const open = [], needs = [], fine = [], old = [], lost = [], todo = [], all = x.companies.map((co) => ({ co, p: plan(co, x) })), set = all.filter((a) => a.p.ready && a.p.total), busy = all.some((a) => a.p.waiting);
   for (const { co, p } of all) {
     const name = short(co.name);
     for (const c of co.calls) { const left = owed(c);if (c.status === 'open') open.push(row('call', c.id, name, left ? `${usd(received(c))} of ${usd(c.total_cents)} received. Needed by ${nice(c.needed_by)}` : 'Every part is in', left ? usd(left) + ' owed' : 'All in', left && c.needed_by < x.today));else old.push(row('call', c.id, name, `${nice(c.created_at.slice(0, 10))}. ${c.status === 'done' ? 'Received in full' : 'Cancelled'}`, usd(c.total_cents))); }
-    lost.push(...p.unknown.map((r) => short(r.name)));
+    if (p.ready) lost.push(...p.unknown.map((r) => short(r.name)));
     if (p.waiting) needs.push(`<li class="fcc-quiet" role="status">Checking ${E(name)}…</li>`);
     else if (p.total) needs.push(row(p.ready ? 'draft' : 'setup', co.id, name, p.ready ? `${count(p.asked.length, 'store')} below the cash floor. First money needed ${on(p.days[0].date, x.today)}` : 'Add the cash floor and the owners first', usd(p.total)));
-    else if (!p.ready) needs.push(row('setup', co.id, name, 'Add the cash floor and the owners', 'Set up'));
+    else if (!p.ready) todo.push(row('setup', co.id, name, 'Add the cash floor and the owners', 'Set up'));
     else if (p.unknown.length < p.rows.length) fine.push(co);
   }
   const first = set.map((a) => a.p.days[0].date).sort()[0], total = sum(set, (a) => a.p.total), soon = sum(set, (a) => sum(a.p.days.filter((d) => d.date === first), (d) => d.cents)), people = new Set(set.flatMap((a) => a.co.owners.map((o) => o.name.trim().toLowerCase()))).size;
@@ -92,7 +92,7 @@ function listHtml(x, ui) {
   const box = (h, l) => l.length ? `<section><h2>${h}</h2><ul class="fcc-list">${l.join('')}</ul></section>` : '';
   return wrap(`${x.demo ? '<p class="fcc-quiet">Made-up companies. Nothing here is real.</p>' : ''}<h1 tabindex="-1">Capital calls</h1>${set.length || busy ? CHECK : ''}${lead}
     <div class="fcc-acts" role="group" aria-label="How far ahead">${[7, 14].map((n) => `<button type="button" class="fcc-btn" data-c="days" data-n="${n}" aria-pressed="${x.days === n}">Next ${n} days</button>`).join('')}</div>
-    ${oops(ui)}${box('Waiting for money', open)}${box('Needs money', needs)}${lost.length ? `<p class="fcc-late">No answer for ${E(and(lost))}, so ${lost.length === 1 ? 'it is' : 'they are'} not in these totals.</p>` : ''}
+    ${oops(ui)}${box('Waiting for money', open)}${box('Needs money', needs)}${box('Not set up yet', todo)}${lost.length ? `<p class="fcc-late">No answer for ${E(and(lost))}, so ${lost.length === 1 ? 'it is' : 'they are'} not in these totals.</p>` : ''}
     ${fine.length ? `<section><h2>Above the floor</h2><ul class="fcc-list">${fine.map((c) => row('setup', c.id, short(c.name), 'No call needed', 'Floor and owners')).join('')}</ul></section>` : ''}${!x.companies.length ? '<p class="fcc-quiet">You don’t own or co-manage a store here yet.</p>' : ''}${box('Past calls', old)}`);
 }
 const lines = (l) => `<ul class="fcc-lines">${l.map(([a, b, c]) => `<li><span>${E(a)}${c ? `<small>${E(c)}</small>` : ''}</span><b>${b}</b></li>`).join('')}</ul>`;

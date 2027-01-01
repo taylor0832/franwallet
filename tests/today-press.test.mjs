@@ -148,3 +148,17 @@ test('the made-up Today opens the same bill and the same job', { skip }, async (
     await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
   } finally { await s.close(); }
 });
+test('the new Today is off without its address, and with it works from the signed-in owner’s own records without sending', { skip }, async () => {
+  const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('#fran-work').count(), 0); } finally { await plain.close(); }
+  const s = await signedIn('new=1');try {
+    await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
+    assert.match(await s.page.textContent('#fran-work h1'), /things need you/);
+    await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
+    const before = s.sent.length;await s.page.click('.fwk-card [data-fwk="paid"]');await s.page.waitForSelector('.fwk-note');assert.match(await s.page.textContent('.fwk-note'), /didn’t move any money/);
+    await s.page.click('[data-fwk="undo"]');await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
+    assert.deepEqual(s.sent.slice(before).filter((b) => b.action === 'save_item').map((b) => b.status), ['done', 'open']);
+    await s.page.click('.fwk-peek >> text=Reconnect the bank');await s.page.click('.fwk-card [data-fwk="begin"]');await reach(s.page, 'page-banking');assert.equal(await s.page.isVisible('#fran-work'), false);
+    await s.page.click('.fwk-return');await s.page.click('#fran-work nav [data-fwk="work"]');assert.match(await s.page.textContent('#fran-work h1'), /jobs open/);
+    assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
+  } finally { await s.close(); }
+});

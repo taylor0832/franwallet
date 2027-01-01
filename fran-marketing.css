@@ -17,3 +17,5 @@
 .fw-choice input:focus-visible+span{outline:3px solid var(--fw-coral);outline-offset:2px}
 .fw-fields .fw-choice{grid-column:1/-1;margin:0}
 fieldset#journey.fw-choice{display:flex;width:auto;max-width:none;padding:0;border:0;border-radius:0;background:none;margin:0 0 1rem}
+
+.fw-public .fw-qa{padding:18px 0;border-top:1px solid var(--fw-line)}.fw-public .fw-qa h3{margin:0 0 6px;font-size:1.05rem;line-height:1.4}.fw-public .fw-qa p{margin:0;color:var(--fw-muted)}

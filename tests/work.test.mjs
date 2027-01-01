@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-work.js'), window = {};
 globalThis.document = { querySelector: () => null, getElementById: () => null, body: null };globalThis.location = { search: '' };
-new Function('window', read('fran-home.js'))(window);new Function('window', src)(window);
+new Function('window', 'sb', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', read('fran-desk.js'))(window);new Function('window', read('fran-home.js'))(window);new Function('window', src)(window);
 const { build, followUp, nudge } = window.FranWork.core, day = '2027-01-01';
 const letter = { to: 'your insurance broker', subject: 'Policy renewal', text: 'Hi,\n\nPlease send the renewal.\n\nThanks' };
 const job = (id, x = {}) => ({ id, title: 'Check the insurance at Eastgate', why: 'Ended Dec 20', say: 'Ask the broker.', read: 'Checked 4 stores', list: [{ name: 'Eastgate', note: 'Ended Dec 20' }], draft: letter, ...x }), x = (o) => ({ today: day, ...o });
@@ -125,7 +125,7 @@ test('an email joins its bill only when sender, store and details agree, and is 
 test('your own test message and emails about saved loans stay off Work; an email job is named for what to do', () => {
   const mail = (id, o = {}) => ({ id, kind: 'email', from: 'Pat', email: 'pat@example.com', subject: 'Subject ' + id, status: 'open', owner_id: 'me', ...o });
   const box = { me: 'me', names: [], people: [], open: [mail('loan', { from: 'Ridge Lending', subject: 'Contract 55512345 payment notice', hint: { do: 'pay', store: 'Harbor' } }), mail('loan-like', { from: 'Ridge Lending', subject: 'Contract 99900011 payment notice', hint: { do: 'pay' } }), mail('named', { hint: { do: 'pay', title: 'Check the payment Pat says is missing' } }), mail('reply', { needs: 'reply' }), mail('save', { hint: { do: 'save' } })], waiting: [mail('self', { status: 'waiting', email: 'Owner@Example.com', subject: 'Trying it out' }), mail('out', { status: 'waiting' })] };
-  const l = build(x({ email: 'owner@example.com', loans: [{ ref: '555-12345', lender: 'Ridge Lending', store: 'Harbor' }], box }), [{ id: 'mail-self', mail: 'self', title: 'Trying it out' }, { id: 'mail-reply', mail: 'reply', title: 'Subject reply', why: 'Email from Pat' }]), all = [...l.need, ...l.hand], by = Object.fromEntries(all.map((j) => [j.id, j]));
+  const l = build(x({ email: 'owner@example.com', loans: [{ reference: '55512345', lender: 'Ridge Lending' }], box }), [{ id: 'mail-self', mail: 'self', title: 'Trying it out' }, { id: 'mail-reply', mail: 'reply', title: 'Subject reply', why: 'Email from Pat' }]), all = [...l.need, ...l.hand], by = Object.fromEntries(all.map((j) => [j.id, j]));
   assert.ok(!by['mail-self'], 'a note waiting on your own address is not out with anyone');assert.ok(by['mail-out']);assert.ok(!by['mail-loan']);assert.equal(l.loans, 1);assert.ok(by['mail-loan-like'], 'a number that is not a saved loan stays');
   assert.equal(by['mail-named'].title, 'Check the payment Pat says is missing');assert.equal(by['mail-reply'].title, 'Answer Pat');assert.equal(by['mail-save'].title, 'Save what Pat sent');assert.equal(by['mail-loan-like'].title, 'Check what Ridge Lending says is owed');assert.match(by['mail-save'].short, /“Subject save”/);
   for (const j of all) assert.doesNotMatch(j.title, /^Subject /, 'no job is named by a raw subject line');
@@ -136,4 +136,8 @@ test('while the stores are still being read, neither page counts jobs', () => {
   assert.match(workHtml(l, empty, ui), /Reading your stores\./);assert.doesNotMatch(workHtml(l, empty, ui), /jobs? open/);assert.doesNotMatch(todayHtml(l, empty, ui), /\b(0|no) jobs? open/i);assert.match(todayHtml(l, empty, ui), /Still reading your stores/);
   const some = x({ loading: true, team: { me: 'me', people: [], items: [{ id: 'b', kind: 'bill', title: 'Pay the locksmith', status: 'open' }] } }), part = build(some, []);assert.match(workHtml(part, some, ui), /Still reading your stores\./);assert.match(workHtml(part, some, ui), /Pay the locksmith/);assert.doesNotMatch(workHtml(part, some, ui), /jobs open/);
   const ready = x({}), done = build(ready, []);assert.match(workHtml(done, ready, ui), /0 jobs open, 0 finished/);
+});
+test('a bill waiting on funds says so, the same as Invoices, and is not called Asked', () => {
+  const { fundsNotes } = window.FranDesk.core, i = { id: 'f', kind: 'bill', title: 'Pay the sign maker', vendor: 'Bright Signs', status: 'waiting', amount_state: 'agreed', amount_cents: 80000 };i.notes = fundsNotes(i, '2027-01-08', '');
+  const j = build(x({ team: { me: 'me', people: [], items: [i] } }), []).hand[0];assert.equal(j.step, 1);assert.match(j.short, /waiting on funds, expect to pay Jan 8/);assert.doesNotMatch(j.short, /Waiting on Bright|no message on record/);
 });

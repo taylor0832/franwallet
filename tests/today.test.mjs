@@ -100,7 +100,7 @@ test('finished items show the day they were paid, and can be undone', async () =
 // ---------- invoices ----------
 test('invoices: what is owed, to whom, by which store and when; only agreed amounts are in a total', async () => {
   const { v, team } = await teamPage(), page = billsHtml(v, ui({ team }));
-  assert.match(page, /<h1[^>]*>\$1,234\.50 to pay, all of it late<\/h1>/);assert.equal((page.match(/Do this first/g) || []).length, 1);
+  assert.match(page, /<h1[^>]*>\$1,234\.50 to pay, all of it late<\/h1>/);assert.equal((page.match(/Pay this one/g) || []).length, 1);
   const late = page.slice(page.indexOf('<span>Late</span>')).split('</section>')[0];for (const x of ['Pipe Co', '$1,234.50', 'Northside', 'Was due']) assert.ok(late.includes(x), x);
   const rest = page.slice(page.indexOf('<span>Not settled yet</span>')).split('</section>')[0];for (const x of ['Reed Law', '$4,800.00', 'Lakeview Center', 'In dispute', 'No amount', '$5,712.00 that isn’t in the total above']) assert.ok(rest.includes(x), x);
   assert.ok(!page.includes('Replace the walk-in door seal'), 'to-dos stay on the team list');
@@ -212,16 +212,49 @@ test('a due date is buttons, and a date of its own shows as one', () => {
   const { pickDay } = window.FranDesk.core, out = pickDay('2026-12-29', '2027-01-06');assert.match(out, /data-when="2026-12-30"[^>]*>Tomorrow/);assert.match(out, /data-when="2027-01-04"[^>]*>Next Monday/);assert.match(out, /data-when="2027-01-06" aria-pressed="true">Wed, Jan 6/);assert.match(out, /value="2027-01-06" hidden/);
   assert.ok(!pickDay('2027-01-03').includes('Next Monday'));assert.equal((pickDay('2026-12-29').match(/aria-pressed="true"/g) || []).length, 1);
 });
-test('an agreed bill shows who to pay, how much, the reference and the bill before "Mark paid"', async () => {
+test('an agreed bill shows who to pay, how much, the reference and the bill before "I’ve paid this"', async () => {
   const { v, team } = await teamPage(), page = (x) => billsHtml(v, ui({ team, ...x })), top = page({}).split('fdk-bar')[0];
-  for (const x of ['Pay to', 'Pipe Co', '$1,234.50', 'A-77', 'No copy linked here', 'Ask how to pay', 'call a number you already have']) assert.ok(top.includes(x), x);assert.ok(top.indexOf('Pay to') < top.indexOf('Mark paid'));assert.equal((top.match(/fdk-main/g) || []).length, 1);
+  for (const x of ['Pay to', 'Pipe Co', '$1,234.50', 'A-77', 'No copy linked here', 'Ask how to pay', 'call a number you already have']) assert.ok(top.includes(x), x);assert.ok(top.indexOf('Pay to') < top.indexOf('I’ve paid this'));assert.equal((top.match(/fdk-main/g) || []).length, 1);
   team.items.find((i) => i.id === 'b1').source_url = 'https://example.com/bill';const linked = page({}).split('fdk-bar')[0];assert.match(linked, /href="https:\/\/example.com\/bill"/);assert.ok(!linked.includes('Ask how to pay'));
   assert.ok(!page({ item: 'b2' }).split('fdk-bar')[0].includes('Pay to'), 'not before the amount is agreed');
 });
 test('emails that look like bills are offered once; private ones and ones already listed are not', async () => {
   const { v, team } = await teamPage(), { maybeBills } = window.FranDesk.core, m = (x) => ({ id: 'e', kind: 'email', held: null, from: 'Clear <b>', email: 'b@example.com', subject: 'Fwd: Invoice 9', title: 'x', ...x }), of = (l) => maybeBills({ open: l, waiting: [] }, team).length;
-  assert.equal(of([m()]), 1);assert.equal(of([m({ held: 'legal' })]), 0);assert.equal(of([m({ subject: 'Lunch' })]), 0);assert.equal(of([m({ subject: 'Statement of Information' })]), 0);team.ended.push({ title: 'Invoice 9' });assert.equal(of([m()]), 0);assert.equal(maybeBills({ open: [m({ subject: 'Payment due on contract 555-12345' })], waiting: [] }, team, [{ reference: '55512345' }]).length, 0, 'an email about a saved loan is not a new bill');assert.equal(maybeBills({ open: [m({ subject: 'Payment due on contract 999-00011' })], waiting: [] }, team, [{ reference: '55512345' }]).length, 1);
+  assert.equal(of([m()]), 1);assert.equal(of([m({ held: 'legal' })]), 0);assert.equal(of([m({ subject: 'Lunch' })]), 0);assert.equal(of([m({ subject: 'Statement of Information' })]), 0);team.ended.push({ title: 'Invoice 9' });assert.equal(of([m()]), 0);
   team.items = [];team.ended = [];team.totals = { agreed: 0, unsettled: 0, no_amount: 0 };const page = billsHtml(v, ui({ team, box: { open: [m()], waiting: [] } }));assert.match(page, /This email may be a bill/);assert.ok(!page.includes('No invoices yet') && !page.includes('Clear <b>'));assert.equal((page.match(/fdk-main/g) || []).length, 1);
+});
+test('an email about a saved loan is never offered as a bill; a number nobody saved still is', async () => {
+  const { v, team } = await teamPage(), { loanOf, maybeBills } = window.FranDesk.core, loans = [{ lender: 'Sample Equipment Credit Corp', reference: 'Loan 70000123' }, { lender: 'Oak Capital (Some Bank)', reference: 'Loan 21118. Two borrowers.' }, { lender: 'Chase', reference: 'Credit line ending 9001' }, { lender: 'A Person', reference: 'Store loan (ABC 1)' }];
+  const m = (subject, email = 'x@sampleequipmentcredit.com') => ({ id: subject, kind: 'email', held: null, from: email, email, subject, title: subject }), lender = (...a) => loanOf(m(...a), loans)?.lender;
+  assert.equal(lender('Invoice 70000123'), 'Sample Equipment Credit Corp');assert.equal(lender('Fwd: Invoice 70000123', 'someone@example.com'), 'Sample Equipment Credit Corp');assert.equal(lender('Payment due'), 'Sample Equipment Credit Corp');
+  assert.equal(lender('Invoice 70009999'), undefined, 'the same lender, an account nobody saved');assert.equal(lender('Invoice 21118', 'billing@pipes.example'), undefined, 'a short number from someone else is their own');assert.equal(lender('Statement 21118 payment due', 'x@oakcapital.com'), 'Oak Capital (Some Bank)');
+  assert.equal(lender('Card payment due', 'x@chase.com'), undefined, 'a big bank sends more than loans');assert.equal(lender('Payment due, account 9001', 'x@chase.com'), 'Chase');assert.equal(lender('Invoice 1', 'a@gmail.com'), undefined);
+  const box = { open: [m('Invoice 70000123'), m('Invoice 5518', 'billing@harborplumbing.example')], waiting: [] };assert.equal(maybeBills(box, team, loans).map((x) => x.id).join(), 'Invoice 5518');
+  const page = (x) => billsHtml(v, ui({ team, box, ...x }));assert.ok(!page({ loans }).includes('70000123'));assert.ok(!page({ loans: 'wait' }).includes('may be a bill'), 'nothing is offered before the loans are read');assert.match(page({ loans: null }), /couldn’t check these against your saved loans/);
+  team.items[0].invoice_no = 'No. 82552';assert.equal(maybeBills({ open: [m('Past due 82552', 'a@pipes.example')], waiting: [] }, team).length, 0, 'already on the list by its number');
+});
+test('a sender is named plainly, and a name worked out from an address shows the address', async () => {
+  const { v, team } = await teamPage(), { senderOf } = window.FranDesk.core, loans = [{ lender: 'Sample Equipment Credit Corp', reference: '1' }], name = (from, email = from) => senderOf({ from, email }, team, loans).name;
+  assert.equal(name('Pat Lee', 'pat@example.com'), 'Pat Lee');assert.equal(name('customerservice@sampleequipmentcredit.com'), 'Sample Equipment Credit Corp');assert.equal(name('billing@mail.harborplumbing.com'), 'Harbor Plumbing');assert.equal(name('Billing', 'billing@acme-signs.co.uk'), 'Acme Signs');assert.equal(name('dana.reed7@gmail.com'), 'Dana Reed');assert.equal(name('x@pipeco.example'), 'Pipe Co');assert.equal(name('', ''), 'Unknown sender');
+  const page = billsHtml(v, ui({ team, box: { open: [{ id: 'e', kind: 'email', held: null, from: 'billing@harborplumbing.example', email: 'billing@harborplumbing.example', subject: 'Invoice 5518', title: 'x' }], waiting: [] } }));assert.match(page, /<b>Harbor Plumbing<\/b><small>Invoice 5518 · from billing@harborplumbing\.example/);
+});
+test('the page says what it is for, and every button on a bill says what it does', async () => {
+  const { v, team } = await teamPage(), b = team.items.find((i) => i.id === 'b1');Object.assign(b, { amount_state: 'unchecked' });team.totals = { agreed: 0 };const page = billsHtml(v, ui({ team })), card = page.split('fdk-bar')[0];
+  assert.match(page, /to check<\/h1>/);assert.match(page, /one at a time and say which ones you owe/);assert.match(card, /Do you owe this\?/);
+  for (const x of ['Yes, we owe this', 'We owe it, but can’t pay yet', 'No, this isn’t right', 'Decide later', 'Ask them about it', 'Fix the details']) assert.ok(card.includes(x), x);
+  const acts = [...card.matchAll(/data-act="(\w+)" aria-describedby="way-\1">[^<]+<\/button><span id="way-\1">[^<]{15,}<\/span>/g)].length;assert.equal(acts, (card.match(/<li>/g) || []).length);assert.equal((card.match(/fdk-main/g) || []).length, 1);
+});
+test('a bill left for later stays on the list, and the next one comes up', async () => {
+  const { v, team } = await teamPage(), { nextBill } = window.FranDesk.core, first = nextBill(team), open = team.items.filter((i) => i.kind === 'bill' && i.status === 'open' && i.amount_state !== 'disputed').map((i) => i.id);
+  assert.notEqual(nextBill(team, [first.id])?.id, first.id);const page = billsHtml(v, ui({ team, later: open }));assert.match(page, /That’s all for now/);assert.match(page, /Go through them now/);assert.match(page, /Left for later/);for (const id of open) assert.ok(page.includes(`data-item="${id}"`), id);
+});
+test('a bill that waits on funds says so to everyone, keeps its notes, and still counts as owed', async () => {
+  const { fundsOf, fundsNotes, plainNotes } = window.FranDesk.core, api = demo(), v = await api({ action: 'view' }), before = await api({ action: 'team' }), b = { ...before.items.find((i) => i.id === 'b1'), notes: 'By check.\nSecond line.' };
+  const notes = fundsNotes(b, '2027-01-15', ' After   Friday · deposit '), set = { ...b, status: 'waiting', notes };assert.equal(notes, 'Waiting on funds · expect to pay Jan 15, 2027 · After Friday · deposit\nBy check.\nSecond line.');
+  assert.deepEqual({ ...fundsOf(set) }, { on: '2027-01-15', say: 'After Friday · deposit' });assert.equal(plainNotes(set), b.notes);assert.equal(plainNotes({ notes: fundsNotes(set, '', '') }), b.notes, 'changing it never stacks a second line');assert.deepEqual({ ...fundsOf({ ...set, notes: 'Waiting on funds' }) }, { on: '', say: '' });assert.equal(fundsOf({ ...set, notes: 'By check.' }), null);
+  const team = await api({ action: 'save_item', item_id: 'b1', version: b.version, amount_state: 'agreed', status: 'waiting', notes });assert.equal(team.totals.agreed_cents, before.totals.agreed_cents);
+  const page = billsHtml(v, ui({ team, item: 'b1' }));assert.match(page, /\$1,234\.50 to pay/);assert.match(page, /We owe this\. Waiting on funds, expect to pay/);assert.match(page, /We can pay it now/);assert.ok(!page.includes('Waiting on funds ·'));
+  const form = billsHtml(v, ui({ team, item: 'b1', funds: { id: 'b1', on: '', say: '<b>', problem: '' } }));assert.match(form, /data-form="funds"/);assert.ok(!form.includes('<b>"'));
 });
 test('a reply that asks for a month of sales comes with the figure, and a store they name limits it', () => {
   const { salesFill } = window.FranDesk.core, rows = ['Lakeview', 'Harbor'].map((name) => ({ wallet: { name } })), asked = [], sales = (r, day, month, only) => { asked.push(only);return { label: month + ' 2026', amount: '$9,000', stores: 1, of: only ? 1 : 2, out: only ? [] : ['Harbor'] }; };

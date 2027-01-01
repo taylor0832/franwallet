@@ -451,3 +451,6 @@ body.portfolio-home-active .portfolio-active-page>*:not(#portfolio-home){display
 #portfolio-home .portfolio-parent>summary{min-height:44px;display:flex;align-items:center}
 #portfolio-home .pfx-main .portfolio-metrics.pf-stats.books{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:0}
 #portfolio-home .pfx-main .portfolio-metrics.pf-stats.books strong{font-size:26px}
+
+#portfolio-home .pfx-fine{display:none}#portfolio-home .pfx-layout+.portfolio-setup{margin:24px 0 0}
+@media(max-width:600px){#portfolio-home .pfx-some .pfx-fine{display:flex}#portfolio-home .pfx-some .pfx-pill.on:not(.pfx-fine){display:none}}

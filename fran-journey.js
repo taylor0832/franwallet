@@ -596,12 +596,13 @@ function renderHome(){const dash=$('page-dashboard');let h=$('fj-home')
 wantHome=!!(dash&&loc&&owned()&&profile());if(dash)watchHome(dash)
 if(!wantHome){h?.remove();document.body.classList.remove('fj-home-on');return}
 if(!h){h=document.createElement('section');h.id='fj-home';h.className='fj-home';h.setAttribute('aria-labelledby','fj-home-title')}
-/* Right under the store's heading, so it reads as a small status line rather than a section to scroll to. */
-const anchor=dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const n=readyCount(),next=n<6?order().find(x=>!saved(x)&&due(x))||null:null,pre=stage()==='preopening',why=WHY[pre?'preopening':'operating']
 document.body.classList.add('fj-home-on');h.dataset.complete=String(n===6)
 /* While the company is being set up or is with the formation team (quote, filing, an update to send), that is the owner's next step: the bank account, lease and EIN all wait on it. */
 const fs=window.FranFormation?.status?.(),forming=!!(fs&&fs.walletId===loc.wallet.id&&(fs.withTeam||fs.unfinished)&&fs.phase!=='done')
+/* While a store is being set up, this sits under its heading and leads the page. Once most parts are in, the week's figures lead and it moves to the end. */
+const settled=!pre&&n>=4&&!forming,foot=settled&&dash.querySelector('#wallet-home>.sx-layout')
+const anchor=foot||dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const title=forming?E(fs.title)+'.':n===6?E(loc.wallet.name)+' is fully set up.':next?'Next: '+E(next==='accounting'?'your books':'your '+SLOTS[next].noun)+'.':'Pick up what’s left for '+E(loc.wallet.name)+'.'
 /* With no next step, say exactly where each remaining part stands; never imply a request that wasn't sent. */
 const rest=CANON.filter(x=>!saved(x)).map(status),count=k=>rest.filter(x=>x===k).length

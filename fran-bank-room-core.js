@@ -199,11 +199,14 @@ const accountGrid = (files, through = '') => { const dated = files.filter((f) =>
 const COMMON = new Set(['the', 'llc', 'inc', 'store', 'co', 'company', 'of', 'and', 'new']);
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !COMMON.has(w));
 const spells = (text, name) => { const t = ' ' + words(text).join(' ') + ' ', n = words(name).join(' '); return n.length > 2 && t.includes(' ' + n + ' '); };
+/** "Brand — Place, ST" the way people say it: the place. The state comes back only when two stores share a place name. */
+const place = (name) => String(name || '').replace(/^.{1,40}? — /, '').replace(/, [A-Z]{2}$/, '').trim();
+const callIt = (w, all = []) => all.some((o) => o.id !== w.id && place(o.name) === place(w.name)) ? String(w.name).replace(/^.{1,40}? — /, '') : place(w.name);
 const companyOf = (life) => (life?.records || []).find((r) => r.kind === 'entity')?.data?.name || '';
 /** Files saved under another store that carry this store's name. Only the name is read, so a person opens it before it is used. */
 function elsewhere(id, store, others = []) {
-  const names = [store.name, companyOf(store.life)].filter(Boolean);
-  return others.filter((o) => o.id !== store.id && o.state).flatMap((o) => (o.state.records || []).filter((r) => r.kind === 'document' && r.data && HINTS[id]?.test((r.data.name || '') + ' ' + String(r.data.document_type || '').replace(/_/g, ' ')) && names.some((n) => spells(r.data.name, n)) && ![o.name, companyOf(o.life)].some((n) => n && spells(r.data.name, n))).map((r) => ({ id: r.id, name: r.data.name, store_id: o.id, store: o.name })));
+  const names = [place(store.name), companyOf(store.life)].filter(Boolean);
+  return others.filter((o) => o.id !== store.id && o.state).flatMap((o) => (o.state.records || []).filter((r) => r.kind === 'document' && r.data && HINTS[id]?.test((r.data.name || '') + ' ' + String(r.data.document_type || '').replace(/_/g, ' ')) && names.some((n) => spells(r.data.name, n)) && ![place(o.name), companyOf(o.life)].some((n) => n && spells(r.data.name, n))).map((r) => ({ id: r.id, name: r.data.name, store_id: o.id, store: o.name })));
 }
 const WHO = { current_financials: ['your bookkeeper', 'Profit and loss, and balance sheet', 'the newest monthly profit and loss and balance sheet'], business_returns: ['your tax preparer', 'Filed business tax return', 'the complete filed business tax return, every page'], debt: ['your lender', 'Loan balance and terms', 'the balance today, the monthly payment and the end date'],
   entity: ['whoever set up the company', 'Company papers', 'the papers listed below, signed'], franchise: ['your franchisor', 'Signed franchise agreement', 'the franchise agreement signed by both sides'], lease: ['your landlord', 'Signed lease', 'the signed lease and every amendment'], insurance: ['your insurance agent', 'Current insurance certificates', 'current certificates that name our company and the store address'] };
@@ -264,6 +267,6 @@ function groupTotals(stores) {
   const add = (k) => rows.length ? Math.round(rows.reduce((n, r) => n + r[k], 0) * 100) / 100 : null;
   return { month, label: month ? monthName(month) : null, rows, out, income: add('income'), operating: add('operating'), loans: unknown ? null : loans, shared_loans };
 }
-root.FranBankRoom = { checklist, packageFor, readiness, likely, groupGaps, groupTotals, openStores, markets, groupReady, publishAll, groupMessage, STATES, shelves, accountGrid, elsewhere, request, board, brief, monthName, day };
+root.FranBankRoom = { checklist, packageFor, readiness, likely, groupGaps, groupTotals, openStores, markets, groupReady, publishAll, groupMessage, STATES, shelves, accountGrid, elsewhere, request, board, brief, monthName, day, callIt };
 if (typeof module !== 'undefined') module.exports = root.FranBankRoom;
 })(globalThis);

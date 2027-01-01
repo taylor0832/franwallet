@@ -238,7 +238,7 @@ test('a file nobody has checked waits out of the package', () => {
 const Demo = await import('../scripts/data-room-demo.mjs');
 vm.runInContext('globalThis.window=globalThis;globalThis.escapeHtml=(v)=>String(v??"").replace(/[&<>"\']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"})[c]);', context);
 vm.runInContext(read('fran-room-views.js'), context);
-const Views = context.FranRoomViews, demo = () => Demo.demoStores().map((s) => ({ id: s.wallet.id, name: s.wallet.name, state: s.location, life: s.life })), at = { today: Demo.DAY };
+const Views = context.FranRoomViews, demo = () => Demo.demoStores().map((s) => ({ id: s.wallet.id, name: Bank.callIt(s.wallet), state: s.location, life: s.life })), at = { today: Demo.DAY };
 
 test('a published month-end packet counts as profit and loss with a balance sheet, until it is too old', () => {
   const books = Demo.demoStores()[0].location.books, packet = (m) => store([doc(`CoverPanda published ${m} financial packet — Cookies — Sample.pdf`, 'financial_report')], { books });
@@ -301,4 +301,12 @@ test('store and file names cannot put markup on the page', () => {
 test('the wallet loads the list, then the drawings, then the screens', () => {
   const page = read('wallet.html'), at = ['fran-bank-room-core.js', 'fran-room-views.js', 'fran-bank-room.js'].map((f) => page.indexOf(`src="${f}`));
   assert.ok(at.every((n) => n > 0)); assert.deepEqual(at, [...at].sort((a, b) => a - b));
+});
+test('stores are called by their place, and the state comes back only when two share it', () => {
+  const a = { id: 'a', name: 'Sweet — Harbor, OH' }, b = { id: 'b', name: 'Sweet — Harbor, MI' };
+  assert.equal(Bank.callIt(a, [a]), 'Harbor'); assert.equal(Bank.callIt(a, [a, b]), 'Harbor, OH'); assert.equal(Bank.callIt({ id: 'c', name: 'Sample Store' }), 'Sample Store');
+});
+test('a misplaced file is found by the full wallet name too, the way the live wallets are named', () => {
+  const stores = Demo.demoStores().map((s) => ({ id: s.wallet.id, name: s.wallet.name, state: s.location, life: s.life }));
+  assert.equal(Bank.elsewhere('franchise', stores.find((s) => s.id === 'harbor'), stores).length, 1);
 });

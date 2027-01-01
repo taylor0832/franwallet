@@ -45,15 +45,16 @@ function job() { const { j, list, a, ask } = jobNow();if (!j) { ui.view = 'board
 
 function tabs(on) { return `<nav class="bkr-tabs" aria-label="Data room">${(many_() ? [['board', 'Every store'], ['everywhere', 'Shared links']] : [['home', 'The room'], ['records', 'All files'], ['sharing', 'Sharing']]).map(([id, label]) => `<button type="button" data-k="${id === 'everywhere' ? id : 'tab'}" data-a="${id}" aria-current="${on === id ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`; }
 const mineAsked = () => asked()[state.wallet.id] || {};
-function home() { return note() + Views.room({ name: state.wallet.name, list: list(), asked: mineAsked(), group: own().length > 1 }); }
-const self = () => ({ id: state.wallet.id, name: state.wallet.name, life }), companyName = () => (life?.records || []).find((r) => r.kind === 'entity')?.data?.name || '';
+function home() { return note() + Views.room({ name: called(), list: list(), asked: mineAsked(), group: own().length > 1 }); }
+const called = () => Bank.callIt(state.wallet, own());
+const self = () => ({ id: state.wallet.id, name: called(), life }), companyName = () => (life?.records || []).find((r) => r.kind === 'entity')?.data?.name || '';
 const askFor = (i) => ['ready', 'skip'].includes(i.state) || i.confirm ? null : Bank.request(i.id, [{ ...self(), company: companyName(), item: i }]);
 /** What the email page calls each paper it can find in the mail. */
 const MAIL = { insurance: 'insurance', lease: 'lease', franchise: 'franchise', business_returns: 'tax', bank_statements: 'bank' };
 function item() {
   const i = list().items.find((x) => x.id === ui.item);if (!i) { ui.view = 'home';return home(); }
   const used = new Set(i.files.map((f) => f.id)), by = new Map(docs().map((d) => [d.id, d.data.name || 'Saved file'])), here = i.id === 'bank_statements' ? [] : Bank.likely(state, life, i.id).filter((id) => !used.has(id)).map((id) => ({ id, name: by.get(id) })), others = all.stores.filter((s) => s.state);
-  return note() + Views.item({ i, store: state.wallet.name, here, away: Bank.elsewhere(i.id, self(), others), searched: others.length > 0, group: own().length > 1, ask: askFor(i), asked: mineAsked()[i.id], text: ui.text[i.id], email: !!MAIL[i.id] && typeof window.FranDesk?.openEmail === 'function' });
+  return note() + Views.item({ i, store: called(), here, away: Bank.elsewhere(i.id, self(), others), searched: others.length > 0, group: own().length > 1, ask: askFor(i), asked: mineAsked()[i.id], text: ui.text[i.id], email: !!MAIL[i.id] && typeof window.FranDesk?.openEmail === 'function' });
 }
 function pick() {
   const i = list().items.find((x) => x.id === ui.item), q = ui.query.toLowerCase(), best = Bank.likely(state, life, i.id), rest = docs().filter((d) => (d.data.name || '').toLowerCase().includes(q)), all = q ? rest : rest.filter((d) => best.includes(d.id)).concat(rest.filter((d) => !best.includes(d.id))), shown = all.slice(0, 12);
@@ -139,7 +140,7 @@ function stores() {
   const all = own(), g = ui.group, n = g.picked.size;
   return `${backShare()}${title('Which stores?')}<p>Closed stores and parent companies are left out.</p>
     <div class="bkr-acts">${Bank.markets(all).map((m) => `<button type="button" class="bkr-btn" data-k="market" data-a="${E(m.id)}" aria-pressed="${m.ids.length === n && m.ids.every((id) => g.picked.has(id))}">${E(m.label)}</button>`).join('')}</div>
-    <ul class="bkr-list bkr-ticks">${all.map((w) => tick('store', w.id, g.picked.has(w.id), w.name, '')).join('')}</ul>
+    <ul class="bkr-list bkr-ticks">${all.map((w) => tick('store', w.id, g.picked.has(w.id), Bank.callIt(w, all), '')).join('')}</ul>
     <div class="bkr-acts">${B('gather', n ? `Open ${many(n)}` : 'Pick a store first', 'go')}</div>${note()}`;
 }
 const SHORT = { funding_plan: 'loan request', current_financials: 'profit and loss with balance sheet', business_returns: 'tax returns', bank_statements: 'bank statements', debt: 'loan list', labor: 'payroll', entity: 'company papers', franchise: 'franchise agreement', lease: 'lease', insurance: 'insurance' };
@@ -178,7 +179,7 @@ const until = (days) => nice(new Date(Date.now() + days * 864e5).toISOString()),
 function gdone() {
   const g = ui.group, made = g.stores.filter((s) => s.url), failed = g.stores.filter((s) => !s.url);
   return `${title(failed.length ? `${made.length} of ${g.stores.length} links are ready` : `${made.length} links are ready`)}${failed.length ? `<section class="bkr-next"><h2>${E(failed.map((s) => s.name).join(', '))} didn’t work</h2><p>${E(failed[0].error)}</p><div class="bkr-acts">${B('again', failed.length === 1 ? 'Try that store again' : 'Try those again', 'go')}</div></section>` : ''}
-    ${made.length ? `<p>Copy this now. The links are shown only once. Send it yourself when you are ready.</p><label class="bkr-one bkr-wide">Message<textarea readonly data-link rows="${Math.min(16, 3 + made.length * 3)}">${E(Bank.groupMessage(made, { emails: emailsOf(g.emails), until: until(g.days) }))}</textarea></label><div class="bkr-acts">${B('copyall', 'Copy the message', failed.length ? '' : 'go')}${totals().rows.length ? B('totalcsv', 'Download the totals') : ''}${B('everywhere', 'See or end these links')}</div>` : ''}${note()}`;
+    ${made.length ? `<p>Copy this now. The links are shown only once. Send it yourself when you are ready.</p><label class="bkr-one bkr-wide">Message<textarea readonly data-link rows="${Math.min(16, 3 + made.length * 3)}">${E(Bank.groupMessage(made.map((s) => ({ ...s, name: s.full })), { emails: emailsOf(g.emails), until: until(g.days) }))}</textarea></label><div class="bkr-acts">${B('copyall', 'Copy the message', failed.length ? '' : 'go')}${totals().rows.length ? B('totalcsv', 'Download the totals') : ''}${B('everywhere', 'See or end these links')}</div>` : ''}${note()}`;
 }
 function everywhere() {
   const g = ui.group, rows = g.stores.flatMap((s) => (s.state?.rooms || []).filter((x) => !x.revoked && Date.parse(x.expires_at) > Date.now()).map((x) => ({ ...x, store: s }))), lost = g.stores.filter((s) => !s.state);
@@ -188,11 +189,11 @@ function everywhere() {
 /** Opens the picked stores three at a time. One that fails says so and never counts as checked. */
 async function openStores(list) {
   let done = 0;const queue = list.filter((s) => !s.state);
-  await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) { const s = queue.shift();try { const [where, records] = await Promise.all([call('location', 'load', { wallet_id: s.id }), call('lifecycle', 'load', { wallet_id: s.id })]);if (where?.wallet?.id !== s.id) throw Error('This store’s records didn’t open.');s.state = where;s.life = records;s.draft = starter(s.name, where, records, 'lender');s.error = ''; } catch (e) { s.error = e.message; } done += 1;const p = host?.querySelector('.bkr-note');if (p) p.textContent = `Opening stores, ${done} of ${list.length}…`; } }));
+  await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) { const s = queue.shift();try { const [where, records] = await Promise.all([call('location', 'load', { wallet_id: s.id }), call('lifecycle', 'load', { wallet_id: s.id })]);if (where?.wallet?.id !== s.id) throw Error('This store’s records didn’t open.');s.state = where;s.life = records;s.draft = starter(s.full, where, records, 'lender');s.error = ''; } catch (e) { s.error = e.message; } done += 1;const p = host?.querySelector('.bkr-note');if (p) p.textContent = `Opening stores, ${done} of ${list.length}…`; } }));
 }
 /** A store the board already opened starts its package fresh, unchecked. */
-const again = (s) => s && { ...s, ok: false, url: undefined, draft: starter(s.name, s.state, s.life, 'lender') };
-const blank = (w) => ({ id: w.id, name: w.name, state: null, life: null, draft: null, ok: false, error: '' });
+const again = (s) => s && { ...s, ok: false, url: undefined, draft: starter(s.full, s.state, s.life, 'lender') };
+const blank = (w) => ({ id: w.id, name: Bank.callIt(w, own()), full: w.name, state: null, life: null, draft: null, ok: false, error: '' });
 const share = () => Bank.publishAll(ui.group.stores, async (s) => {
   if (!(await call('billing', 'status', { wallet_id: s.id })).pro) throw Error('This store needs Location Pro before it can be shared.');
   const d = s.draft, g = ui.group;return call('location', 'publish', { wallet_id: s.id, title: d.title, audience: 'lender', access_mode: 'recipients', recipient_emails: emailsOf(g.emails), days: g.days, include_value: false, ...d.flags, document_ids: [...d.files] });

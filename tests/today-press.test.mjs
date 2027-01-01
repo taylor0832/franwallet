@@ -37,7 +37,7 @@ async function signedIn(query = 'view=today', late = null, view = null) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk') { sent.push(body);answer = body.action === 'view' && view ? view() : await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -99,11 +99,11 @@ test('someone already signed in waits on "Opening your wallet", not the sign-up 
   } finally { await s.close(); }
 });
 test('Today says so when its answer is empty, and Try again brings it back', { skip }, async () => {
-  let broken = true;const good = { day: '2027-01-01', brief: null, connections: [], first: [], more: [], later: [], done_today: [], messages: [], team: true };
-  const s = await signedIn('', null, () => broken ? { team: true } : good);try {
+  let broken = true;
+  const s = await signedIn('', null, () => broken ? { team: true } : null);try {
     const { page } = s;await page.waitForSelector('#release-nav [data-page=today]', { state: 'attached', timeout: 15000 });await page.evaluate(() => window.switchTab('today'));
     await page.locator('#page-today [role=alert]', { hasText: 'Today didn’t load. Try again.' }).waitFor({ timeout: 5000 });broken = false;
-    await page.locator('#page-today button', { hasText: 'Try again' }).click();await page.waitForFunction(() => !document.querySelector('#page-today [role=alert]') && document.querySelector('#page-today h1'), null, { timeout: 5000 });
+    await page.locator('#page-today button', { hasText: 'Try again' }).click();await page.waitForFunction(() => !document.querySelector('#page-today [role=alert]') && document.querySelector('#page-today form.fdk-add'), null, { timeout: 5000 });
   } finally { await s.close(); }
 });
 test('Bills has its own tab in Finance, and only shows there', { skip }, async () => {

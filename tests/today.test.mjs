@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const window = { addEventListener() {} }, context = vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, URL, Date, Math, Intl });
 vm.runInContext(read('fran-desk.js'), context);
-const { core: { html, readable, emailHtml, due, wording, teamHead }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+const { core: { html, billsHtml, billGroups, nextBill, readable, emailHtml, due, wording, teamHead }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
 
 test('one task is open on top; everything else is a plain list, and any of it can be brought up', async () => {
   const v = await demo()({ action: 'view' }), out = html(v, ui()), top = out.slice(0, out.indexOf('<h2>Then</h2>'));
@@ -16,7 +16,7 @@ test('one task is open on top; everything else is a plain list, and any of it ca
 });
 test('no page has a dropdown or a section that folds', async () => {
   const api = demo(), v = await api({ action: 'view' }), team = await api({ action: 'team' }), box = await api({ action: 'inbox' }), data = await api({ action: 'inbox_open', thread_id: 'm1' }), i = team.items[0];
-  const pages = [html(v, ui()), html(v, ui({ settings: true })), html(v, ui({ evening: true })), html(v, ui({ team })), html(v, ui({ team, edit: { ...i, item_id: i.id } })), html(v, ui({ team, edit: { kind: 'bill' } })), html(v, ui({ compose: { provider: 'google' } })), emailHtml(ui({ box })), emailHtml(ui({ box, rules: true })), emailHtml(ui({ box, letter: 'm1', mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } }))];
+  const pages = [html(v, ui()), html(v, ui({ settings: true })), html(v, ui({ evening: true })), html(v, ui({ team })), html(v, ui({ team, edit: { ...i, item_id: i.id } })), html(v, ui({ team, edit: { kind: 'bill' } })), billsHtml(v, ui({ team })), billsHtml(v, ui({ team, by: 'store', edit: { kind: 'bill' } })), html(v, ui({ compose: { provider: 'google' } })), emailHtml(ui({ box })), emailHtml(ui({ box, rules: true })), emailHtml(ui({ box, letter: 'm1', mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } }))];
   for (const page of [...pages, read('fran-desk.js'), read('fran-co-admins.js'), read('connect-return.html')]) assert.ok(!/<(details|summary|select|datalist)\b|createElement\(['"](details|select)/.test(page), page.slice(0, 200));
 });
 test('Email is its own item in the menu; a login several people use gets Email and no Today', () => {
@@ -95,6 +95,35 @@ test('giving a task to the team shows exactly what they will see first, and it c
 test('finished items show the day they were paid, and can be undone', async () => {
   const { api, team, out } = await teamPage(), after = await api({ action: 'save_item', item_id: 'b1', version: team.items[0].version, status: 'done', paid_on: '2026-12-28' }), page = out({ team: after });
   assert.match(page, /Finished in the last week/);assert.match(page, /paid Dec 28/);assert.match(page, /data-act="t_reopen"/);
+});
+
+// ---------- invoices ----------
+test('invoices: what is owed, to whom, by which store and when; only agreed amounts are in a total', async () => {
+  const { v, team } = await teamPage(), page = billsHtml(v, ui({ team }));
+  assert.match(page, /<h1[^>]*>\$1,234\.50 to pay, all of it late<\/h1>/);assert.equal((page.match(/Do this first/g) || []).length, 1);
+  const late = page.slice(page.indexOf('<span>Late</span>')).split('</section>')[0];for (const x of ['Pipe Co', '$1,234.50', 'Northside', 'Was due']) assert.ok(late.includes(x), x);
+  const rest = page.slice(page.indexOf('<span>Not settled yet</span>')).split('</section>')[0];for (const x of ['Reed Law', '$4,800.00', 'Lakeview Center', 'In dispute', 'No amount', '$5,712.00 that isn’t in the total above']) assert.ok(rest.includes(x), x);
+  assert.ok(!page.includes('Replace the walk-in door seal'), 'to-dos stay on the team list');
+});
+test('by store: every bill is there once, and what isn’t agreed sits outside the store’s total', async () => {
+  const { v, team } = await teamPage(), { groups, unsettled } = billGroups(team, 'store'), lake = groups.find((g) => g.name === 'Lakeview'), all = groups.flatMap((g) => [...g.bills, ...g.unsettled].map((i) => i.id)).sort();
+  assert.equal(all.join(), 'b1,b2,b3,b4');assert.equal(unsettled.length, 0);assert.equal(groups[0].name, 'Northside');assert.equal(groups[0].cents, 123450);assert.equal(lake.cents, 0);assert.equal(lake.unsettled.length, 2);
+  const page = billsHtml(v, ui({ team, by: 'store' }));assert.match(page, /No single store/);assert.match(page, /Nothing agreed here yet/);
+});
+test('the next invoice is yours, then one nobody has; one waiting on an answer is never next', async () => {
+  const { team } = await teamPage(), b = (id) => team.items.find((i) => i.id === id);assert.equal(nextBill(team).id, 'b1');b('b1').status = 'waiting';assert.equal(nextBill(team).id, 'b2');b('b2').owner_id = 'ben';assert.equal(nextBill(team).id, 'b4');b('b4').owner_id = 'ben';assert.equal(nextBill(team), null);
+});
+test('the store is picked from the team’s own stores; a closed one is offered only where it is already used; no stores set up means a plain box', async () => {
+  const { v, team } = await teamPage(), edit = (x) => billsHtml(v, ui({ team, edit: { kind: 'bill', ...x } }));team.stores[1].closed = true;
+  let page = edit({});assert.match(page, /Which store\?/);assert.ok(page.includes('value="w1"') && !page.includes('value="w2"') && !page.includes('name="store"'));
+  assert.ok(billsHtml(v, ui({ team, item: 'b3', edit: { kind: 'bill', item_id: 'b3', wallet_id: 'w2' } })).includes('value="w2"'));assert.match(edit({ store: 'Typed <b>' }), /typed as Typed &lt;b&gt;/);
+  delete team.stores;assert.ok(edit({}).includes('name="store"'));
+});
+test('invoices are escaped, an empty list has one thing to do, and people without a team get no page', async () => {
+  const { v, team } = await teamPage(), bad = '<img src=x onerror=alert(1)>';for (const i of [...team.items, ...team.ended]) Object.assign(i, { title: bad, vendor: bad, store: bad });team.stores[0].name = team.people[1].name = bad;
+  for (const x of [{}, { by: 'store' }, { item: 'b2' }, { edit: { kind: 'bill' } }]) assert.ok(!billsHtml(v, ui({ team, ...x })).includes('<img'));
+  team.items = [];team.totals = { agreed: 0, unsettled: 0, no_amount: 0 };const page = billsHtml(v, ui({ team }));assert.match(page, /No invoices yet/);assert.equal((page.match(/fdk-main/g) || []).length, 1);
+  assert.match(read('fran-desk.js'), /first\.team \? \[add\('invoices'/);
 });
 
 // ---------- the shared inbox ----------

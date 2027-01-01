@@ -169,7 +169,7 @@ function demo(today) {
 // ---------- wallet.html ----------
 function attach() {
   const asked = new URLSearchParams(location.search), main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
-  const isDemo = asked.get('home') === 'demo', elsewhere = asked.has('today') || asked.has('email'), today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), person = () => typeof ME === 'undefined' ? null : ME?.id || null;
+  const isDemo = asked.get('home') === 'demo', elsewhere = ['today', 'email', 'invoices'].some((k) => asked.has(k)), today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), person = () => typeof ME === 'undefined' ? null : ME?.id || null;
   let state = null, life = null, box = null, mine = null, team = null, who = null, at = 'dashboard', trail = null, landed = null;
   const page = document.createElement('div'), button = document.createElement('button'), bar = document.createElement('div');page.className = 'page';page.id = 'page-home';main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = 'home';button.innerHTML = '<span>Home</span>';button.hidden = true;bar.className = 'fhm-trail';bar.hidden = true;main.prepend(bar);
   const wallet = () => typeof WALLET_ID === 'undefined' ? null : WALLET_ID, list = () => typeof WALLETS === 'undefined' ? [] : WALLETS, everyone = () => wallet() === 'all', api = window.FranDesk && (isDemo ? window.FranDesk.demo() : window.FranDesk.api), M = window.FranWalletModel;

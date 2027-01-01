@@ -56,4 +56,7 @@
 @media(max-width:1100px){.fdk.fdk-work{grid-template-columns:minmax(0,1fr)}.fdk-who{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:20px}}
 @media(max-width:600px){.fdk-now{padding:20px 18px;border-radius:16px}.fdk-tabs{gap:0 22px;flex-wrap:wrap;overflow:visible}.fdk-rows li{flex-wrap:wrap;gap:0;padding-bottom:8px}.fdk .fdk-rows .fdk-row{flex:1 1 100%;padding-bottom:4px}.fdk-give{margin-left:-7px}.fdk-cols{display:none}}
 /* A store picker has no meaning on a page about one person's day or one mailbox. */
-#view-wallet .main:has(#page-today.active,#page-email.active) #portfolio-scope{display:none}
+#view-wallet .main:has(#page-today.active,#page-email.active,#page-invoices.active) #portfolio-scope{display:none}
+/* Invoices: the amount sits at the right edge, so a column of figures can be read down. */
+.fdk .fdk-sum{display:flex;justify-content:space-between;gap:16px;align-items:baseline}.fdk-sum b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}.fdk .fdk-bill{display:flex;justify-content:space-between;gap:16px;align-items:baseline}.fdk-bill>span{min-width:0;overflow-wrap:anywhere}.fdk-bill>b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fdk .fdk-apart2{margin-top:4px;padding-top:14px;border-top:1px solid var(--line)}.fdk p.fdk-foot{color:var(--muted);font-size:14px}

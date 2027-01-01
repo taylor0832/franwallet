@@ -207,16 +207,19 @@ const plainError = (e) => { const code = Object.keys(SAY).find((k) => String(e?.
 
 /** api: view() and save(name, args) both answer the saved state; check(store) answers {check, closed}. */
 function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID() }) {
-  const x = { today: today(), days: DAYS, demo, companies: [], bills: [], checks: {} }, ui = { at: 'list', amounts: {}, typing: {}, problem: '' };let scope = null, ticket = 0, busy = false, loaded = 0;
+  const x = { today: today(), days: DAYS, demo, companies: [], bills: [], checks: {} }, ui = { at: 'list', amounts: {}, typing: {}, problem: '' };let scope = null, ticket = 0, busy = false, loaded = 0, line = [], going = 0, away = false, finished = () => {};
   const co = () => x.companies.find((c) => c.id === ui.id || c.calls.some((k) => k.id === ui.id)), call = () => co()?.calls.find((k) => k.id === ui.id), share = () => call()?.shares.find((s) => s.id === ui.share);
   const html = () => { const c = co();return ui.at === 'draft' && c ? draftHtml(c, x, ui) : ui.at === 'store' && c ? storeHtml(c, x, ui) : ui.at === 'setup' && c ? setupHtml(c, x, ui) : ui.at === 'receive' && share() ? receiveHtml(share(), x, ui) : ui.at === 'owner' && share() ? ownerHtml(c, call(), share()) : ui.at === 'call' && call() ? callHtml(c, call(), x, ui) : listHtml(x, ui); };
   const paint = (move) => { host.innerHTML = html();if (move) { window.scrollTo?.(0, 0);host.querySelector('h1')?.focus({ preventScroll: true }); } };
   const show = (at, o = {}) => { Object.assign(ui, { at, problem: '', copied: '', copyText: '', keep: null }, o);paint(true); };
   const take = (v) => { x.companies = (v.companies || []).filter((c) => c.stores.length && (!scope || c.id === scope || c.stores.some((s) => s.id === scope)));x.bills = v.bills || []; };
+  /** Checks the stores still in line, never more than three at once, even after a refresh. Nothing new starts while the person is on another page; the rest is picked up when they come back. */
+  const check = async () => { const mine = ticket, s = line.shift();going++;let a;try { a = await api.check(s); } catch { a = { error: true }; }going--;if (mine === ticket) { x.checks[s] = a;if (ui.at === 'list') paint(); }run(); };
+  const run = () => { while (!away && going < 3 && line.length) check();if (!going && !line.length) finished(); };
   const refresh = async () => {
-    const mine = ++ticket;x.today = today();loaded = Date.now();if (!x.companies.length) host.innerHTML = wrap('<h1 tabindex="-1">Capital calls</h1><p role="status">Checking your stores…</p>');
+    const mine = ++ticket;line = [];x.today = today();loaded = Date.now();if (!x.companies.length) host.innerHTML = wrap('<h1 tabindex="-1">Capital calls</h1><p role="status">Checking your stores…</p>');
     try { const v = await api.view();if (mine !== ticket) return;take(v);x.checks = {};if (ui.at === 'list') paint();
-      const line = x.companies.flatMap((c) => c.stores.map((s) => s.id)), work = async () => { for (let s; (s = line.shift());) { let a;try { a = await api.check(s); } catch { a = { error: true }; }if (mine !== ticket) return;x.checks[s] = a;if (ui.at === 'list') paint(); } };await Promise.all(Array.from({ length: 3 }, work));
+      line = x.companies.flatMap((c) => c.stores.map((s) => s.id));await new Promise((r) => { finished = r;run(); });
     } catch (e) { if (mine !== ticket) return;loaded = 0;host.innerHTML = wrap(`<h1 tabindex="-1">Capital calls</h1><p class="fcc-late" role="alert">${E(plainError(e).message)}</p><div class="fcc-acts">${B('again', 'Try again')}</div>`); }
   };
   const save = async (name, args, then) => { if (busy) return;busy = true;host.querySelectorAll('button').forEach((b) => { b.disabled = true; });ui.problem = '';try { take(await api.save(name, args));busy = false;then(); } catch (e) { busy = false;ui.problem = plainError(e).message;paint(); } };
@@ -243,7 +246,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   host.onsubmit = (e) => { e.preventDefault();if (!busy) forms[e.target.dataset.cForm]?.(e.target); };
   host.oninput = (e) => { const f = e.target.form;if (f?.dataset.cForm === 'start') { try { readAmounts(f);host.querySelector('[data-totals]').innerHTML = totalsHtml(co(), x, ui.amounts);host.querySelector('[data-sumup]').textContent = sumUp(plan(co(), x, ui.amounts));host.querySelector('.go').disabled = !plan(co(), x, ui.amounts).total; } catch { host.querySelector('.go').disabled = true; } }else if (f?.dataset.cForm === 'setup' && /^percent/.test(e.target.name)) f.querySelector('[data-sum]').textContent = sumText(sum([...f.querySelectorAll('[name^=percent]')], (i) => Number(i.value) || 0)); };
   /** Opens the page for one wallet, or for every company when scope is empty. */
-  return { ui, x, refresh, open: (next) => { if (next !== scope || !loaded || Date.now() - loaded > 3e5) { if (next !== scope) { x.companies = [];ui.at = 'list'; }scope = next;if (ui.at !== 'list' && x.companies.length) return;return refresh(); } }, forget: () => { ticket++;loaded = 0;x.companies = [];x.checks = {};ui.at = 'list';host.innerHTML = ''; } };
+  return { ui, x, refresh, leave: () => { away = true; }, open: (next) => { away = false;if (next !== scope || !loaded || Date.now() - loaded > 3e5) { if (next !== scope) { x.companies = [];ui.at = 'list'; }scope = next;if (ui.at === 'list' || !x.companies.length) return refresh(); }run(); }, forget: () => { ticket++;line = [];loaded = 0;x.companies = [];x.checks = {};ui.at = 'list';host.innerHTML = ''; } };
 }
 
 // ---------- made-up companies for ?capital=demo and the tests ----------
@@ -282,7 +285,7 @@ function attach() {
   const theirs = () => !!person() && own().length > 0 && (wallet() === 'all' || !!here()), scope = () => isDemo || wallet() === 'all' || here()?.wallet_type === 'management' ? null : wallet();
   const page = document.createElement('div'), button = document.createElement('button');page.className = 'page';page.id = 'page-capital';main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = 'capital';button.innerHTML = '<span>Capital calls</span>';button.hidden = true;
   const view = mount(page, { api: isDemo ? demo(today()) : live, today, demo: isDemo });let who = null, at = null;
-  const old = window.switchTab;window.switchTab = function (route, ...a) { if (route === 'capital' && !theirs()) route = 'dashboard';at = route;old(route, ...a);if (route === 'capital') view.open(scope()); };
+  const old = window.switchTab;window.switchTab = function (route, ...a) { if (route === 'capital' && !theirs()) route = 'dashboard';at = route;old(route, ...a);if (route === 'capital') view.open(scope());else view.leave(); };
   button.onclick = () => { if (view.ui.at !== 'list' && view.x.companies.length) { view.ui.at = 'list';view.refresh(); }window.switchTab('capital'); };
   window.addEventListener('fran:location', () => setTimeout(() => {
     const spot = nav.querySelector('[data-page=banking]');if (spot && spot.nextElementSibling !== button) spot.after(button);button.hidden = !theirs();

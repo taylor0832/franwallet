@@ -234,7 +234,7 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
       assert.match(await s.page.textContent('.fwk-then'), /it goes to sales@landlord\.example from you@example\.com/);
       await s.page.click('#fran-work [data-fwk="send"]');await s.page.waitForFunction(() => /Sent to Sample Landlord/.test(document.querySelector('.fwk-note')?.textContent));
       const out = s.sent.filter((q) => /^(prepare|send)_message$/.test(q.action));assert.deepEqual(out.map((q) => q.action), ['prepare_message', 'send_message']);assert.equal(out[0].to, 'sales@landlord.example');assert.equal(out[0].provider, 'google');assert.match(out[0].body, /Hello/);
-      assert.ok(work[1].mark.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
+      for (let i = 0; i < 40 && !work[1].mark; i++) await s.page.waitForTimeout(100);assert.ok(work[1].mark?.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
     }
   } finally { await s.close(); }
 });

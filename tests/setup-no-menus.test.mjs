@@ -36,7 +36,7 @@ test('this release loads fresh copies of the changed files', () => {
   for (const f of ['fran-incorporate.css', 'fran-incorporate.js', 'fran-entry.js']) assert.ok(wallet.includes(f + '?v=20261230-setup-1'), f);
   for (const f of ['fran-journey.css', 'fran-journey.js']) assert.ok(wallet.includes(f + '?v=20270101-plan-6'), f);
   assert.ok(wallet.includes('fran-public.js?v=20270101-light-2'), 'fran-public.js');
-  assert.ok(wallet.includes('fran-entry.css?v=20270101-light-1'), 'fran-entry.css');
+  assert.ok(wallet.includes('fran-entry.css?v=20270104-logins-1'), 'fran-entry.css');
 });
 
 test('signup quotes the same formation totals the public page shows', () => {

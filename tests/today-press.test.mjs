@@ -21,9 +21,10 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null, office = null) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null, limited = false) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
+  const team = fx.wallets.map((w) => ({ id: w.id, name: w.name, brand: w.brand, state: w.state, wallet_type: 'location', access_role: 'operations' }));if (limited) { fx.wallets = [];fx.member = { ...fx.member, name: null }; }
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
   // The example's own answers, from the page's real code, in a second window that is never signed in.
   const maker = await context.newPage();await maker.route('**/*', (r) => r.request().url().startsWith(origin) ? r.continue() : r.abort());await maker.goto(origin + '/404.html');
@@ -37,12 +38,12 @@ async function signedIn(query = 'view=today', late = null, view = null, office =
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (limited && fn === 'store-team') return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body.action === 'mine' ? { wallets: team } : { stores: [] }) });if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
   const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
-  return { page, sent, on, close: async () => { for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
+  return { page, sent, on, close: async () => { await context.setOffline(true);for (const p of [page, maker]) await p.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }, today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
 }
 const reach = (page, id) => page.waitForSelector(`#${id}.active`, { timeout: 8000 }).catch(async () => assert.fail(`${id} didn’t open: ${await page.evaluate(() => [...document.querySelectorAll('.page.active')].map((p) => p.id + ': ' + p.innerText.slice(0, 200)).join(' | '))}`));
 
@@ -197,9 +198,20 @@ test('once opened, the new Today is the wallet’s Today: in the menu, the first
     if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png', fullPage: true });await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForTimeout(300);await s.page.screenshot({ path: process.env.SHOTS + '/work.png' });await s.page.click('#fran-work nav [data-fwk="today"]');await menu('today'); }
     await s.page.goto(origin + '/wallet.html');await card();
     await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await s.page.reload();await card();
-    await s.page.evaluate(() => setActiveWallet('s2'));await card();await s.page.waitForTimeout(1500);await menu('banking');await s.page.waitForURL(/view=banking/);await s.page.reload();await reach(s.page, 'page-banking');await menu('now');await card();assert.match(s.page.url(), /view=now/, 'one store’s Today has an address');
+    await s.page.evaluate(() => setActiveWallet('s2'));await card();await s.page.waitForSelector('#fran-work .fwk-check', { timeout: 8000 }).catch(() => assert.fail('one store’s Today has no checked list'));assert.match(await s.page.textContent('#fran-work .fwk-checks'), /Bank balances[\s\S]*Payroll[\s\S]*QuickBooks/);assert.doesNotMatch(await s.page.textContent('#fran-work .fwk-checks'), /all \d+ stores|of \d+ stores/, 'one store is never counted as several');await s.page.waitForTimeout(1500);await menu('banking');await s.page.waitForURL(/view=banking/);await s.page.reload();await reach(s.page, 'page-banking');await menu('now');await card();assert.match(s.page.url(), /view=now/, 'one store’s Today has an address');
     await s.page.goBack();await reach(s.page, 'page-banking');
     if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png', fullPage: true }); }
+  } finally { await s.close(); }
+});
+test('landing straight on Today’s own address reads the stores, on a first visit and on a return', { skip }, async () => {
+  const s = await signedIn('view=now&new=1');try {
+    const stores = async (why) => { await s.page.waitForFunction(() => { const w = document.querySelector('#fran-work'), x = window.FranHome?.known?.();return w && !w.hidden && !/Reading your stores/.test(w.querySelector('h1')?.textContent || '') && (x?.rows || []).filter((r) => r.summary).length === 4 && /Reconnect the bank at Northside/.test(w.textContent); }, null, { timeout: 15000 }).catch(async () => assert.fail(`${why}: ${await s.page.evaluate(() => document.querySelector('#fran-work h1')?.textContent + ' | rows ' + (window.FranHome?.known?.()?.rows || []).length)}`));assert.equal((await s.on()).page, 'page-now'); };
+    await stores('first visit');await s.page.goto(origin + '/wallet.html?view=now');await stores('a return to the address');await s.page.reload();await stores('a reload');
+    // Signing in can start the wallet a second time, and that start goes to Dashboard. Until the person presses something, Today comes back by itself.
+    await s.page.evaluate(() => { window.switchTab('dashboard');window.dispatchEvent(new Event('fran:home')); });await stores('after a late start sent it to Dashboard');
+    // A change of store or owner is announced to every page. On Today that once emptied the list and never filled it again.
+    await s.page.evaluate(() => window.dispatchEvent(new Event('fran:location')));await s.page.waitForTimeout(1500);await stores('after the wallet announces its place again');
+    await s.page.evaluate(() => { window.switchTab('dashboard');window.dispatchEvent(new Event('fran:location'));window.switchTab('now'); });await stores('back from another page');
   } finally { await s.close(); }
 });
 test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
@@ -225,7 +237,27 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
       assert.match(await s.page.textContent('.fwk-then'), /it goes to sales@landlord\.example from you@example\.com/);
       await s.page.click('#fran-work [data-fwk="send"]');await s.page.waitForFunction(() => /Sent to Sample Landlord/.test(document.querySelector('.fwk-note')?.textContent));
       const out = s.sent.filter((q) => /^(prepare|send)_message$/.test(q.action));assert.deepEqual(out.map((q) => q.action), ['prepare_message', 'send_message']);assert.equal(out[0].to, 'sales@landlord.example');assert.equal(out[0].provider, 'google');assert.match(out[0].body, /Hello/);
-      assert.ok(work[1].mark.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
+      for (let i = 0; i < 40 && !work[1].mark; i++) await s.page.waitForTimeout(100);assert.ok(work[1].mark?.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
     }
   } finally { await s.close(); }
+});
+for (const [name, query, keeps] of [['the plain address, with Today kept on this browser', '', true], ['?view=now', 'view=now'], ['?new=1', 'new=1']]) test(`a limited login opens on Home from ${name}, and stays there`, { skip }, async () => {
+  const s = await signedIn(query, null, null, null, true);try {
+    if (keeps) { await s.page.waitForFunction(() => typeof ME !== 'undefined' && ME?.id);await s.page.evaluate(() => localStorage.setItem('fran-new-today:' + ME.id, '1'));await s.page.reload(); }
+    await s.page.waitForFunction(() => typeof WALLETS !== 'undefined' && window.FranStoreTeam?.only(WALLETS), null, { timeout: 15000 });await s.page.waitForTimeout(2000);
+    assert.equal((await s.on()).page, 'page-home');assert.ok(await s.page.evaluate(() => !document.documentElement.classList.contains('fwk-open') && !document.getElementById('fran-work')?.offsetParent), 'the owner’s Today is not on screen');
+    assert.equal(await s.page.locator('dialog[open]').count(), 0, 'nothing is asked of someone who was added to the stores');
+  } finally { await s.close(); }
+});
+test('the sign-in page for someone who was added talks about their stores, not about starting a company', { skip }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage(), local = process.env.SUPABASE_JS;
+  await page.route('**/*', async (r) => { const u = new URL(r.request().url());if (u.origin === origin) return r.continue();if (/supabase-js/.test(u.pathname)) return local ? r.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : r.continue();return r.abort(); });
+  const text = () => page.evaluate(() => document.getElementById('view-signin').innerText);
+  try {
+    await page.goto(origin + '/wallet.html?team=1');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);
+    assert.match(await text(), /Sign in to see your stores/);assert.doesNotMatch(await text(), /company|30 days|Free account|assessment/i);
+    const colors = await page.evaluate(() => { document.getElementById('signin-ok').classList.add('show');return [...document.querySelectorAll('#signin-ok p, #signin-ok .wl-confirm')].map((e) => getComputedStyle(e).color); });
+    assert.ok(colors.length >= 3 && colors.every((c) => c === 'rgb(23, 59, 50)'), 'the “Check your email” step is dark text on a light card: ' + colors);
+    await page.goto(origin + '/wallet.html');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);assert.match(await text(), /Start your company/, 'a new owner still gets the usual page');
+  } finally { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }
 });

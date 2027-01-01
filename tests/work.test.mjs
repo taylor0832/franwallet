@@ -28,3 +28,31 @@ test('follow-ups skip the weekend', () => { assert.equal(followUp('2027-01-01'),
 test('no dropdowns or folded parts, nothing sends, and it stays off unless the address asks', () => {
   assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /send_message|inbox_send|inbox_prepare|prepare_message/);assert.match(src, /if \(!\['1', 'demo'\]\.includes\(mode\)/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
 });
+
+// ---------- supplies, landlord reports and local businesses (fran-jobs.js) ----------
+new Function('window', read('fran-jobs.js'))(window);const J = window.FranJobs;
+test('a supply budget is a share of projected sales, and a store with no projection is named, not guessed', () => {
+  const b = J.budgets({ stores: [{ name: 'A', projected: 10000, paid: 2000, sales: 10000 }, { name: 'B', projected: null, paid: 1000, sales: 10000 }] });
+  assert.equal(b.total, 1600);assert.deepEqual(b.missing, ['B']);assert.equal(b.spent, 15);assert.equal(b.over, 1);
+  assert.equal(J.budgets({ stores: [{ name: 'A', projected: 1, paid: 1, sales: 1 }, { name: 'B', projected: 1 }] }).spent, null, 'one store without spending leaves the total unknown');
+  const [s] = J.make({ supply: { week: '2027-01-04', stores: [{ name: 'A', projected: 10000 }, { name: 'B', projected: null }] } }, day);assert.match(s.say, /No projection yet for B/);assert.doesNotMatch(s.draft.text, /B:/);
+  assert.equal(J.make({ supply: { week: '2027-01-04', stores: [{ name: 'B', projected: null }] } }, day).length, 0);
+  assert.deepEqual(['2027-01-01', '2027-01-03', '2027-01-04', '2027-01-06', '2027-01-07'].map(J.orderWeek), ['2027-01-04', '2027-01-04', '2027-01-04', '2027-01-04', '2027-01-11']);
+});
+test('an order adds back what is used before the delivery, rounds up, and is never made from an empty box', () => {
+  assert.equal(J.orderLine({ have: '3.5', use: '1', need: '6' }), 4);assert.equal(J.orderLine({ have: '9', use: '1', need: '6' }), 0);assert.equal(J.orderLine({ have: '0.3', use: '0.1', need: '0.2' }), 0);
+  assert.equal(J.orderLine({ have: '3', need: '6' }), null);assert.equal(J.orderLine({ have: 'a few', use: '0', need: '6' }), null);
+  const o = J.order([{ name: 'Flour', have: '1', use: '0', need: '2' }, { name: 'Eggs', have: '1' }]);assert.equal(o.ready, false);assert.match(J.orderText('A', o), /Flour: 1 case\b/);assert.match(J.orderText('A', o), /Not worked out yet: Eggs/);
+});
+test('a landlord report waits for the real gross figure and never fills in net sales', () => {
+  const data = J.demo(day), r = J.make({ reports: data.reports }, day)[0];assert.match(r.draft.text, /\[gross sales\]/);assert.doesNotMatch(r.draft.text, /31,200/);
+  assert.equal(r.fill.check('').ok, false);assert.equal(r.fill.check('lots').ok, false);assert.equal(r.fill.check('$32,300.10').value, 32300.1);assert.equal(r.fill.check('32,300.10').odd, false);assert.equal(r.fill.check('52,300').odd, true);
+  const a = { [r.id]: { title: r.title, kind: 'Records', to: 'x', at: day, done: true, said: 'You sent it.' } }, l = build(x(), [r], a);assert.equal(l.done[0].step, 3, 'said, not proven');assert.equal(l.need.length, 0);
+});
+test('outreach goes out a couple a day, comes back for a follow-up, and ends when they answer', () => {
+  const grow = ['a', 'b', 'c'].map((id) => ({ id, store: 'S', title: 'Write to ' + id, to: id, say: '', text: 'Hi,\n\nHello' })), at = (d, asked) => build({ today: d }, J.make({ grow }, d, asked), asked);
+  const one = at(day, {});assert.deepEqual([one.need.length, one.hand.length], [2, 1]);assert.match(one.hand[0].short, /Monday, Jan 4/);
+  const wrote = { 'grow-a': { title: 'Write to a', kind: 'Growth', to: 'a', at: day, follow: '2027-01-07', draft: letter } };assert.equal(at(day, wrote).need.length, 2, 'the next one moves up');
+  assert.match(at('2027-01-07', wrote).need[0].title, /^Follow up with a/);
+});
+test('the jobs file holds no address, name or figure from a real store', () => { const s = read('fran-jobs.js');assert.deepEqual([...new Set(s.match(/[\w.]+@[\w.]+/g))], ['sales@landlord.example', 'office@school.example']);assert.doesNotMatch(s, /fetch\(|localStorage|XMLHttp/); });

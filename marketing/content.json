@@ -24,7 +24,7 @@
         },
         {
           "heading": "Using FranWallet with Claude or ChatGPT",
-          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection reads your records; it cannot move money or change a store or company record. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, Claude can save reply drafts and update to-dos, and it cannot send. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
+          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection reads your records; it cannot move money or change a store or company record. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, it can save reply drafts and update to-dos, and it cannot send. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
         },
         {
           "heading": "Who makes FranWallet",
@@ -523,7 +523,7 @@
         ],["OpenAI: plugins in ChatGPT", "https://help.openai.com/en/articles/20001256"],["OpenAI: connected apps in ChatGPT", "https://help.openai.com/en/articles/11487775"]
       ],
       "eyebrow": "FranWallet and ChatGPT",
-      "faqs": [["Is the ChatGPT connection read-only?", "For your store and company records, yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, Claude can save reply drafts and update to-dos, and it cannot send."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
+      "faqs": [["Is the ChatGPT connection read-only?", "For your store and company records, yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, it can save reply drafts and update to-dos, and it cannot send."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
       "image": null,
       "updated": "2026-12-24"
     },
@@ -578,7 +578,7 @@
       "faqs": [
         [
           "Is the Claude connection read-only?",
-          "For your store and company records, yes. Claude can read records your FranWallet account can open. It cannot change them or move money. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, Claude can save reply drafts and update to-dos, and it cannot send."
+          "For your store and company records, yes. Claude can read records your FranWallet account can open. It cannot change them or move money. There are two exceptions, and both stay off until you turn them on in Today. On your own Today page, a connected app can add or update your to-dos and send your own messages. On a shared inbox list, it can save reply drafts and update to-dos, and it cannot send."
         ],
         [
           "Do I need a FranWallet account?",

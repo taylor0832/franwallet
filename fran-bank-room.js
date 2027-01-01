@@ -61,10 +61,13 @@ function records() {
 }
 function table() {
   const r = report(ui.table);if (!r) { ui.view = 'records';return records(); }
-  return `${B('tab', '← Back to all files', 'plain', 'records')}${title(MADE[r.id]?.[0] || r.name)}<p>${E(r.note)}</p>
+  return `${B('tab', '← Back to all files', 'plain', 'records')}${title(MADE[r.id]?.[0] || r.name)}<p>${E(about(r))}</p>
     <div class="bkr-acts">${B('download', 'Download', 'go', r.id)}${B('savecopy', 'Save as a file here', '', r.id)}</div>${note()}
     <div class="bkr-table${r.columns.length > 3 ? ' wide' : ''}"><table><thead><tr>${r.columns.map((c) => `<th scope="col">${E(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map((cells) => `<tr>${cells.map((c, i) => i ? `<td data-label="${E(r.columns[i])}">${E(c ?? 'Not recorded')}</td>` : `<th scope="row">${E(c ?? 'Not recorded')}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+// Where the figures come from, and what to watch for, in two lines at most.
+const ABOUT = { debt: 'From your saved loans. No lender has confirmed these balances.', banking: 'From your connected bank. Card room is not cash.', entity: 'From your saved company details.', payroll: 'From your imported payroll reports. No names and no individual pay.' };
+function about(r) { if (r.id !== 'financials') return ABOUT[r.id] || r.note;const open = r.rows.map((c) => String(c[0])).filter((c) => /not complete/i.test(c)).map((c) => c.split(' · ')[0]).map((m) => /^\d{4}-\d{2}/.test(m) ? nice(m.slice(0, 7) + '-01').replace(/ 1,/, '') : m);return `From QuickBooks.${open.length ? ` ${open.join(' and ')} ${open.length === 1 ? 'isn’t' : 'aren’t'} complete yet, so don’t read ${open.length === 1 ? 'it' : 'them'} as a loss.` : ''}`; }
 const csv = (r) => [[MADE[r.id]?.[0] || r.name], [r.note], r.columns, ...r.rows].map((cells) => cells.map((c) => '"' + String(c ?? 'Not recorded').replace(/^[=+@-]/, "'$&").replace(/"/g, '""') + '"').join(',')).join('\r\n');
 function download(r) { const url = URL.createObjectURL(new Blob([csv(r)], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');a.href = url;a.download = `${MADE[r.id]?.[0] || r.name}.csv`;a.click();setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function manage() { return `${B('tab', '← Back to all files', 'plain', 'records')}${title('Sort or remove files')}`; }

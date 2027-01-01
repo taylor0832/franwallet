@@ -138,3 +138,9 @@ test('a shared view leaves out pages with nothing in them', () => {
   for (const id of ['overview', 'financials', 'insurance', 'all']) assert.match(nav, new RegExp('data-rp-section="' + id + '"'));
   for (const id of ['debt', 'payroll', 'banking', 'franchise', 'entity']) assert.doesNotMatch(nav, new RegExp('data-rp-section="' + id + '"'));
 });
+
+test('dates in the shared view read like dates', () => {
+  const p = { name: 'S', company: { name: 'S LLC', effective_date: '2023-04-12' }, debts: [{ lender: 'A', balance: 1, maturity: '2033-06-01', as_of: '2026-12-20' }], documents: [{ id: 'a', name: 'x', section: 'banking', statement_period: '2026-07' }, { id: 'b', name: 'Policy', section: 'insurance', document_type: 'insurance_policy', effective: '2026-01-01', expiration: '2027-01-01' }], payroll: { year: '2026', cost: 1, months: [{ start: '2026-01-01', end: '2026-01-31', cost: 1, income: 2, ratio: 50 }] }, banks: [{ institution: 'B', last_synced: '2026-12-31T00:00:00Z', accounts: [] }] };
+  for (const section of ['overview', 'entity', 'debt', 'banking', 'insurance', 'payroll']) { const html = Presentation.render(p, { section, owner: false }); assert.doesNotMatch(html.replace(/<svg[\s\S]*?<\/svg>/g, ''), /\b20\d{2}-\d{2}/, section); }
+  assert.match(Presentation.render(p, { section: 'debt', owner: false }), /Jun 1, 2033/);
+});

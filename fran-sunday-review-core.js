@@ -5,18 +5,18 @@
   const at = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" }), short = (d) => at(d, { month: "short", day: "numeric" }), weekday = (d) => at(d, { weekday: "long" });
   const span = (a, b) => short(a) + "–" + (a.slice(0, 7) === b.slice(0, 7) ? at(b, { day: "numeric" }) : short(b)), days = (dates) => list(dates.map(weekday)), dayOf = (d) => weekday(d) + ", " + short(d);
   const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
-  const GROUPS = ["judgment", "trim", "add", "fresh", "ready", "waiting", "missing", "approved"];
+  const GROUPS = ["judgment", "trim", "add", "fresh", "ready", "waiting", "missing", "approved"], NEED = ["waiting", ...GROUPS.filter((g) => g !== "waiting")];
 
   /** Stores with their drafts, in the order a person should work: judgment first, approved last. choices: what this person set, by store. */
   const grouped = (stores, choices = {}) => {
-    const all = stores.map((s) => ({ s, d: D.draftWeek(s, choices[s.wallet_id] || {}) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
+    const all = stores.map((s) => ({ s, d: draftOf(s, choices[s.wallet_id] || {}) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
     return GROUPS.map((key) => ({ key, stores: all.filter((x) => x.d.group === key) })).filter((g) => g.stores.length);
   };
   /** A store's week as five figures. A store with sales and costs but no schedule read yet is still priced, at the hours its sales pay for. null is not known. */
   function figures(s, d, choice = {}) {
     const w = s.this_week, published = w.published_hours ?? null;
     // Until someone says whether an empty day is open, the figures assume it is.
-    if (d.group === "waiting") d = D.draftWeek({ ...s, status: "draft" }, choice);
+    if (d.group === "waiting") d = draftOf({ ...s, status: "draft" }, choice);
     if (d.group !== "missing") return { draft: d, sales: d.sales?.used ?? null, hours: d.hours ?? null, published, cost: s.cost && d.sales && d.hours !== null && d.hours !== undefined ? D.costAt(s.cost, d.hours, d.sales.used) : null, percent: d.percent ?? null };
     const sales = w.sales ? D.salesAt(w, choice).used : null, can = sales !== null && s.cost && s.goal_percent !== null, h = can ? D.guideAt({ cost: s.cost, goal: s.goal_percent, minimum: w.minimum_hours, maximum: w.maximum_hours }, sales).hours : null;
     return { draft: d, sales, hours: h, published, cost: can ? D.costAt(s.cost, h, sales) : null, percent: can ? D.percentAt(s.cost, h, sales) : null };
@@ -30,6 +30,9 @@
   /** Why a store has no plan yet, and what to do, for each reason the server gives. */
   const WHY = [[/three full weeks of saved sales/, "Franwallet needs three full weeks of saved sales to plan this store. Sales load every morning, so check back tomorrow."], [/labor cost or labor goal/, "This store has no labor goal or labor cost saved. An owner can add them under Set up."],
     [/schedule for this week has not been read/, "Published shifts are not in yet. The When I Work schedule is read about four weeks ahead, so they fill in by themselves."], [/schedule was last read/, "The When I Work schedule has not been read lately, so shifts may have changed. Choose Refresh to check again."], [/marked closed/, "Every day of this week is marked closed, so there is nothing to plan."]];
+  /** The drafting rules measure a week against a limit: what its sales pay for, minimum crew or the saved maximum. Screens name that limit. */
+  const draftOf = (s, choice) => { const d = D.draftWeek(s, choice), limit = { minimum: "minimum crew", maximum: "this store’s maximum" }[d.guide?.rule] || "what its sales pay for", say = (t) => t.replace(/the guide\b/g, limit);
+    return { ...d, reasons: (d.reasons || []).map(say), ...(d.options ? { options: d.options.map((o) => ({ ...o, label: say(o.label) })) } : {}) }; };
   const explain = (reasons) => WHY[0][0].test(reasons.join(" ")) && WHY[2][0].test(reasons.join(" ")) ? "This week is too far ahead to plan. It fills in by itself about three weeks before it starts." : reasons.map((r) => (WHY.find(([re]) => re.test(r)) || [0, r])[1]).join(" ");
   const statusOf = (d) => d.group === "approved" ? "Approved" : d.group === "missing" ? explain(d.reasons) : d.group === "waiting" ? "Waiting on your answer" : d.group === "judgment" && !d.picked && !d.edited ? "Your choice: " + [...new Set(d.options.map((o) => hours(o.hours)))].join(" or ") : "Ready to approve";
   /** One sentence on where a store's week stands. */
@@ -38,8 +41,24 @@
     if (d.group === "missing") return explain(d.reasons);
     if (d.group === "waiting") { const open = days(s.this_week.days.filter((x) => x.open && !x.hours && !x.confirmed_open).map((x) => x.date)); return "No shifts are published " + open + ". These figures assume the store is open " + open + "."; }
     if (d.group === "judgment" && !d.picked && !d.edited) return "This one needs your choice. " + d.reasons.join(" ");
-    return { fresh: "Nothing is published in When I Work yet, so these hours start from the store's usual week.", ready: "Every open day is covered and the week is near its goal.", add: "One change from the published schedule: a day with no real crew is covered.", trim: "An empty day is covered, and the longest days are shortened to stay near the goal." }[d.group] || "Your hours are set and ready to approve.";
+    return because(s, d);
   }
+  /** Why these hours: what changes from the published schedule, and how the week sits against what its sales pay for. */
+  function because(s, d) {
+    const w = s.this_week, was = w.days.map((x) => x.hours ?? 0), move = d.days.map((h, i) => Math.round((h - was[i]) * 10) / 10), up = move.flatMap((v, i) => (v > 0 ? [i] : [])), down = move.flatMap((v, i) => (v < 0 ? [i] : [])), total = (l) => hours(Math.abs(l.reduce((t, i) => t + move[i], 0))), on = (l) => (l.length > 3 ? l.length + " days" : list(l.map((i) => w.days[i].day)));
+    const change = !w.published_hours ? "Nothing is published yet, so this starts from the store's usual week." : !up.length && !down.length ? "Keep the published schedule. Every open day has a crew."
+      : [up.length ? "Adds " + total(up) + " hours " + (up.length > 1 ? "across " : "on ") + on(up) + (up.length === 1 ? (was[up[0]] ? ", which had " + hours(was[up[0]]) : ", which had none") : "") : "", down.length ? "takes " + total(down) + " off " + on(down) : ""].filter(Boolean).join(up.length === 1 && down.length ? ", and " : " and ").replace(/^t/, "T") + ".";
+    const over = Math.round((d.hours - d.guide.hours) * 10) / 10, pays = hours(d.guide.hours) + " hours its sales pay for.";
+    return change + " " + (d.guide.rule === "minimum" && over <= D.LIMITS.over ? "Sales are too low for the goal, so minimum crew sets the week." : Math.abs(over) <= D.LIMITS.over ? "That is near the " + pays : "That is " + hours(Math.abs(over)) + (over > 0 ? " over" : " under") + " the " + pays);
+  }
+  /** The open days with no shifts, short enough for a list. */
+  const blank = (s) => { const l = s.this_week.days.filter((x) => x.open && !x.hours && !x.confirmed_open); return s.this_week.published_hours ? "No shifts " + days(l.map((x) => x.date)) + " yet." : "Nothing is published yet."; };
+  /** Stores in the order a person should look at them: a choice first, approved last. */
+  const byNeed = (rows) => [...rows].sort((a, b) => NEED.indexOf(a.d.group) - NEED.indexOf(b.d.group) || a.s.name.localeCompare(b.s.name));
+  /** Stores that wait for a choice, the one furthest over its labor goal first. */
+  const choices = (groups) => [...(groups.find((g) => g.key === "judgment")?.stores || [])].sort((a, b) => (b.d.percent ?? 0) - b.s.goal_percent - ((a.d.percent ?? 0) - a.s.goal_percent) || a.s.name.localeCompare(b.s.name));
+  /** The stores one press can approve: every open day covered and nothing left to choose. */
+  const clear = (groups) => groups.filter((g) => ["trim", "add", "fresh", "ready"].includes(g.key)).flatMap((g) => g.stores);
   /** The same review for one store only. id is empty for every store. */
   function scopeTo(all, id) {
     if (!id) return all;
@@ -95,7 +114,7 @@
   function reasonFor(s, d) {
     if (!s.cost || !d.sales || D.costAt(s.cost, d.budget, d.sales.used) <= (d.sales.used * s.goal_percent) / 100 + 0.01) return { needed: false, automatic: null };
     if (d.budget <= s.this_week.minimum_hours) return { needed: true, automatic: "Minimum crew. Sales are too low for the " + hours(s.goal_percent) + "% labor goal." };
-    if (d.budget <= d.guide.hours + D.LIMITS.over) return { needed: true, automatic: "Within " + D.LIMITS.over + " hours of the " + hours(d.guide.hours) + "-hour guide." };
+    if (d.budget <= d.guide.hours + D.LIMITS.over) return { needed: true, automatic: "Within " + D.LIMITS.over + " hours of the " + hours(d.guide.hours) + " hours its sales pay for." };
     return { needed: true, automatic: d.picked && !d.edited ? "Chosen in the Sunday review: " + d.picked.label + ", " + hours(d.hours) + " hours." : null };
   }
   const draftBody = (s, d) => ({ wallet_id: s.wallet_id, week_start: s.this_week.start, projected_sales: Math.round(d.sales.used * 100) / 100, projection_source: "Sunday review", sales_metric: "net_sales",
@@ -147,5 +166,5 @@
     if (!was || search || /error_code=/.test(hash) || !/^\d{4}-\d{2}-\d{2}$/.test(was.week || "") || !(now - was.at >= 0 && now - was.at <= 36e5)) return null;
     return "?view=payroll&labor=1&week=" + was.week + "&review=1";
   }
-  globalThis.FranSundayReviewCore = { afterSignIn, grouped, figures, weekRows, explain, storeLine, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
+  globalThis.FranSundayReviewCore = { draftOf, afterSignIn, grouped, figures, weekRows, explain, storeLine, blank, byNeed, choices, clear, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
 })();

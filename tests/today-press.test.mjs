@@ -80,7 +80,7 @@ test('Today and Home give the same count, and the first press still lands after 
   } finally { await s.close(); }
 });
 test('a link straight to Today lists every store’s jobs, and keeps them when the wallet reads its stores again', { skip }, async () => {
-  const s = await signedIn('today=1');try { await s.page.waitForSelector('#page-today.active [data-job="bank"]', { timeout: 15000 });assert.match(await s.page.textContent('#page-today .fdk-lead'), /1,234\.50/);assert.equal((await s.on()).page, 'page-today');
+  const s = await signedIn('today=1');try { await s.page.waitForSelector('#page-today.active [data-job="bank"]', { timeout: 15000 });assert.match(await s.page.textContent('#page-today .fdk-lead'), /1,234\.50/);assert.equal((await s.on()).page, 'page-today');assert.doesNotMatch(await s.page.textContent('#page-today'), /Your list is clear|Nothing is waiting on you/, 'never all clear under a job to do first');
     await s.page.evaluate(() => window.refreshLocation(true));await s.page.waitForTimeout(1200);assert.equal(await s.page.locator('#page-today [data-job="bank"]').count(), 1, 'still listed'); } finally { await s.close(); }
 });
 // The Sunday email's own link. It must still show the plan after the wallet has opened and every page has settled.

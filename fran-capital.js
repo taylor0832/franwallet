@@ -61,8 +61,9 @@ function need({ check, lines: listed = [], floor, bills = [], until, onTheWay = 
   }
   const items = new Map(), add = (name, c, d) => { const x = items.get(name) || { name, cents: 0, date: d };x.cents += c;items.set(name, x); };
   const upTo = steps.filter((x) => x.date <= low.date), detail = [];
+  const lineOf = (i, date) => listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false && [q.amount, q.last_amount].some((v) => known(v) && cents(v) === cents(i.amount))) || listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false);
   for (const s of upTo) for (const i of s.items) if (known(i.amount)) {
-    const name = i.item === 'Payroll debit' ? 'Payroll' : i.item, l = listed.find((q) => q.item === i.item && q.date === s.date && q.cash_out !== false && [q.amount, q.last_amount].some((v) => known(v) && cents(v) === cents(i.amount))) || listed.find((q) => q.item === i.item && q.date === s.date && q.cash_out !== false);
+    const name = i.item === 'Payroll debit' ? 'Payroll' : i.item, l = lineOf(i, s.date);
     const said = i.status || l?.status, status = said === 'confirmed' || said === 'expected' ? said : '', ranged = status === 'expected' && known(l.low) && known(l.high), why = l?.reason ? `. ${l.reason}` : '';
     add(name, cents(i.amount), s.date);detail.push({ name, cents: cents(i.amount), date: s.date, status, low: ranged ? cents(l.low) : null, high: ranged ? cents(l.high) : null, from: status === 'confirmed' ? `Confirmed${why}` : status ? `Estimate${ranged ? `, ${usd(cents(l.low))} to ${usd(cents(l.high))}` : ''}${why}` : l?.amount_status === 'so far' ? `Card charges so far, ${nice(l.charges_from)} to ${nice(l.charges_to)}. More can be added` : l?.amount_status === 'week not started' ? `That week hasn’t started. Repeats the last payment${l.last_date ? `, ${nice(l.last_date)}` : ''}` : l ? `${l.label === 'Estimate' ? 'Estimate' : l.label === 'Confirmed' ? 'Date confirmed by you' : `Date from ${l.source}`}${l.last_date ? `, last paid ${nice(l.last_date)}` : ''}` : 'Estimate' });
   }
@@ -72,7 +73,12 @@ function need({ check, lines: listed = [], floor, bills = [], until, onTheWay = 
   // Only said when the forecast itself tells confirmed from estimated. A bill with no range is counted at its one figure and the count is kept.
   const told = listed.some((l) => l.status === 'confirmed' || l.status === 'expected'), guess = detail.filter((d) => d.status !== 'confirmed'), at = (k) => sum(guess, (d) => d[k] ?? d.cents);
   const kinds = told ? { confirmed: sum(detail.filter((d) => d.status === 'confirmed'), (d) => d.cents), expected: sum(guess, (d) => d.cents), low: at('low'), high: at('high'), unranged: guess.filter((d) => d.low === null).length } : null;
-  const more = kinds ? Math.max(0, Math.ceil(Math.max(0, floor - low.left + kinds.high - kinds.expected - onTheWay) / 100) * 100 - most) : 0;
+  // Every day through the window again, with each estimated bill at its highest. The worst day can come after the lowest one.
+  let over = 0, worst = 0;if (kinds) for (const d of days) {
+    for (const t of steps.filter((t) => t.date === d)) for (const i of t.items) { const l = lineOf(i, t.date);if (known(i.amount) && (i.status || l?.status) === 'expected' && known(l?.low) && known(l?.high)) over += Math.max(0, cents(l.high) - cents(i.amount)); }
+    worst = Math.max(worst, Math.ceil(Math.max(0, floor - (steps.filter((t) => t.date <= d).at(-1).left - sum(due.filter((b) => b.on <= d), (b) => b.amount_cents)) + over - onTheWay) / 100) * 100);
+  }
+  const more = Math.max(0, worst - most);
   const noRent = listed.length > 0 && !listed.some((l) => l.item === 'Rent') && !check.steps.some((s) => (s.items || []).some((i) => i.item === 'Rent'));
   return { short: most, by, low, kinds, more, noRent, sales, other, detail, adds, notes: [...notes], balance: cents(check.balance), as_of: check.as_of, stale: !!check.not_from_today, saved: known(check.saved_balance) ? cents(check.saved_balance) : null, since: ['deposits', 'payments'].map((k) => cents(check.since_balance?.[k] || 0)), read_at: check.bank_read_at || null, items: [...items.values()].sort((a, b) => b.cents - a.cents), bills: due.filter((b) => !b.call_id && b.on <= low.date).map((b) => b.item_id), onTheWay, apart: [...(check.not_counted || []).map((t) => { const l = listed.find((q) => q.item === t && q.label === 'Unknown' && q.cash_out !== false && known(q.last_amount) && q.last_date);return l ? `${t} (last paid ${usd(cents(l.last_amount))} on ${nice(l.last_date)})` : t; }), ...bills.filter((b) => !due.some((x) => x.item_id === b.item_id) && !(b.amount_state === 'agreed' && known(b.amount_cents) && b.due_on)).map((b) => `${b.title} (${b.amount_state === 'disputed' ? 'disputed' : b.amount_state !== 'agreed' ? 'not checked' : known(b.amount_cents) ? 'no due date' : 'amount not known'})`)] };
 }
@@ -172,7 +178,7 @@ function bankText(n, text) {
   return `Bank balance ${usd(split ? n.saved : n.balance)}${n.stale ? text ? `, from ${nice(n.as_of)}, not today` : `, <b class="fcc-late">from ${nice(n.as_of)}, not today</b>` : at ? `, read today at ${text ? at : E(at)}` : ', read today'}.${split ? ` Since then the bank shows ${and([inn ? `${usd(inn)} in` : '', out ? `${usd(out)} out` : ''].filter(Boolean))}.` : ''}`;
 }
 /** Which of a store's bills are known and which are estimates. Says nothing when the forecast doesn't tell them apart. */
-const kindsHtml = (n) => { const k = n.kinds;if (!k || !(k.confirmed || k.expected)) return '';return `<p>${[k.confirmed ? `Confirmed bills ${usd(k.confirmed)}.` : 'No bill here is confirmed yet.', k.expected ? `Estimated bills about ${usd(k.expected)}${k.high > k.low ? `, ${usd(k.low)} to ${usd(k.high)}` : ''}.` : ''].filter(Boolean).join(' ')}${n.more ? ` The store would need ${usd(n.more)} more if every estimate comes in at its highest.` : ''}</p>`; };
+const kindsHtml = (n) => { const k = n.kinds;if (!k || !(k.confirmed || k.expected || n.more)) return '';return `<p>Through ${nice(n.low.date)}: ${[k.confirmed ? `confirmed bills ${usd(k.confirmed)}` : 'no confirmed bills', k.expected ? `estimated bills about ${usd(k.expected)}${k.high > k.low ? ` (${usd(k.low)} to ${usd(k.high)})` : ''}` : ''].filter(Boolean).join(', ')}.${n.more ? ` If every estimated bill in the days ahead comes in at its highest, the store would need ${usd(n.more)} more.` : ''}</p>`; };
 const sumUp = (p) => p.total ? `${usd(p.total)} from ${count(p.shares.length, 'owner')}` : 'No amount yet';
 function draftHtml(co, x, ui) {
   const p = plan(co, x, ui.amounts), apart = p.rows.filter((r) => r.need.apart?.length);

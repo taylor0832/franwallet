@@ -23,17 +23,19 @@ function tabs(on) { return `<nav class="bkr-tabs" aria-label="Data room">${[['ho
 function home() {
   const l = list(), who = WHO[l.audience], n = l.next;
   return `${title(l.next ? `${l.ready} of ${l.total} records are ready for ${who}` : `Everything ${who} usually asks for is here`)}
-    ${n ? `<section class="bkr-next"><small>Next</small><h2>${E(n.title)}</h2><p>${E(n.detail)}</p><div class="bkr-acts">${B('item', n.action.label, 'go', n.id)}${B('prepare', `Share with ${who}`, '', l.audience)}</div></section>` : `<div class="bkr-acts">${B('prepare', `Share with ${who}`, 'go', l.audience)}</div>`}
+    ${n ? `<section class="bkr-next"><small>Next</small><h2>${E(n.title)}</h2><p>${E(n.detail)}</p><div class="bkr-acts">${B('item', n.confirm ? 'Check it' : n.action.label, 'go', n.id)}${B('prepare', `Share with ${who}`, '', l.audience)}</div></section>` : `<div class="bkr-acts">${B('prepare', `Share with ${who}`, 'go', l.audience)}</div>`}
     <ul class="bkr-list">${l.items.map((i) => row('item', i.id, i.title, i.detail, i.label, i.state)).join('')}</ul>
     <div class="bkr-acts">${l.audience === 'lender' ? B('audience', 'Show what a buyer asks for', 'plain', 'buyer') : B('audience', 'Show what a lender asks for', 'plain', 'lender')}</div>
     <p class="bkr-quiet">A usual list, not one lender’s rules. Nothing here has been shared.</p>`;
 }
 function item() {
   const i = list().items.find((x) => x.id === ui.item);if (!i) { ui.view = 'home';return home(); }
+  const saved = i.files.length ? `<section><h2>Saved for this</h2><ul class="bkr-list">${i.files.map((f) => row('open', f.id, f.name, '', 'Open')).join('')}</ul></section>` : '';
   return `${B('tab', '← Back to the checklist', 'plain', 'home')}${title(i.title)}<p>${E(i.why)}</p>
     <p class="bkr-state ${i.state}"><b>${E(i.label)}.</b> ${E(i.detail)}</p>
-    <div class="bkr-acts">${i.action.upload ? `<label class="bkr-btn go bkr-file">${E(i.action.label)}<input type="file" data-upload="${E(i.upload)}" accept=".pdf,.csv,.xlsx,.txt,.png,.jpg,.jpeg"></label>` : B('route', i.action.label, 'go', i.action.route)}${i.action.upload && i.id !== 'bank_statements' && docs().length ? B('pick', 'Use a file already saved', '', i.id) : ''}</div>${note()}
-    ${i.files.length ? `<section><h2>Saved for this</h2><ul class="bkr-list">${i.files.map((f) => row('open', f.id, f.name, '', 'Open')).join('')}</ul></section>` : ''}
+    ${i.confirm ? `${saved}<div class="bkr-acts">${B('right', i.files.length === 1 ? 'This is the right file' : `All ${i.files.length} are right`, 'go')}</div><h2>Not right?</h2>` : ''}
+    <div class="bkr-acts">${i.action.upload ? `<label class="bkr-btn ${i.confirm ? '' : 'go '}bkr-file">${E(i.action.label)}<input type="file" data-upload="${E(i.upload)}" accept=".pdf,.csv,.xlsx,.txt,.png,.jpg,.jpeg"></label>` : B('route', i.action.label, i.confirm ? '' : 'go', i.action.route)}${i.action.upload && i.id !== 'bank_statements' && docs().length ? B('pick', 'Use a file already saved', '', i.id) : ''}</div>${note()}
+    ${i.confirm ? '' : saved}
     ${i.id === 'insurance' ? '' : i.state === 'skip' ? `<div class="bkr-acts">${B('unskip', 'It does apply after all', 'plain', i.id)}</div>` : `<div class="bkr-acts">${B('skip', 'This doesn’t apply to this store', 'plain', i.id)}</div>`}`;
 }
 function pick() {
@@ -237,6 +239,7 @@ function click(e) {
     add: () => { D().files.add(a);D().checked = false;if (at()) at().ok = false;go('review'); },
     set: () => { const [k, v] = a.split(':');(ui.view === 'gwho' ? ui.group : ui.draft)[k] = k === 'days' ? Number(v) : v;render(); },
     use: () => work(async (same) => { await saveEvidence(ui.item, { status: 'attached', document_ids: [a], note: 'Owner picked this file for the checklist.' });window.refreshLocation?.(true);if (same()) { ui.view = 'item';ui.note = 'Saved. The checklist updates in a moment.'; } }),
+    right: () => work(async (same) => { const i = list().items.find((x) => x.id === ui.item);await saveEvidence(ui.item, { status: 'attached', document_ids: i.files.map((f) => f.id), note: 'Owner opened these and confirmed the company and store.' });window.refreshLocation?.(true);if (same()) ui.note = 'Saved. The checklist updates in a moment.'; }),
     unskip: () => work(async () => { await call('lifecycle', 'readiness_reset', { requirement: a });window.refreshLocation?.(true); }),
     end: () => work(async () => { await call('location', 'revoke', { id: a });window.refreshLocation?.(true);ui.note = 'Access ended. Copies they already downloaded can’t be taken back.'; }),
     history: () => work(async () => { const r = await call('location', 'room_activity', { id: a });ui.history[a] = r.events?.length ? '<ul>' + r.events.slice(0, 20).map((x) => `<li>${E(new Date(x.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }))}, ${E(x.actor_email || 'someone with the link')}, ${E(String(x.action || '').replace(/_/g, ' '))}</li>`).join('') + '</ul>' : '<p>Nobody has opened it yet.</p>'; }),

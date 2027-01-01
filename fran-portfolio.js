@@ -203,7 +203,7 @@ if(['documents','dataroom'].includes(view))return controls()+table(rows,['Saved 
 return '';}
 /* Home (fran-home.js) reads the same loaded rows; it has no page of its own here. */
 /* Home and Today both list work from every store, so opening either one reads them all. */
-const onHome=()=>isPortfolio()&&['home','today'].includes(view);
+const onHome=()=>isPortfolio()&&['home','today','now'].includes(view);
 function render(){dispatchEvent(new CustomEvent('fran:portfolio'));if(!activate())return;const rows=stores().sort((a,b)=>a.name.localeCompare(b.name)).map(w=>(cache||[]).find(r=>r.wallet.id===w.id)||{wallet:w,error:true,pending:loading}),match=r=>(!filter||r.wallet.name.toLowerCase().includes(filter.toLowerCase()))&&(!onlyAttention||r.error||!!issue(r.summary||{})),shown=rows.filter(match),parents=(cache||[]).filter(r=>r.wallet.wallet_type==='holding'&&match(r));filtered=shown.length;
 const title={dashboard:'Your portfolio',banking:'Finance',books:'Accounting'}[view]||routes[view],n=rows.length;
 const desc={dashboard:n+' '+(n===1?'store':'stores')+'. B&B Management and parent companies stay separate.',banking:'Cash and spend across your stores: what is in the bank, what went out on cards, and what you owe.',books:'Closed QuickBooks months across your stores, side by side.',payroll:'Labor cost, paid hours and schedules across your stores.',insurance:'Policies by store, upcoming renewals and coverage gaps.'}[view]||'Review each store, then open its records for the details.';

@@ -245,14 +245,14 @@ function attach() {
   /** Opening the wallet lands here. After the first press, every page is the person's own choice. */
   let at = null, landing = true;for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { landing = false; }, { capture: true, once: true });
   const old = window.switchTab;window.switchTab = function (route, ...a) {
-    if (route === 'now' && !on()) route = 'home';if (landing && route === 'home' && mine()) route = 'now';
+    if (route === 'now' && !on()) route = 'home';if (landing && (route === 'home' || mode === '1') && mine()) route = 'now';
     const same = at === route;at = route;back.hidden = true;old(route, ...a);button.classList.toggle('active', route === 'now');button.setAttribute('aria-current', route === 'now' ? 'page' : 'false');if (route === 'now' && open() && known()) view.paint(same ? null : 'page');
   };
   /** One Today in the menu. The page that was called Today keeps the brief and the mail and calendar connections, under its own name. */
   const names = (mineNow) => { const word = mineNow ? 'My brief and connections' : 'Today';for (const n of [nav.parentElement?.querySelector('.nav-item[data-page=today] span'), document.querySelector('#ux-jump option[value=today]')]) if (n && n.textContent !== word) n.textContent = word; };
   const look = () => { const yes = open() && mine(), jump = document.getElementById('ux-jump');names(yes);button.hidden = !yes;if (!yes) { option.remove();back.hidden = true;if (at === 'now' && open() && person() && !on()) window.switchTab('home');return; }
     if (nav.firstElementChild !== button) nav.prepend(button);if (jump && jump.options[0] !== option) { const value = jump.value;jump.prepend(option);jump.value = at === 'now' ? 'now' : value; }nav.hidden = false;
-    if (at === 'home' && landing) return window.switchTab('now');if (at === 'now') view.paint(host.hidden ? 'page' : null); };
+    if (landing && (at === 'home' || (mode === '1' && at !== 'now'))) return window.switchTab('now');if (at === 'now') view.paint(host.hidden ? 'page' : null); };
   let soon = 0;for (const e of ['fran:home', 'fran:location', 'fran:portfolio', 'fran:team']) window.addEventListener(e, () => { clearTimeout(soon);soon = setTimeout(look, 30); });if (wallet) new MutationObserver(look).observe(wallet, { attributes: true, attributeFilter: ['class'] });look();window.FranWork.view = view;
 }
 window.FranWork = { mount, core: { build, followUp, kindOf, nudge, checked, direct, STEPS } };if (document.body) attach();

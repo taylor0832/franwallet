@@ -202,6 +202,15 @@ test('once opened, the new Today is the wallet’s Today: in the menu, the first
     if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png', fullPage: true }); }
   } finally { await s.close(); }
 });
+test('landing straight on Today’s own address reads the stores, on a first visit and on a return', { skip }, async () => {
+  const s = await signedIn('view=now&new=1');try {
+    const stores = async (why) => { await s.page.waitForFunction(() => { const w = document.querySelector('#fran-work'), x = window.FranHome?.known?.();return w && !w.hidden && !/Reading your stores/.test(w.querySelector('h1')?.textContent || '') && (x?.rows || []).filter((r) => r.summary).length === 4 && /Reconnect the bank at Northside/.test(w.textContent); }, null, { timeout: 15000 }).catch(async () => assert.fail(`${why}: ${await s.page.evaluate(() => document.querySelector('#fran-work h1')?.textContent + ' | rows ' + (window.FranHome?.known?.()?.rows || []).length)}`));assert.equal((await s.on()).page, 'page-now'); };
+    await stores('first visit');await s.page.goto(origin + '/wallet.html?view=now');await stores('a return to the address');await s.page.reload();await stores('a reload');
+    // A change of store or owner is announced to every page. On Today that once emptied the list and never filled it again.
+    await s.page.evaluate(() => window.dispatchEvent(new Event('fran:location')));await s.page.waitForTimeout(1500);await stores('after the wallet announces its place again');
+    await s.page.evaluate(() => { window.switchTab('dashboard');window.dispatchEvent(new Event('fran:location'));window.switchTab('now'); });await stores('back from another page');
+  } finally { await s.close(); }
+});
 test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
   const day = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 7), base = { store: 'Lakeview', to: 'Sample Landlord', email: 'sales@landlord.example', version: 1, mark: null };
   const work = [{ ...base, id: 'r1', wallet_id: 's1', kind: 'report', month, due: day, attach: true }, { ...base, id: 'g1', wallet_id: 's1', kind: 'grow', title: 'Write to Sample School', subject: 'Cookies', text: 'Hi,\n\nHello.', why: 'Nearby', say: 'Nearby.' }, { ...base, id: 'r2', wallet_id: 's2', store: 'Northside', kind: 'report', month, due: day, net: 1000, past: [] }, { ...base, id: 'r9', wallet_id: 'not-on-this-screen', store: 'Elsewhere', kind: 'report', month, due: day, attach: true }];

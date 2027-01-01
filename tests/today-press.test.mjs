@@ -271,3 +271,12 @@ test('while the wallet opens, one store is never taken for all stores, so a refr
     assert.deepEqual(seen, { during: ['0 all'], after: '4 s2' });
   } finally { await s.close(); }
 });
+test('a store’s page named in the address stays open when the wallet opens before that store is read', { skip }, async () => {
+  const s = await signedIn('view=home');try {
+    await s.page.setViewportSize({ width: 1280, height: 900 });await s.page.waitForFunction(() => typeof ME !== 'undefined' && ME?.id && WALLETS.length === 4, null, { timeout: 15000 });
+    await s.page.evaluate(() => { localStorage.setItem('fran-new-today:' + ME.id, '1');localStorage.setItem(walletKey(), 's2'); });
+    await s.page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const w = document.getElementById('view-wallet');new MutationObserver((_, o) => { if (w.classList.contains('hidden')) return;o.disconnect();dispatchEvent(new CustomEvent('fran:location', { detail: null })); }).observe(w, { attributes: true, attributeFilter: ['class'] }); }));
+    await s.page.goto(origin + '/wallet.html?view=banking&wallet=s2');await reach(s.page, 'page-banking');await s.page.waitForTimeout(1500);
+    const now = await s.on();assert.equal(now.page, 'page-banking');assert.match(s.page.url(), /view=banking/);
+  } finally { await s.close(); }
+});

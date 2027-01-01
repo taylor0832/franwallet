@@ -1147,7 +1147,7 @@ footer a{color:var(--g500)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fran-co-admins.js?v=20261229-co-admin-2"></script>
+<script src="fran-co-admins.js?v=20270101-clients-apart"></script>
 <script>
 /* ---- PostHog (Fran Wallet org · project 531033) ---- */
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -1156,8 +1156,10 @@ posthog.init('phc_sgBgHWWwCgArAVu2udMCD9LbH7RESavBuRxhpLBNsZHi',{api_host:'https
 const SUPABASE_URL = 'https://nlshvthmcnwuygaeague.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sc2h2dGhtY253dXlnYWVhZ3VlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMjM4NTksImV4cCI6MjA5NDY5OTg1OX0.fOTXhlZWtl8MOtC7kJnc8JI8TEvBm2J518mDXKkPGyA';
 // Two logins run this business: the CoverPanda identity and the franchise-group identity.
-// Both are the same admin. The DB agrees via public.is_wallet_admin().
+// Both may add a Ramp business to wallets they own.
 const ADMIN_EMAILS = ['taylor@coverpanda.co', 'admin@bbfranchisegroup.com'];
+// The Admin page lists every client, so only FranWallet's own login opens it.
+const runsFranWallet = (em)=> String(em||'').toLowerCase() === 'taylor@coverpanda.co';
 const isAdmin = (em)=> ADMIN_EMAILS.includes((em || (ME && ME.email) || '').toLowerCase());
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -2642,6 +2644,8 @@ async function loadWallets(){
       if(response.ok){const granted=await response.json();for(const w of granted.locations||[])if(!WALLETS.some(x=>x.id===w.id))WALLETS.push(w);}}
   }catch(_){ /* Own locations remain available during a temporary grant lookup failure. */ }
   WALLETS = window.FranCoAdmins.merge(WALLETS, await window.FranCoAdmins.mine());
+  // Someone who runs wallets for two owners works in one owner's at a time.
+  WALLETS = window.FranCoAdmins.only(WALLETS, ME.id, localStorage.getItem(walletKey()));
 
     // A new account stays location-less until the owner completes the guided setup.
     // Silently creating "My wallet" skipped the goal, operating status, state and
@@ -2720,6 +2724,9 @@ function buildWsMenu(){
     html += `<div class="ws-item" style="cursor:default"><div class="ws-icon" style="background:var(--coral)">👛</div>
       <div class="ws-info"><div class="ws-name">${escapeHtml(walletName())}</div><div class="ws-meta">${connSummary('all')}</div></div></div>`;
   }
+  const clients = window.FranCoAdmins.choices();
+  if(clients.length)
+    html = `<div class="ws-menu-hdr">Clients</div>` + clients.map(c=>wsItem('__client:'+c.id, '👤', c.name, `${c.stores} ${c.stores===1?'store':'stores'}`, c.on)).join('') + html;
   if(WALLETS.length > 1)
     html += wsItem('all', '🏪', 'All locations — portfolio', `${WALLETS.filter(w=>!['management','holding'].includes(w.wallet_type)&&!window.FranPortfolio?.isShut?.(w.id)).length} stores · portfolio`, isAllWallets());
   html += WALLETS.map(w=>wsItem(w.id, '🏪', w.name, [w.state, w.co_admin?'Co-admin':w.team_role==='team_member'?'Team member':w.access_role==='reviewer'?'Read-only reviewer':w.access_role==='payroll_editor'?'Payroll import access':connSummary(w.id)].filter(Boolean).join(' · '), WALLET_ID===w.id)).join('');
@@ -2737,6 +2744,7 @@ function buildWsMenu(){
     toggleWsMenu(false);
     if(v === '__add'){ openWalletModal('create'); return; }
     if(v === '__rename'){ openWalletModal('rename'); return; }
+    if(v.startsWith('__client:')){ window.FranCoAdmins.choose(v.slice(9), ME.id, walletKey()); return; }
     if(v === '__coadmins'){ window.FranCoAdmins.open(); return; }
     if(v !== WALLET_ID) setActiveWallet(v);
   }));
@@ -2815,7 +2823,7 @@ async function submitWalletModal(){
       const call=async(action,body,walletId)=>{const r=await fetch(SUPABASE_URL+'/functions/v1/lifecycle',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action,wallet_id:walletId,...body}),signal:AbortSignal.timeout(20000)});const d=await r.json();if(!r.ok)throw Error(d.error||'Saved setup could not be confirmed. Resume the same setup.');return d;};
       const result=await window.FranEntry.createWalletOnce({member:ME.id,flowId:setup.creation_flow_id,db:sb,call,name,operatingState:state,brand:setup.brand||'',entity,profile:{goal:setup.onboarding_goal,stage:setup.operating_status==='preopening'?'preopening':'operating',premises:'undecided',purpose:'working_capital'},setup:{order:window.FRAN_ENTRY_PLAN||['entity','lease','banking','insurance','accounting','payroll'],stage:setup.operating_status==='preopening'?'preopening':'operating',parts:{},finished:false}});
       const w=result.wallet;window.FRAN_ENTRY_CREATED=result;
-      if(!WALLETS.some(existing=>existing.id===w.id))WALLETS.push(w);setActiveWallet(w.id,{silent:true});
+      if(!WALLETS.some(existing=>existing.id===w.id))WALLETS=window.FranCoAdmins.only([...WALLETS,w],ME.id,w.id);setActiveWallet(w.id,{silent:true});
       let uploadIssue='';
       if(setup.brand_website){try{await saveWalletFirstDocument(w.id,new File(['Brand profile — owner supplied\nWallet: '+name+'\nBrand: '+(setup.brand||'Not supplied')+'\nWebsite: '+setup.brand_website+'\nPhysical address: '+(setup.physical_address||'Not supplied')+'\nSaved: '+new Date().toISOString()+'\nWebsite content has not been independently retrieved or verified.'],'Brand profile.txt',{type:'text/plain'}),session);}catch(_){uploadIssue='Your wallet is saved. The brand profile could not be uploaded. Add the website and brand details from Documents when ready.';}}
       if(firstFile){try{await saveWalletFirstDocument(w.id,firstFile,session);}catch(_){uploadIssue='Your wallet is saved. The document upload did not finish. Add it from Documents; no need to create another wallet.';}}
@@ -3632,7 +3640,7 @@ async function bootMember(session, generation){
     try{ posthog.capture('qbo_realm_in_use'); }catch(_){}
   }
   if(journeyReturn!=='accounting' && qboParam==='error'){ switchTab('books'); qboStatus('QuickBooks connection did not complete. Try again.', 'err'); }
-  if(isAdmin(user.email)){ renderAdmin(); renderServiceQueue(); renderLeads(); }
+  if(runsFranWallet(user.email)){ renderAdmin(); renderServiceQueue(); renderLeads(); }
 }
 
 /* ---------- sidebar shell ---------- */
@@ -3683,7 +3691,7 @@ function sidebarInit(){
   $('sb-initials').textContent = (em.slice(0,2)||'FW').toUpperCase();
   $('sb-email').textContent = em;
   if(ME && ME.founding) $('sb-plan').classList.add('hidden');
-  if(isAdmin(em)) $('nav-admin').classList.remove('hidden');
+  if(runsFranWallet(em)) $('nav-admin').classList.remove('hidden');
   const n = (ME && ME.referral_count) || 0;
   if(n){ $('share-badge').textContent = n; $('share-badge').classList.remove('hidden'); }
   // Location readiness is the single onboarding checklist.

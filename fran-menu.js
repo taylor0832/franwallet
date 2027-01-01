@@ -2,7 +2,7 @@
    where each one says what it is for. Nothing is removed, and a page opened from there works as before. */
 (() => {
 'use strict';
-const DAILY = ['home', 'email', 'today', 'invoices', 'capital', 'dashboard', 'banking', 'payroll', 'settings'], MOST = 9;
+const DAILY = ['now', 'home', 'email', 'today', 'invoices', 'capital', 'dashboard', 'banking', 'payroll', 'settings'], MOST = 9;
 const ABOUT = {
   ask: 'Ask a question about one wallet.', books: 'Sales, costs and profit from QuickBooks.', insurance: 'Policies, renewal dates and certificates.',
   company: 'Company details, filings and deadlines.', documents: 'Share records with a bank, partner or buyer.', routines: 'Jobs Fran runs for you on a schedule.',

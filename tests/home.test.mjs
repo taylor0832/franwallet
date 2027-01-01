@@ -9,8 +9,8 @@ vm.runInContext(read('fran-portfolio-model.js'), realm);vm.runInContext(src, rea
 const { demo, core: { starts, storeStarts, deskStarts, insights, runInsights, scheduleGaps, weekStart, about, pageHtml, claudeLink } } = window.FranHome, today = '2026-12-29', ui = (x) => ({ q: '', off: {}, ...x }), x = (o) => ({ today, P, rows: demo(today), ...o });
 
 test('each kind of problem is one line, however many stores have it, most urgent first', () => {
-  const s = starts(x());assert.equal(s[0].id, 'bank');assert.equal(s[0].title, 'Reconnect the bank at one store');assert.equal(s[0].list[0].name, 'Northside');
-  assert.ok(s.some((i) => i.id === 'close' && i.title === 'Finish the November books at one store'));assert.match(s.find((i) => i.id === 'insurance').why, /Ends Jan 10/);
+  const s = starts(x());assert.equal(s[0].id, 'bank');assert.equal(s[0].title, 'Reconnect the bank at Northside');assert.equal(s[0].list[0].name, 'Northside');
+  assert.ok(s.some((i) => i.id === 'close' && i.title === 'Finish the November books at Harbor'));assert.match(s.find((i) => i.id === 'insurance').why, /Ends Jan 10/);
   const all = demo(today);for (const r of all) r.summary.bankAction = true;const b = storeStarts(all, today).find((i) => i.id === 'bank');assert.equal(b.title, 'Reconnect the bank at all 4 stores');assert.equal(b.list.length, 4);
 });
 test('last month’s books are not chased before the 15th', () => { assert.ok(!storeStarts(demo('2026-12-10'), '2026-12-10').some((i) => i.id === 'close')); });
@@ -76,7 +76,7 @@ test('a question asked inside one wallet names it; across all stores it does not
 
 test('the first thing is open on Home, with the button that does it; the rest follow', () => {
   const html = pageHtml(x(), ui()), first = html.slice(html.indexOf('fhm-first'), html.indexOf('fhm-then'));
-  assert.match(html, /Start here/);assert.match(first, /data-h="go"[^>]*>Reconnect: Northside</);assert.equal(html.split('Reconnect the bank at one store').length, 2, 'said once');assert.equal((html.match(/fhm-go/g) || []).length, 1, 'one main button');
+  assert.match(html, /Start here/);assert.match(first, /data-h="go"[^>]*>Reconnect: Northside</);assert.equal(html.split('Reconnect the bank at Northside').length, 2, 'said once');assert.equal((html.match(/fhm-go/g) || []).length, 1, 'one main button');
 });
 test('a store with less than a week of payroll in the bank is offered with the work, and never guessed', () => {
   const rows = demo(today), s = rows[2].summary;s.cash = 480;s.pay = { months: [{ start: '2026-12-01', end: '2026-12-22', cost: 13500 }] };const low = () => storeStarts(rows, today).find((i) => i.id === 'short');
@@ -85,3 +85,13 @@ test('a store with less than a week of payroll in the bank is offered with the w
   s.pay = { months: [{ start: '2026-12-01', end: '2026-12-22', cost: 13500 }] };assert.ok(!/payroll in the bank/.test(pageHtml(x({ rows, runs: true }), ui())), 'not for someone who only runs stores');
 });
 test('with nothing to do, Home says what was checked', () => { const html = pageHtml({ today, one: { name: 'Lakeview', list: [], insights: [], sources: ['bank accounts', 'QuickBooks'] } }, ui());assert.match(html, /Nothing needs you right now\. Fran checked your bank accounts and QuickBooks\./); });
+
+test('work that needs someone else comes with the message written from the records, and nothing sends it', () => {
+  const all = storeStarts(demo('2026-12-31'), '2026-12-31'), by = (id) => all.find((i) => i.id === id);
+  assert.match(by('schedule').draft.text, /Eastgate: No shifts yet/);assert.match(by('insurance').draft.text, /General liability, Sample Mutual/);assert.equal(by('close').draft.to, 'your bookkeeper');
+  const html = pageHtml(x({ today: '2026-12-31' }), ui({ at: 'schedule', kept: by('schedule') }));assert.match(html, /<textarea name="letter"/);assert.match(html, /Nothing is sent from here/);
+});
+test('handing work over shows the one line the other person will see, with its stores and date, before it is saved', () => {
+  const s = storeStarts(demo('2026-12-31'), '2026-12-31').find((i) => i.id === 'schedule'), html = pageHtml(x({ today: '2026-12-31', people: [{ id: 'n1', name: 'Ben Ortiz' }] }), ui({ at: s.id, kept: s, to: { id: 'n1', name: 'Ben Ortiz' }, due: '2027-01-01' }));
+  assert.match(html, /What Ben Ortiz will see/);assert.match(html, /Post next week’s schedule at 2 stores: Eastgate, Harbor<\/b><small>Due Jan 1/);assert.match(html, /gives no new access/);
+});

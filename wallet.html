@@ -620,7 +620,7 @@ footer a{color:var(--g500)}
 .wallet-first-file{padding:18px 0}.wallet-first-file>label:first-child{display:block;font-weight:700;margin-bottom:12px}.wallet-first-file input[type=file]{display:block;width:100%;max-width:100%;font:inherit;padding:12px 0}.wallet-first-file small{display:block;line-height:1.6;color:var(--g600);margin-top:12px}.wallet-first-file .wallet-choice{display:flex;gap:10px;align-items:flex-start}.wallet-first-file input[type=checkbox]{flex:none;margin-top:4px}.wallet-state-label{display:grid;gap:6px;font-weight:600;margin-top:16px}.wallet-state-label input{min-height:44px;padding:10px;width:100%;max-width:180px;border:1px solid var(--g200);border-radius:8px}
 @media(max-width:420px){#wallet-modal .wallet-setup-actions{padding:12px 16px;gap:8px}#wallet-modal .wallet-setup-actions button{padding:10px 12px}.wallet-progress{gap:5px}}
 </style>
-<link rel="stylesheet" href="fran-workspace.css?v=f91ddd62f15b">
+<link rel="stylesheet" href="fran-workspace.css?v=20270101-round3-3">
 <link rel="stylesheet" href="fran-readiness.css?v=618d4f9d9bc7">
 <link rel="stylesheet" href="fran-experience.css?v=a0ed93eb4cdb">
 <link rel="stylesheet" href="fran-concierge.css?v=20261231-plain-1">
@@ -638,10 +638,13 @@ footer a{color:var(--g500)}
 <link rel="stylesheet" href="fran-public.css?v=20261005-s1">
 <script src="fran-analytics-privacy.js?v=20261002-1"></script>
 <script src="/fran-acquisition.js?v=20261223-1"></script>
-<link rel="stylesheet" href="fran-entry.css?v=20261224-heading-1"><script src="fran-entry.js?v=20261226-signup-1"></script>
+<link rel="stylesheet" href="fran-entry.css?v=20261224-heading-1"><script src="fran-entry.js?v=20261230-setup-1"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261128-layered"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261128-layered"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261128-layered"><link rel="manifest" href="/site.webmanifest?v=20261128-layered"><link rel="stylesheet" href="/fran-brand.css?v=20261128-layered"></head>
 <body>
 <!-- ============ SIGNED-OUT — demo signup screen ============ -->
+<style>#view-opening{display:none}.fran-opening #view-signin{display:none}.fran-opening #view-opening{display:grid;place-items:center;min-height:100vh;padding:24px;background:#f5f7f4;color:#0A3D3D;font:500 19px/1.5 'DM Sans',sans-serif;text-align:center}</style>
+<script>try{ if(localStorage.getItem('sb-nlshvthmcnwuygaeague-auth-token')) document.documentElement.classList.add('fran-opening'); }catch(_){}</script>
+<div id="view-opening" role="status">Opening your wallet…</div>
 <section id="view-signin">
   <div class="signup-top">
     <div class="st-logo"><div class="dot"></div><span>FranWallet</span></div>
@@ -1050,10 +1053,10 @@ footer a{color:var(--g500)}
       <div id="fw-services" class="fw"></div>
       <div class="card hidden" aria-hidden="true">
         <h2>Done for you</h2>
-        <p class="sub">Request a provider quote. Review the scope and fees before you decide.</p>
+        <p class="sub">Where a price is fixed, you see it here. For anything else, you review the scope and fees before you decide.</p>
         <div class="mkt-grid">
           <div class="mkt-card"><div class="mk-icon">📚</div><h3>Monthly bookkeeping &amp; close</h3><div class="mk-price">$450 <span>flat / month</span></div><p>Franchise-standard chart of accounts, royalty and ad-fund reconciliation, tax-ready monthly close. Your QuickBooks connection makes onboarding instant.</p><button class="mk-btn" data-svc="bookkeeping">Get started →</button></div>
-          <div class="mkt-card"><div class="mk-icon">🏛️</div><h3>Entity formation</h3><div class="mk-price">One-time <span>quote required</span></div><p>Prepare an LLC or corporation for franchising, and organize the EIN, operating agreement and documents your franchisor and lender will ask for. An S-Corp tax election is a separate choice.</p><button class="mk-btn" data-svc="formation">Get started →</button></div>
+          <div class="mkt-card"><div class="mk-icon">🏛️</div><h3>Entity formation</h3><div class="mk-price">$297 <span>plus your state’s filing fee</span></div><p>Form an LLC or corporation for your franchise. The first year of registered agent service is included, and you see the total before you pay. Your wallet then walks you through the EIN, operating agreement and bank account.</p><button class="mk-btn" data-svc="formation">Get started →</button></div>
           <div class="mkt-card"><div class="mk-icon">💼</div><h3>Payroll setup &amp; support</h3><div class="mk-price">Free setup <span>with Gusto</span></div><p>Hourly teams, tips, multi-location: set up correctly from day one, connected straight into your Wallet's labor numbers.</p><button class="mk-btn" data-svc="payroll">Get started →</button></div>
           <div class="mkt-card"><div class="mk-icon">🛡️</div><h3>Insurance &amp; COIs</h3><div class="mk-price">Free quotes <span>1-day turnaround</span></div><p>GL, workers' comp, umbrella from franchise-fluent carriers, plus the COIs your landlord keeps asking for.</p><button class="mk-btn" data-goto="insurance">Get covered →</button></div>
         </div>
@@ -1198,6 +1201,7 @@ const inWallet = (rows)=> !WALLETS_LIVE ? [] : !isAllWallets() ? (rows||[]).filt
 { const r = new URLSearchParams(location.search).get('ref'); if(r) localStorage.setItem('fran_ref', r); }
 
 function show(view){
+  document.documentElement.classList.remove('fran-opening');
   $('view-signin').classList.toggle('hidden', view!=='signin');
   $('view-wallet').classList.toggle('hidden', view!=='wallet');
   $('signout').classList.toggle('hidden', view==='signin');
@@ -2691,14 +2695,19 @@ function connSummary(id){
   const on = [c.books&&'Books', c.bank&&'Bank', c.payroll&&'Payroll'].filter(Boolean);
   return on.length ? on.join(' · ') + ' connected' : 'No linked accounts yet';
 }
+// Runs again once the closed marks have loaded, so a closed store isn't counted.
+function renderStoreCount(){
+  $('ws-loc').textContent = !isAllWallets() ? connSummary(WALLET_ID)
+    : WALLETS.length > 1 ? `${WALLETS.filter(w=>!['management','holding'].includes(w.wallet_type)&&!window.FranPortfolio?.isShut?.(w.id)).length} stores · portfolio`
+    : connSummary('all');   // one wallet, or pre-migration: describe what is connected
+}
+window.renderStoreCount = renderStoreCount;
 function renderWsRow(){
   if(window.refreshLocation) window.refreshLocation();
   if(window.refreshBilling) window.refreshBilling();
   $('ws-name').textContent = walletName();
   if($('dashboard-wallet-name')) $('dashboard-wallet-name').textContent = walletName();
-  $('ws-loc').textContent = !isAllWallets() ? connSummary(WALLET_ID)
-    : WALLETS.length > 1 ? `${WALLETS.filter(w=>!['management','holding'].includes(w.wallet_type)&&!window.FranPortfolio?.isShut?.(w.id)).length} stores · portfolio`
-    : connSummary('all');   // one wallet, or pre-migration: describe what is connected
+  renderStoreCount();
   renderWalletSetup();
   renderRollout();
 }
@@ -3694,47 +3703,52 @@ $('steps-dismiss').addEventListener('click', ()=>{
   $('first-steps').classList.add('hidden');
 });
 
-sb.auth.getSession().then(({data:{session}})=>boot(session));
-sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') setTimeout(()=>boot(session),0); });
+// Every page below listens for the wallet opening. On a slow connection the sign-in can finish before those scripts arrive, so it waits for them.
+const scriptsReady = new Promise(done=>{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>done(),{once:true}); else done(); });
+sb.auth.getSession().then(({data:{session}})=>scriptsReady.then(()=>boot(session)));
+sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') scriptsReady.then(()=>setTimeout(()=>boot(session),0)); });
 </script>
 <script src="fran-core.js?v=20261224-months-1"></script>
 <link rel="stylesheet" href="fran-actions.css?v=20261002-1"><script src="fran-actions.js?v=20261002-signout-1"></script>
 <script src="fran-readiness-core.js?v=21153b95810f"></script>
 <script src="fran-readiness.js?v=20261125-audit-1"></script>
-<link rel="stylesheet" href="fran-room-presentation.css?v=20261010-1"><script src="fran-record-viewer.js?v=3f08f2cb51d6"></script><script src="fran-room-presentation.js?v=20261224-months-1"></script><script src="fran-room-builder.js?v=20261224-months-1"></script>
+<link rel="stylesheet" href="fran-room-presentation.css?v=20270101-1"><script src="fran-record-viewer.js?v=3f08f2cb51d6"></script><script src="fran-room-presentation.js?v=20270101-1"></script><script src="fran-room-builder.js?v=20270101-round3-2"></script>
 <link rel="stylesheet" href="fran-room-builder.css?v=20261224-months-1">
 <script src="fran-financing-core.js?v=6eac1373770e"></script>
-<link rel="stylesheet" href="fran-incorporate.css?v=20261226-signup-1"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20261226-signup-1"></script><script src="fran-lifecycle.js?v=20261226-signup-1"></script>
-<script src="fran-workspace.js?v=20261229-co-admin-1"></script>
+<link rel="stylesheet" href="fran-incorporate.css?v=20261230-setup-1"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20261230-setup-1"></script><script src="fran-lifecycle.js?v=20270101-round3-2"></script>
+<script src="fran-workspace.js?v=20270101-round3-2"></script>
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
 <script src="fran-billing.js?v=f51bb55e5066"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6"></script>
 <script src="fran-concierge.js?v=20261231-plain-1"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20270101-capital-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-store-labor.js?v=20261231-people"></script><script src="fran-wallet-experience.js?v=20261231-one-plan"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261231-current"><script src="fran-service-commerce.js?v=20261229-open"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
-<link rel="stylesheet" href="fran-portfolio.css?v=20261010-3"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20261230-3"></script>
+<script src="fran-plan-core.js?v=20270101-round3-2"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20270101-capital-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20270101-payroll-3"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270101-round3-1"></script><script src="fran-store-labor.js?v=20261231-people"></script><script src="fran-wallet-experience.js?v=20270101-round5-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270101-round5-1"><script src="fran-service-commerce.js?v=20261229-open"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20270101-round3-1"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
+<link rel="stylesheet" href="fran-portfolio.css?v=20270101-figures-2"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270101-round4-1"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-2"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
-<link rel="stylesheet" href="fran-sunday-review.css?v=20261231-one-plan"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20261231-one-plan"></script><script src="fran-sunday-review.js?v=20261231-one-plan"></script><script src="fran-labor-agent.js?v=20261231-one-plan"></script>
+<link rel="stylesheet" href="fran-sunday-review.css?v=20270101-first-1"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20270101-first-2"></script><script src="fran-sunday-review.js?v=20270101-first-4"></script><script src="fran-labor-agent.js?v=20270101-payroll-3"></script>
 <link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-1"><script src="fran-onboarding.js?v=20261125-brand-1"></script>
 <script src="fran-public.js?v=20261226-signup-1"></script>
 <script src="fran-setup.js?v=20261125-brand-1"></script>
 <link rel="stylesheet" href="fran-setup.css?v=20261002-5">
 <link rel="stylesheet" href="fran-ask.css?v=20261224-all-3"><script src="fran-ask.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-conversations.css?v=20261002-1"><script src="fran-conversations.js?v=20261002-2"></script>
-<link rel="stylesheet" href="fran-hub.css?v=20261224-all-3"><script src="fran-hub.js?v=20261224-all-3"></script>
+<link rel="stylesheet" href="fran-hub.css?v=20270101-payroll-3"><script src="fran-hub.js?v=20270101-first-1"></script>
 <link rel="stylesheet" href="fran-bizplan.css?v=20261224-all-3"><script src="fran-bizplan-core.js?v=20261005-journeys-1"></script><script src="fran-bizplan.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-details.css?v=20261010-3"><script src="fran-extract.js?v=20261004-b2"></script><script src="fran-details.js?v=20261224-all-3"></script>
-<link rel="stylesheet" href="fran-journey.css?v=20261226-signup-1"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
+<link rel="stylesheet" href="fran-journey.css?v=20270101-plain-1"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
 <link rel="stylesheet" href="fran-routines.css?v=20261224-all-3"><script src="fran-routines.js?v=20261231-one-plan"></script>
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-3"><script src="fran-profile.js?v=20261224-all-3"></script>
-<link rel="stylesheet" href="fran-bills.css?v=20261224-1"><script src="fran-bills.js?v=20261229-co-admin-1"></script>
-<link rel="stylesheet" href="fran-desk.css?v=20270101-2"><script src="fran-desk.js?v=20270101-2"></script>
-<link rel="stylesheet" href="fran-home.css?v=20261229-1"><script src="fran-home.js?v=20270101-2"></script>
-<link rel="stylesheet" href="fran-capital.css?v=20270101-1"><script src="fran-capital.js?v=20270101-1"></script>
+<link rel="stylesheet" href="fran-bills.css?v=20270101-3"><script src="fran-bills.js?v=20270101-4"></script>
+<link rel="stylesheet" href="fran-desk.css?v=20270101-same-1"><script src="fran-desk.js?v=20270101-round5-2"></script>
+<link rel="stylesheet" href="fran-home.css?v=20270101-6"><script src="fran-home.js?v=20270101-round4-2"></script>
+<link rel="stylesheet" href="fran-capital.css?v=20270101-8"><script src="fran-capital.js?v=20270101-9"></script>
+<link rel="stylesheet" href="fran-bank-room.css?v=20270101-1"><script src="fran-bank-room-core.js?v=20270101-2"></script><script src="fran-bank-room.js?v=20270101-2"></script>
 <link rel="stylesheet" href="fran-open.css?v=20261231-switch"><script src="fran-open.js?v=20261229-1"></script>
-<link rel="stylesheet" href="fran-plain.css?v=20261231-1"><script src="fran-plain.js?v=20261231-1"></script>
-<script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20261226-signup-1"></script>
+<link rel="stylesheet" href="fran-plain.css?v=20261231-1"><script src="fran-plain.js?v=20270101-1"></script>
+<link rel="stylesheet" href="fran-store-first.css?v=20270101-payroll-3"><script src="fran-store-first.js?v=20270101-round3-2"></script>
+<link rel="stylesheet" href="fran-menu.css?v=20270101-1"><script src="fran-menu.js?v=20270101-1"></script>
+<script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20270101-plain-1"></script>
 <script src="fran-bloomfield-pilot.js?v=20261021-1"></script>
 <script src="fran-rehearsal-core.js?v=20261028-rehearsal-1"></script><script>if(new URLSearchParams(location.search).get('rehearsal')==='1')document.write('<script src="fran-formation-rehearsal.js?v=20261106-after-inc-1"><\/script>');</script>
 </body>

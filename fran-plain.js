@@ -24,9 +24,20 @@ function plain(text) {
     .replace(FIELD, (w) => w.replace(/_/g, ' '))
     .replace(/\b(U|u)n(verified|confirmed)\b/g, (_, u, w) => (u === 'U' ? 'Not ' : 'not ') + w);
 }
+/** Our own screens' wording for records and dates. Whole phrases only, so a person's file names and words keep theirs. */
+const SAY = [
+  [/\b(your|this) financial snapshot\b/gi, '$1 numbers'], [/\bcombined snapshots\b/gi, 'Latest figures'], [/\b(saved|balance|bank) snapshot\b/gi, (w) => /^[A-Z]/.test(w) ? 'Saved balance' : 'saved balance'],
+  [/\bconnected bank snapshots\b/gi, 'Connected bank balances'], [/\blatest bank snapshots\b/gi, 'latest bank balances'], [/\b(oldest linked-bank) snapshot\b/gi, '$1 balance'], [/\bsnapshot balances are\b/gi, 'These balances are'], [/\bpoint-in-time snapshots\b/gi, 'from the last update'], [/\bCash balances are snapshots, not a forecast\b/g, 'Cash balances are from the last update, not a forecast'],
+  [/\bImports are snapshots, not automatic connections\b/g, 'Imports don’t update by themselves'], [/\b(s|S)hared snapshot(s?)\b/g, (_, c, n) => `${c}hared cop${n ? 'ies' : 'y'}`], [/\bdated snapshots\b/gi, 'dated copies'], [/\bwhat your snapshot covers\b/gi, 'what these numbers cover'], [/\bmake this snapshot useful\b/gi, 'make this page useful'], [/\bOpen a snapshot and its original\b/g, 'Open a record and its original'],
+  [/\b(?:core |business )?evidence (?:areas|items)( are)? current\b/gi, (_, are) => `records${are || ''} up to date`], [/\bevidence preparation, not approval\b/gi, 'Which records are ready, not an approval'], [/\bevidence preparation score\b/gi, 'records score'], [/\bevidence preparation\b/gi, 'Records ready'], [/\bevidence readiness\b/gi, 'Records ready'],
+  [/\b(review|inspect) evidence\b/gi, 'See the records'], [/\bcurrent business evidence\b/gi, 'Current business records'], [/\bevidence behind your wallet\b/gi, 'Records behind your wallet'], [/\bevidence is missing\b/gi, 'records are missing'], [/\bnext evidence priorities\b/gi, 'next records to add'], [/\bNext evidence to resolve\b/g, 'Next records to sort out'],
+  [/\b(cash|insurance|document|saved|supporting|selected|new) evidence\b/gi, '$1 records'], [/\bfor its period and evidence\b/gi, 'for its dates and records'], [/\bReview the evidence before acting\b/g, 'Check the records before acting'], [/\blocation’s evidence\b/gi, 'location’s records'], [/\bevidence coverage\b/gi, 'which records are in']];
+const words = (text) => /snapshot|evidence/i.test(text) ? SAY.reduce((t, [find, put]) => t.replace(find, put), text).replace(/^(\s*)records/, (w, gap) => /^\s*[A-Z]/.test(text) ? gap + 'Records' : w) : text;
+// Email, to-dos and saved files show other people's words, which stay as written.
+const THEIRS = '.fdk,#page-email,[data-file],.sx-doc-group';
 function fix(node) {
   const p = node.parentElement;if (!p || !p.closest(scope) || p.closest(skip)) return;
-  const now = node.nodeValue, next = plain(now);if (next !== now) node.nodeValue = next;
+  const now = node.nodeValue, next = plain(p.closest(THEIRS) ? now : words(now));if (next !== now) node.nodeValue = next;
 }
 function sweep(root) {
   if (root.nodeType === 3) return fix(root);if (root.nodeType !== 1) return;
@@ -48,5 +59,5 @@ if (typeof document !== 'undefined') {
   new MutationObserver((all) => { for (const m of all) if (m.type === 'characterData') fix(m.target);else m.addedNodes.forEach((n) => { sweep(n);buttons(n); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
   sweep(document.body);buttons(document.body);
 }
-(typeof window !== 'undefined' ? window : globalThis).FranPlain = { plain };
+(typeof window !== 'undefined' ? window : globalThis).FranPlain = { plain, words };
 })();

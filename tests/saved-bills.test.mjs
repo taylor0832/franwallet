@@ -34,3 +34,82 @@ test('a bill with no date can be corrected but not confirmed, and text from reco
   const out = html(sort({ lines: [line({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null }), line({ payee: '<img src=x>' })], saved_bills: [] }));
   assert.equal((out.match(/data-act="confirm"/g) || []).length, 1);assert.equal((out.match(/data-act="edit"/g) || []).length, 2);assert.ok(!out.includes('<img'));
 });
+
+/* The total on top: amounts the owner fixed are firm; everything else is an estimate and never mixed in. */
+const { soon } = window.FranBills.core;
+const coming = { lines: [
+  line({ item: 'Rent', bill_key: 'rent', label: 'Confirmed', date: '2027-01-01', last_amount: 5000 }),
+  line({ item: 'Payday', bill_key: undefined, cash_out: false, last_amount: 2000 }),
+  line({ item: 'Payroll debit', bill_key: undefined, last_amount: 2000, date: '2027-01-06', low: 1800, high: 2300 }),
+  line({ item: 'BILL card autopay', bill_key: undefined, date: '2027-01-04', last_amount: 400, amount: 150, amount_status: 'so far' }),
+  line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-13', last_amount: 500 }),
+  line({ item: 'Royalties', bill_key: 'royalties', date: '2027-02-10', last_amount: 500 }),
+  line({ item: 'Loan', bill_key: 'loan', date: null, last_amount: 900, reason: 'None since October' }),
+], saved_bills: [{ bill_key: 'rent', item: 'Rent', status: 'corrected', repeats: 'monthly', amount: 5200, amount_basis: 'fixed' }, { bill_key: 'royalties', item: 'Royalties', status: 'confirmed', repeats: 'weekly', amount: null, amount_basis: 'last_paid' }] };
+test('only an amount the owner fixed is firm; a confirmed date with last time’s amount is still an estimate', () => {
+  const s = plain(soon(coming, '2027-01-01'));
+  assert.deepEqual([s.firm.total, s.firm.lines.map(l => l.item)], [5200, ['Rent']]);
+  assert.deepEqual(s.guess.lines.map(l => l.item), ['BILL card autopay', 'Payroll debit', 'Royalties']);
+  assert.equal(s.guess.total, 2900);assert.deepEqual(s.unknown.map(l => l.item), ['Loan']);
+});
+test('a range shows only where the records give one, and the two totals are never added together', () => {
+  const s = plain(soon(coming, '2027-01-01'));
+  assert.deepEqual(s.guess.lines.map(l => [l.low, l.high]), [[150, null], [1800, 2300], [null, null]]);
+  const out = html(sort(coming), soon(coming, '2027-01-01'));
+  assert.match(out, /\$5,200\.00/);assert.match(out, /About \$2,900/);assert.ok(!out.includes('8,100'));
+  assert.match(out, /\$1,800 to \$2,300/);assert.match(out, /\$150 charged so far/);assert.match(out, /None since October/);
+  assert.ok(out.indexOf('Amounts you confirmed') < out.indexOf('Estimates'));
+});
+test('with nothing confirmed it says so instead of showing a zero as the total', () => {
+  const out = html(sort({ lines: coming.lines, saved_bills: [] }), soon({ lines: coming.lines, saved_bills: [] }, '2027-01-01'));
+  assert.match(out, /No amounts confirmed yet/);assert.ok(!out.includes('$0.00'));
+});
+test('the bills page has no dropdowns and nothing folded away', () => {
+  const src = readFileSync(new URL('../fran-bills.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /<select|<details/);
+});
+
+/* One row per bill, one clear next step, and a plain question about the amount. */
+const { always } = window.FranBills.core;
+const count = (s, re) => (s.match(re) || []).length, keys = (s) => [...s.matchAll(/data-bill="([^"]+)"/g)].map(m => m[1]);
+const page = { lines: [
+  line({ item: 'Rent', bill_key: 'rent', date: '2027-01-08', last_amount: 5200 }),
+  line({ item: 'Electric', bill_key: 'electric', date: '2027-01-05', last_amount: 180 }),
+  line({ item: 'Electric', bill_key: 'electric', date: '2027-01-12', last_amount: 180 }),
+  line({ item: 'Internet', bill_key: 'internet', date: '2027-01-06', last_amount: 90, cash_out: false }),
+  line({ item: 'Water', bill_key: 'water', date: '2027-02-20', last_amount: 60 }),
+  line({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null, last_amount: null }),
+], saved_bills: [] }, draw = (a, ui) => html(sort(a), soon(a, '2027-01-01'), ui);
+test('each bill has its buttons in one place only, and later or card bills get their own list', () => {
+  const out = draw(page), later = out.indexOf('Paid by card or due later');
+  assert.deepEqual(keys(out).sort(), ['electric', 'internet', 'rent', 'sales tax', 'water']);
+  assert.ok(later > 0);assert.deepEqual(keys(out.slice(later)).sort(), ['internet', 'water']);
+});
+test('only the first unchecked bill by date has the main button, and the line above names it', () => {
+  const out = draw(page);
+  assert.equal(count(out, /fbl-main/g), 1);assert.match(out, /5 bills to check\. Start with Electric, due Jan 5\./);
+  assert.match(out.slice(out.indexOf('data-bill="electric"'), out.indexOf('data-bill="rent"')), /fbl-main/);
+});
+test('after Looks right the same row asks whether the amount is always the same', () => {
+  const saved = { ...page, saved_bills: [{ bill_key: 'rent', item: 'Rent', status: 'confirmed', repeats: 'monthly', next_due: '2027-01-08', amount: null, amount_basis: 'last_paid' }] };
+  const out = draw(saved, { question: 'rent' });
+  assert.equal(count(out, /fbl-main/g), 1);
+  assert.match(out, /Is it always \$5,200\.00\?/);assert.match(out, /data-act="always"[^>]*>Yes, always/);assert.match(out, /data-act="changes"[^>]*>No, it changes/);
+  const no = draw(saved);assert.doesNotMatch(no, /Is it always/);assert.match(no, /You checked this\. The amount can change, so it stays an estimate\./);
+});
+test('Yes, always saves the last payment as the fixed amount, which then counts as confirmed', () => {
+  const r = plain(always('w1', { bill_key: 'rent', item: 'Rent', vendor: 'Sample Landlord', repeats: 'monthly', next_due: '2027-01-08', paid_by: 'bank', autopay: true, next: { last_amount: 5200 } }));
+  assert.deepEqual([r.status, r.amount, r.amount_basis, r.next_due, r.repeats, r.vendor, r.autopay], ['corrected', 5200, 'fixed', '2027-01-08', 'monthly', 'Sample Landlord', true]);
+  const after = { lines: page.lines.map(l => l.bill_key === 'rent' ? { ...l, label: 'Confirmed' } : l), saved_bills: [r] };
+  assert.equal(plain(soon(after, '2027-01-01')).firm.total, 5200);
+});
+test('two different payments under one name are shown but cannot be answered as one bill', () => {
+  const two = { lines: [line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-04', last_amount: 700 }), line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-06', last_amount: 500, repeats: 'weekly' })], saved_bills: [] };
+  const out = draw(two);assert.equal(plain(soon(two, '2027-01-01')).guess.total, 1200);assert.equal(count(out, /data-act="confirm"/g), 0);assert.match(out, /Two payments share this name/);
+});
+test('a bill that varies a lot keeps its last payment in view but sits in its own subtotal, outside the estimate', () => {
+  const a = { lines: [line({ item: 'Insurance', bill_key: 'insurance', last_amount: 800 }), line({ item: 'Food supplies', bill_key: 'food', last_amount: 1500, varies: true })], saved_bills: [] }, s = plain(soon(a, '2027-01-01')), out = draw(a);
+  assert.deepEqual([s.guess.total, s.varies.total, s.varies.lines.map(l => l.item)], [800, 1500, ['Food supplies']]);
+  assert.match(out, /This one varies a lot\. Check the invoice\./);assert.match(out, /Last payments add up to \$1,500/);assert.ok(!out.includes('2,300'));
+  assert.deepEqual(keys(out).sort(), ['food', 'insurance']);
+});

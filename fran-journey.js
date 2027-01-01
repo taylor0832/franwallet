@@ -200,6 +200,13 @@ if(!has('brand')){await say(draft.formed==='yes'?'Which franchise brand is it?':
  if(b==='known')draft.brand=(await pickBrands())[0]||''
  if(b==='compare')draft.candidates=await pickBrands(5)
  keepDraft();renderWallet()}
+/* The owner's own name, asked once here so no pop-up interrupts the first screen after setup. Saved on their member row. */
+const member=(()=>{try{return typeof ME!=='undefined'&&ME?ME:null}catch(_){return null}})()
+if(member&&!String(member.name||'').trim()&&!draft.askedName){await say('What should we call you?')
+ const who=await ask({input:{label:'Your name',placeholder:'First and last name',button:'Continue',required:false,max:80,hint:'Your wallet greets you by name and signs messages to your team with it.'},skip:{label:'Not now',value:''}})
+ draft.askedName=true;keepDraft();const mine=String(who||'').replace(/\s+/g,' ').trim().slice(0,80)
+ if(mine.length>=2){try{const {error}=await sb.from('members').update({name:mine,updated_at:new Date().toISOString()}).eq('id',member.id);if(!error){member.name=mine;window.FranProfile?.refresh?.()}}catch(_){}}
+ else{try{localStorage.setItem('fran_profile_skip:'+member.id,'1')}catch(_){}}}
 if(!has('name')){await say('What should we call your wallet?')
  const name=await ask({input:{label:'Wallet name',placeholder:'For example, Smith Enterprises',button:'Continue',hint:'Just a label for your private workspace, so use anything you’ll recognize. It isn’t your company’s legal name, a DBA or a location. You can change it anytime.',live:v=>{draft.name=v;renderWallet()}},skip:{label:'Name it later',value:'My wallet'}});draft.name=name;keepDraft();renderWallet()}
 if(!has('stage')&&draft.formed==='no'){draft.stage='preopening';keepDraft()}
@@ -208,7 +215,7 @@ if(!has('stage')){await say('Where is the business today?')
 if(!has('venue')&&draft.stage==='preopening'){await say('Where will you run the business?')
  draft.venue=await ask({choices:[{label:'A storefront or leased space',value:'lease',icon:'lease'},{label:'Mobile or from home',sub:'No lease needed to start',value:'mobile',icon:'van'},{label:'Not decided yet',sub:'It often depends on the brand',value:''}]});keepDraft()}
 if(!has('state')){await say('Which state will it operate in?')
- draft.state=await ask({input:{options:STATES(),placeholder:'Choose a state',button:'Continue'},skip:{label:'Operating state not decided yet',value:''}});keepDraft();renderWallet()}
+ draft.state=await pickState();keepDraft();renderWallet()}
 if(draft.formed==='yes'&&!has('legal')){await say('What’s the legal name?');draft.legal=await ask({input:{placeholder:'For example, Eastlake Cookies LLC',required:false,button:'Save name'},skip:{label:'I’ll add it later',value:''}});keepDraft()}
 draft.entityType='';renderWallet()
 if(!has('goal')&&draft.stage==='preopening'&&draft.formed!=='yes'){draft.goal='maintain';keepDraft()}
@@ -237,6 +244,18 @@ function pickBrands(max=1){return new Promise(resolve=>{const B=window.FranBrand
   if(text)status.textContent=hits.length?hits.length+(hits.length===1?' match':' matches'):'No match in our list.'}
  input.oninput=draw;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(clean(input.value))q('.fj-results button')?.focus()}else if(e.key==='ArrowDown'){e.preventDefault();q('.fj-results button')?.focus()}}
  q('[data-none]').onclick=()=>finish([]);if(many)q('[data-done]').onclick=()=>finish([...picked]);draw();requestAnimationFrame(()=>input.focus({preventScroll:true}));scroll()})}
+/* State: type a few letters, then tap the match. Tapping answers at once, so there is no menu and no second button. */
+const STATE_FULL={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico'}
+function matchStates(word){const q=String(word||'').trim().toLowerCase().replace(/\s+/g,' '),all=STATES().map(([c])=>[c,STATE_FULL[c]||c]);if(!q)return []
+ const exact=all.filter(([c,n])=>c.toLowerCase()===q||n.toLowerCase()===q);if(exact.length)return exact
+ return all.filter(([c,n])=>n.toLowerCase().startsWith(q)||n.toLowerCase().split(' ').some(w=>w.startsWith(q))).slice(0,8)}
+function pickState(){return new Promise(resolve=>{const t=turn();
+ t.innerHTML='<form class="fj-states" novalidate><label for="fj-in">Type your state</label><input id="fj-in" type="text" autocomplete="address-level1" spellcheck="false" maxlength="40" placeholder="For example, Utah" aria-describedby="fj-in-hint"><small id="fj-in-hint">A few letters are enough.</small><div class="fj-state-list" role="group" aria-label="Matching states"></div><p class="fj-brands-status" role="status"></p><button type="button" class="fj-skip" data-none>Operating state not decided yet</button></form>'
+ const form=t.querySelector('form'),input=t.querySelector('#fj-in'),list=t.querySelector('.fj-state-list'),status=t.querySelector('[role=status]')
+ const finish=(code,name)=>{if(name)you(name);clearTurn();resolve(code)}
+ const paint=()=>{const hits=matchStates(input.value);list.innerHTML=hits.map(([c,n])=>'<button type="button" class="fj-state" data-code="'+E(c)+'">'+E(n)+'</button>').join('');status.textContent=input.value.trim()&&!hits.length?'No state matches that. Check the spelling.':'';list.querySelectorAll('button').forEach(b=>b.onclick=()=>finish(b.dataset.code,b.textContent))}
+ input.oninput=paint;form.onsubmit=e=>{e.preventDefault();const hits=matchStates(input.value);if(hits.length===1)finish(hits[0][0],hits[0][1]);else{if(!input.value.trim())status.textContent='Type your state, or choose “not decided yet” below.';input.focus()}}
+ t.querySelector('[data-none]').onclick=()=>finish('','Not decided yet');input.focus({preventScroll:true})})}
 function STATES(){const codes=typeof STATE_CODES!=='undefined'?STATE_CODES:[];return codes.map(c=>[c,c])}
 const entryFlowId=()=>window.FRAN_ENTRY_FLOW?.id||draft.flowId||'';
 async function createWallet(plan){if(busy)return;busy=true;setPhase('Creating your Wallet');const t=turn();t.innerHTML='<ul class="fj-building" aria-live="polite"><li data-b="1">Creating your wallet, '+E(draft.name)+'</li><li data-b="2">Saving the company profile</li><li data-b="3">Building your plan</li></ul>'
@@ -570,19 +589,20 @@ const PATH=[
 function nextActions(next){if(!next)return ''
  if(next==='lease')return '<div class="fj-home-pair" role="group" aria-label="Add your signed lease"><button type="button" class="fj-btn primary" data-fj-do="file">'+svg('upload')+'Upload the signed lease</button><button type="button" class="fj-btn" data-fj-do="drive"'+(driveOn()?'':' aria-describedby="fj-drive-off"')+'>'+svg('drive')+'Pick from Google Drive</button></div>'+(driveOn()?'':'<p class="fj-home-fine" id="fj-drive-off">Google Drive opens the same import used in Data rooms. If it isn’t switched on for your account yet, download the lease from Drive and upload it.</p>')
  return '<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-do="area">Set up '+E(next==='accounting'?'your books':SLOTS[next].noun)+'</button></div>'}
-let homeOpen=false,wantHome=false,homeWatch=null
+let wantHome=false,homeWatch=null
 /* Home is redrawn by its own script; put the card back whenever a redraw drops it. */
 function watchHome(dash){if(homeWatch)return;homeWatch=new MutationObserver(()=>{if(wantHome&&!$('fj-home'))requestAnimationFrame(()=>{if(wantHome&&!$('fj-home'))renderHome()})});homeWatch.observe(dash,{childList:true,subtree:true})}
 function renderHome(){const dash=$('page-dashboard');let h=$('fj-home')
 wantHome=!!(dash&&loc&&owned()&&profile());if(dash)watchHome(dash)
 if(!wantHome){h?.remove();document.body.classList.remove('fj-home-on');return}
 if(!h){h=document.createElement('section');h.id='fj-home';h.className='fj-home';h.setAttribute('aria-labelledby','fj-home-title')}
-/* Right under the store's heading, so it reads as a small status line rather than a section to scroll to. */
-const anchor=dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const n=readyCount(),next=n<6?order().find(x=>!saved(x)&&due(x))||null:null,pre=stage()==='preopening',why=WHY[pre?'preopening':'operating']
 document.body.classList.add('fj-home-on');h.dataset.complete=String(n===6)
 /* While the company is being set up or is with the formation team (quote, filing, an update to send), that is the owner's next step: the bank account, lease and EIN all wait on it. */
 const fs=window.FranFormation?.status?.(),forming=!!(fs&&fs.walletId===loc.wallet.id&&(fs.withTeam||fs.unfinished)&&fs.phase!=='done')
+/* While a store is being set up, this sits under its heading and leads the page. Once most parts are in, the week's figures lead and it moves to the end. */
+const settled=!pre&&n>=4&&!forming,foot=settled&&dash.querySelector('#wallet-home>.sx-layout')
+const anchor=foot||dash.querySelector('#wallet-home>.wallet-heading')||dash.querySelector('.main-hdr');if(anchor){if(anchor.nextElementSibling!==h)anchor.after(h)}else if(dash.firstElementChild!==h)dash.prepend(h)
 const title=forming?E(fs.title)+'.':n===6?E(loc.wallet.name)+' is fully set up.':next?'Next: '+E(next==='accounting'?'your books':'your '+SLOTS[next].noun)+'.':'Pick up what’s left for '+E(loc.wallet.name)+'.'
 /* With no next step, say exactly where each remaining part stands; never imply a request that wasn't sent. */
 const rest=CANON.filter(x=>!saved(x)).map(status),count=k=>rest.filter(x=>x===k).length
@@ -592,8 +612,7 @@ const grid='<ol class="fj-home-grid">'+CANON.map(x=>{const st=status(x);return '
 const path=pre?'<h3 class="fj-home-sub">Your path to opening</h3><ol class="fj-path">'+PATH.map((p,i)=>{const d=p.done();return '<li data-done="'+d+'"><span class="fj-path-n" aria-hidden="true">'+(d?svg('check'):i+1)+'</span><span class="fj-path-copy"><strong>'+E(p.name)+'</strong><small>'+E(d?'Saved':p.sub)+'</small>'+(p.more?'<span class="fj-path-more">'+p.more.map(([l],j)=>'<button type="button" class="fj-textbtn" data-fj-path-more="'+i+':'+j+'">'+E(l)+'</button>').join('')+'</span>':'')+'</span><button type="button" class="fj-btn small" data-fj-path="'+i+'" aria-label="'+E((d?'Review ':'Start ')+p.name)+'">'+(d?'Review':'Start')+'</button></li>'}).join('')+'</ol>':''
 h.innerHTML='<div class="fj-home-row"><span class="fj-home-ring" style="--p:'+Math.round(n/6*100)+'" aria-hidden="true"><b>'+n+'</b>/6</span><div class="fj-home-copy"><small>Setup · '+n+' of 6 saved</small><h2 id="fj-home-title">'+title+'</h2><p>'+E(sub)+'</p></div>'+(n<6?'<button type="button" class="fj-textbtn fj-home-fran" data-fj-continue>Continue with Fran</button>':'')+'</div>'
  +(forming?'<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-formation>'+E(fs.action)+'</button></div>':n<6?nextActions(next):'')
- +'<details class="fj-home-more"'+(homeOpen?' open':'')+'><summary>'+(pre?'All six parts and your path to opening':'See all six parts')+'</summary>'+grid+path+'</details>'
-h.querySelector('.fj-home-more').addEventListener('toggle',e=>{homeOpen=e.target.open})
+ +'<div class="fj-home-more"><h3 class="fj-home-sub">All six parts</h3>'+grid+path+'</div>'
 h.querySelector('[data-fj-formation]')?.addEventListener('click',()=>window.FranFormation?.open?.())
 h.querySelector('[data-fj-continue]')?.addEventListener('click',()=>resume('home'))
 h.querySelectorAll('[data-fj-do]').forEach(b=>b.onclick=()=>{const k=HUBKEY[next],a=b.dataset.fjDo;metric('setup_card_action',{slot:next,action:a});if(a==='area')return hub()?.openArea?.(k,'home_card');hub()?.perform?.(k,a)})

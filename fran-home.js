@@ -100,7 +100,7 @@ const afterClosing = (one) => ({ ...one, closed: true, list: one.list.filter((p)
 // A late email or to-do sits just under late store work: that work opens with its next step already written.
 function deskStarts(box, mine, today, team = null) {
   // A lead sees what nobody has yet. Anyone else has only their own work here, so all of it counts.
-  const most = box?.lead === false ? 5 : 2, out = [], mails = (box?.open || []).filter((t) => !t.held && (box.lead === false || !t.given_to));
+  const most = box?.lead === false ? 5 : 2, out = [], mails = (box?.open || []).filter((t) => !t.held && (box.lead === false || !t.given_to) && (t.kind === 'todo' || (t.hint?.do || t.needs) !== 'nothing'));
   for (const t of [...mails].sort((a, b) => String(a.due_on || '9').localeCompare(String(b.due_on || '9'))).slice(0, most)) { const [d, late] = when(t.due_on, today), todo = t.kind === 'todo';out.push({ id: 'mail-' + t.id, rank: late ? 84 : 72, title: String(t.placed === false && t.hint?.title || t.title || t.subject).replace(/^(\s*(re|fwd?)\s*:)+\s*/i, '') || t.subject, why: [d, todo ? 'To-do' : 'Email from ' + t.from].filter(Boolean).join(', '), late, mail: t.id, act: todo ? 'Open it' : 'Read and reply', read: todo ? 'From your list' : 'From your business email', say: todo ? t.title : `${t.from} wrote about “${t.subject}”.`, more: t.store || t.hint?.store ? ['Store: ' + short({ name: t.store || t.hint.store }).replace(/, [A-Z]{2}$/, '')] : [] }); }
   for (const t of (mine?.first || []).slice(0, 1)) { const [d, late] = when(t.due_on, today);out.push({ id: 'task-' + t.id, rank: late ? 83 : 70, title: t.title, why: d || 'On your own list', late, route: 'today', act: 'Open Today', read: t.source_label ? 'From ' + t.source_label : 'From your own list', say: t.quote ? `“${t.quote}”` : t.title }); }
   // A bill that is late, or due in the next three days, and is this person's or nobody's yet. One that someone else has, or that waits on an answer, is not the next step.
@@ -336,5 +336,5 @@ function attach() {
   });
   window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });for (const e of ['fran:portfolio', 'fran:store-labor']) window.addEventListener(e, soon);window.addEventListener('fran:ledger', (e) => { ledger = e.detail;soon(); });window.addEventListener('fran:team', (e) => { if (team && e.detail?.items) { team = e.detail;soon(); } });window.addEventListener('fran:formation-status', soon);
 }
-window.FranHome = { mount, demo, core: { starts, firstJob, goLabel, moreLabel, oneMore, afterClosing, oneWeek, monthSales, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
+window.FranHome = { mount, demo, core: { starts, scheduleGaps, firstJob, goLabel, moreLabel, oneMore, afterClosing, oneWeek, monthSales, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
 })();

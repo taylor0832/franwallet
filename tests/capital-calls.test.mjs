@@ -151,3 +151,24 @@ test('coming back to an open company after a long break still finishes the store
   const later = real() + 6e5;Date.now = () => later;try { p.view.open(null);await p.tick(); } finally { Date.now = real; }
   assert.equal(p.asked.length, 6);
 });
+/** The same page when the server answers for every store at once. */
+function together(answer) {
+  const p = { one: [], all: 0, host: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] } }, stores = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: 'Store ' + id, floor_cents: 0 }));
+  p.view = mount(p.host, { today: () => today, api: { view: async () => ({ companies: [{ id: 'co', name: 'Sample', owners: [], stores, calls: [] }], bills: [] }), check: async (s) => { p.one.push(s);return { error: true }; }, checkAll: () => { p.all++;return answer(p.all); } } });
+  return p;
+}
+const full = { answer_version: 2, cash_check: ['a', 'b', 'd'].map((id) => ({ wallet_id: id, ...check(id === 'd' ? [] : [step(today, 5000)]) })), lines: [{ wallet_id: 'a', item: 'Rent' }, { wallet_id: 'b', item: 'Power' }], closed_stores: [{ wallet_id: 'd' }], unavailable: [{ wallet_id: 'b', part: 'bills' }] }, { eachStore } = window.FranCapital.core;
+test('one answer for every store gives each store only its own part, and an unread store no estimate', async () => {
+  const p = together(async () => eachStore(full));await p.view.refresh();assert.deepEqual([p.all, p.one.length], [1, 0]);
+  const c = plain(p.view.x.checks);assert.deepEqual(c.a.lines.map((l) => l.item), ['Rent']);assert.equal(c.a.check.balance, 2000);assert.deepEqual([c.b, c.c, c.d], [{ error: true }, { error: true }, { closed: true }]);
+});
+test('an older server is read store by store; a failed read is not', async () => {
+  const old = together(async () => null);await old.view.refresh();assert.equal(old.one.length, 4);
+  const bad = together(async () => { throw Error('CHECK'); });await bad.view.refresh();assert.equal(bad.one.length, 0);assert.match(bad.host.innerHTML, /Try again/);
+  const open = together(async () => { open.view.ui.at = 'call';throw Error('CHECK'); });await open.view.refresh();assert.doesNotMatch(open.host.innerHTML, /Try again/, 'an open company is not wiped');assert.deepEqual(plain(open.view.x.checks.a), { error: true });
+});
+test('a refresh during the read shares it, and another person never gets it', async () => {
+  const go = [], p = together(() => new Promise((r) => go.push(r))), tick = () => new Promise((r) => setTimeout(r, 5));
+  p.view.refresh();await tick();p.view.refresh();await tick();assert.equal(p.all, 1);
+  p.view.forget();p.view.refresh();await tick();assert.equal(p.all, 2);go[0](eachStore(full));await tick();assert.deepEqual(plain(p.view.x.checks), {});go[1](eachStore(full));await tick();assert.equal(Object.keys(p.view.x.checks).length, 4);
+});

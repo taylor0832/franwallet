@@ -207,7 +207,7 @@ const plainError = (e) => { const code = Object.keys(SAY).find((k) => String(e?.
 
 /** api: view() and save(name, args) both answer the saved state; check(store) answers {check, closed}. */
 function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID() }) {
-  const x = { today: today(), days: DAYS, demo, companies: [], bills: [], checks: {} }, ui = { at: 'list', amounts: {}, typing: {}, problem: '' };let scope = null, ticket = 0, busy = false, loaded = 0, line = [], going = 0, away = false, finished = () => {};
+  const x = { today: today(), days: DAYS, demo, companies: [], bills: [], checks: {} }, ui = { at: 'list', amounts: {}, typing: {}, problem: '' };let scope = null, ticket = 0, busy = false, loaded = 0, line = [], going = 0, away = false, finished = () => {}, reading = null;
   const co = () => x.companies.find((c) => c.id === ui.id || c.calls.some((k) => k.id === ui.id)), call = () => co()?.calls.find((k) => k.id === ui.id), share = () => call()?.shares.find((s) => s.id === ui.share);
   const html = () => { const c = co();return ui.at === 'draft' && c ? draftHtml(c, x, ui) : ui.at === 'store' && c ? storeHtml(c, x, ui) : ui.at === 'setup' && c ? setupHtml(c, x, ui) : ui.at === 'receive' && share() ? receiveHtml(share(), x, ui) : ui.at === 'owner' && share() ? ownerHtml(c, call(), share()) : ui.at === 'call' && call() ? callHtml(c, call(), x, ui) : listHtml(x, ui); };
   const paint = (move) => { host.innerHTML = html();if (move) { window.scrollTo?.(0, 0);host.querySelector('h1')?.focus({ preventScroll: true }); } };
@@ -216,10 +216,17 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   /** Checks the stores still in line, never more than three at once, even after a refresh. Nothing new starts while the person is on another page; the rest is picked up when they come back. */
   const check = async () => { const mine = ticket, s = line.shift();going++;let a;try { a = await api.check(s); } catch { a = { error: true }; }going--;if (mine === ticket) { x.checks[s] = a;if (ui.at === 'list') paint(); }run(); };
   const run = () => { while (!away && going < 3 && line.length) check();if (!going && !line.length) finished(); };
+  /** One read for every store, shared by a refresh that comes while it is still on its way. */
+  const readAll = () => { if (!reading) { const now = reading = api.checkAll();const clear = () => { if (reading === now) reading = null; };now.then(clear, clear); }return reading; };
   const refresh = async () => {
     const mine = ++ticket;line = [];x.today = today();loaded = Date.now();if (!x.companies.length) host.innerHTML = wrap('<h1 tabindex="-1">Capital calls</h1><p role="status">Checking your stores…</p>');
     try { const v = await api.view();if (mine !== ticket) return;take(v);x.checks = {};if (ui.at === 'list') paint();
-      line = x.companies.flatMap((c) => c.stores.map((s) => s.id));await new Promise((r) => { finished = r;run(); });
+      const ids = x.companies.flatMap((c) => c.stores.map((s) => s.id));
+      if (api.checkAll && ids.length > 1) {
+        let each;try { each = await readAll(); } catch (e) { if (mine !== ticket) return;if (ui.at === 'list') throw e;loaded = 0;each = () => ({ error: true }); }
+        if (mine !== ticket) return;if (each) { for (const id of ids) x.checks[id] = each(id);if (ui.at === 'list') paint();return; }
+      }
+      line = ids;await new Promise((r) => { finished = r;run(); });
     } catch (e) { if (mine !== ticket) return;loaded = 0;host.innerHTML = wrap(`<h1 tabindex="-1">Capital calls</h1><p class="fcc-late" role="alert">${E(plainError(e).message)}</p><div class="fcc-acts">${B('again', 'Try again')}</div>`); }
   };
   const save = async (name, args, then) => { if (busy) return;busy = true;host.querySelectorAll('button').forEach((b) => { b.disabled = true; });ui.problem = '';try { take(await api.save(name, args));busy = false;then(); } catch (e) { busy = false;ui.problem = plainError(e).message;paint(); } };
@@ -246,7 +253,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   host.onsubmit = (e) => { e.preventDefault();if (!busy) forms[e.target.dataset.cForm]?.(e.target); };
   host.oninput = (e) => { const f = e.target.form;if (f?.dataset.cForm === 'start') { try { readAmounts(f);host.querySelector('[data-totals]').innerHTML = totalsHtml(co(), x, ui.amounts);host.querySelector('[data-sumup]').textContent = sumUp(plan(co(), x, ui.amounts));host.querySelector('.go').disabled = !plan(co(), x, ui.amounts).total; } catch { host.querySelector('.go').disabled = true; } }else if (f?.dataset.cForm === 'setup' && /^percent/.test(e.target.name)) f.querySelector('[data-sum]').textContent = sumText(sum([...f.querySelectorAll('[name^=percent]')], (i) => Number(i.value) || 0)); };
   /** Opens the page for one wallet, or for every company when scope is empty. */
-  return { ui, x, refresh, leave: () => { away = true; }, open: (next) => { away = false;if (next !== scope || !loaded || Date.now() - loaded > 3e5) { if (next !== scope) { x.companies = [];ui.at = 'list'; }scope = next;if (ui.at === 'list' || !x.companies.length) return refresh(); }run(); }, forget: () => { ticket++;line = [];loaded = 0;x.companies = [];x.checks = {};ui.at = 'list';host.innerHTML = ''; } };
+  return { ui, x, refresh, leave: () => { away = true; }, open: (next) => { away = false;if (next !== scope || !loaded || Date.now() - loaded > 3e5) { if (next !== scope) { x.companies = [];ui.at = 'list'; }scope = next;if (ui.at === 'list' || !x.companies.length) return refresh(); }run(); }, forget: () => { ticket++;line = [];reading = null;loaded = 0;x.companies = [];x.checks = {};ui.at = 'list';host.innerHTML = ''; } };
 }
 
 // ---------- made-up companies for ?capital=demo and the tests ----------
@@ -270,13 +277,24 @@ function demo(today) {
 const live = {
   view: () => live.save('capital_view', {}),
   save: async (name, args) => { const { data, error } = await sb.rpc(name, args);if (error) throw error;return data; },
-  check: async (store) => {
+  ask: async (body) => {
     const { data: { session } } = await sb.auth.getSession();if (!session) throw Error('SIGN_IN');
-    const r = await fetch(SUPABASE_URL + '/functions/v1/wallet-finance', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'get_coming_up', wallet_id: store, days: DAYS }) }), a = await r.json().catch(() => null);
-    if (!r.ok || !a) throw Error('CHECK');if (a.closed_stores?.length) return { closed: true };
+    const r = await fetch(SUPABASE_URL + '/functions/v1/wallet-finance', { method: 'POST', signal: AbortSignal.timeout(6e4), headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'get_coming_up', days: DAYS, ...body }) }), a = await r.json().catch(() => null);
+    if (!r.ok || !a) throw Error('CHECK');return a;
+  },
+  check: async (store) => {
+    const a = await live.ask({ wallet_id: store });if (a.closed_stores?.length) return { closed: true };
     // A part that could not be read may be a missing bill. Better no estimate than one that is too low.
     if (a.unavailable?.length || !a.cash_check?.[0]) return { error: true };return { check: a.cash_check[0], lines: a.lines || [], closed: false };
   },
+  /** Every store in one answer, which is far lighter than one answer per store. Null when the server can't do that yet; then it isn't asked again. */
+  checkAll: async () => { if (live.old) return null;const a = await live.ask({ detail: 'full' });if (a.answer_version !== 2) { live.old = true;return null; }return eachStore(a); },
+};
+/** One store's part of an answer for every store. A store that is missing, unread or without daily steps gets no estimate. */
+const eachStore = (a) => (store) => {
+  const mine = (list) => (list || []).filter((r) => r.wallet_id === store), check = mine(a.cash_check)[0];
+  if (mine(a.closed_stores).length) return { closed: true };
+  if (mine(a.unavailable).length || !check?.steps?.length) return { error: true };return { check, lines: mine(a.lines), closed: false };
 };
 function attach() {
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
@@ -293,5 +311,5 @@ function attach() {
     if (isDemo && theirs() && !attach.shown) { attach.shown = true;setTimeout(() => window.switchTab('capital'), 50); }
   }));
 }
-window.FranCapital = { mount, demo, core: { bankDay, split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, listHtml, callDays, ownerDays, leftDays } };attach();
+window.FranCapital = { mount, demo, core: { eachStore, bankDay, split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, listHtml, callDays, ownerDays, leftDays } };attach();
 })();

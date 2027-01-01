@@ -117,7 +117,7 @@ test('Bills has its own tab in Finance, and only shows there', { skip }, async (
     await page.evaluate(() => { setActiveWallet('s1');window.refreshLocation(true); });await page.waitForTimeout(800);await page.evaluate(() => window.switchTab('banking'));
     const tab = (n) => page.locator('#wallet-finance-intro .sx-tabs button', { hasText: new RegExp('^' + n + '$') }), bills = page.locator('#fw-bills');
     await tab('Bills').waitFor({ timeout: 8000 });assert.equal(await bills.isVisible(), false);
-    await tab('Bills').click();await bills.getByText('Amounts you confirmed').waitFor({ timeout: 5000 });
+    await tab('Bills').click();await bills.getByRole('heading', { name: 'Confirmed', exact: true }).waitFor({ timeout: 5000 });
     await bills.getByRole('button', { name: 'Looks right' }).first().click();await bills.getByText(/^Is it always/).waitFor({ timeout: 5000 });
     await tab('Home').click();await page.waitForTimeout(200);assert.equal(await bills.isVisible(), false);
   } finally { await s.close(); }

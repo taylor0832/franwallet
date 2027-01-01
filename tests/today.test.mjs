@@ -159,6 +159,10 @@ test('held email says why and is not offered to Claude; an address that takes no
   const { api, out } = await inboxPage(), mail = await letter(api, 'm4');let page = out({ letter: 'm4', mail });assert.match(page, /looks like a legal email, so only leads can see it/);assert.ok(!page.includes('data-act="m_draft"'));assert.match(page, /name="body"/);
   mail.data.people = [];page = out({ letter: 'm4', mail });assert.match(page, /doesn’t take replies/);assert.ok(!page.includes('data-form="mail"'));
 });
+test('Settings sits above the list, so nobody has to scroll past every item to find it', async () => {
+  const { box, out } = await inboxPage();box.open.push({ ...box.open[0], id: 'extra' });const page = out(), at = page.indexOf('>Settings<');
+  assert.ok(at > 0 && at < page.indexOf('class="fdk-tabs"'));assert.equal(page.split('>Settings<').length, 2);
+});
 test('a team member sees no rules or hand-over; before it is connected only a lead can connect it', async () => {
   const { box, out } = await inboxPage();Object.assign(box, { lead: false, rules: undefined, stores: undefined, topics: undefined });let page = out();assert.ok(!page.includes('data-act="m_rules"') && !page.includes('data-act="m_owner"'));
   Object.assign(box, { open: [], waiting: [], quiet: [], done: [], next: null, connection: { status: 'not_connected' } });page = out();assert.match(page, /A lead has to connect it/);assert.ok(!page.includes('data-act="connect"'));Object.assign(box, { lead: true, rules: [], stores: [], topics: [] });assert.match(out(), /Connect with Google/);

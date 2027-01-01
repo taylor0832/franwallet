@@ -112,6 +112,8 @@ function context(location, life, today) {
   const unsure = new Set(room.filter((r) => r.needs_review).map((r) => r.id));
   return { location: location || {}, life: life || {}, rows, docs, room, today, find: (test) => docs.filter((r) => !unsure.has(r.id) && test(r.data, r.data.name || '')), points: (root.FranWalletModel?.finances(location, today) || []).filter((p) => !p.partial && p.income !== null) };
 }
+/** Papers that are easy to save under the wrong store. They count once the owner has opened them: 'one' right file is enough, or 'all' of them. */
+const CHECKED = { franchise: 'one', lease: 'one', insurance: 'all', entity: 'all' };
 /** Everything a lender (or buyer) asks for, with one honest state each. */
 function checklist(location, life, { audience = 'lender', today = new Date().toISOString().slice(0, 10) } = {}) {
   const c = context(location, life, today), evidence = new Map((c.life.records || []).filter((r) => r.kind === 'readiness_evidence').map((r) => [r.record_key, r.data]));
@@ -120,7 +122,13 @@ function checklist(location, life, { audience = 'lender', today = new Date().toI
     let found = checks[a.id](c);
     if (e?.status === 'exception') found = { state: 'skip', detail: e.note || 'You said this does not apply.' };
     else if (['missing', 'check'].includes(found.state) && a.id !== 'bank_statements' && ids.length && chosen.length === ids.length && e.next_review >= today) found = { state: 'ready', detail: 'You confirmed ' + several(chosen.length, 'file') + ' for this.', files: chosen };
-    return { id: a.id, title: a.title, why: a.why, upload: a.upload || null, action: a.action, first: a.first, state: found.state, label: found.label || STATES[found.state], detail: found.detail, files: (found.files || []).map((r) => ({ id: r.id, name: r.data.name || 'Saved file' })) };
+    else if (CHECKED[a.id] && found.state === 'ready') {
+      const sure = e?.status === 'attached' && ids.length && chosen.length === ids.length && e.next_review >= today, mine = found.files.filter((f) => ids.includes(f.id));
+      if (sure && mine.length === found.files.length) found = { ...found, files: mine };
+      else if (sure && mine.length && CHECKED[a.id] === 'one') found = { state: 'ready', detail: 'You checked ' + several(chosen.length, 'file') + ' for this.', files: chosen };
+      else found = { ...found, state: 'check', confirm: true, detail: 'Saved, but not checked yet. Open ' + (found.files.length === 1 ? 'it' : 'each one') + ' and make sure it names your company' + (a.id === 'entity' ? '.' : ' and this store’s address.') };
+    }
+    return { id: a.id, title: a.title, why: a.why, upload: a.upload || null, action: a.action, first: a.first, state: found.state, label: found.label || STATES[found.state], detail: found.detail, confirm: !!found.confirm, files: (found.files || []).map((r) => ({ id: r.id, name: r.data.name || 'Saved file' })) };
   });
   const counted = items.filter((i) => i.state !== 'skip'), ready = counted.filter((i) => i.state === 'ready').length;
   return { audience, items, ready, total: counted.length, next: counted.filter((i) => i.state !== 'ready').sort((a, b) => a.first - b.first)[0] || null };
@@ -129,7 +137,7 @@ function checklist(location, life, { audience = 'lender', today = new Date().toI
 function packageFor(location, life, audience = 'lender', options = {}) {
   const list = checklist(location, life, { ...options, audience }), model = root.FranRoomIndex.build(location || {}, life || {});
   const allowed = new Set(root.FranRoomIndex.draftFiles(model, audience === 'lender' ? 'lender' : 'buyer').filter((r) => !r.needs_review).map((r) => r.id)), seen = new Set(), files = [];
-  for (const i of list.items) if (i.state !== 'skip') for (const f of i.files) if (allowed.has(f.id) && !seen.has(f.id)) { seen.add(f.id); files.push({ ...f, why: i.title }); }
+  for (const i of list.items) if (i.state !== 'skip' && !i.confirm) for (const f of i.files) if (allowed.has(f.id) && !seen.has(f.id)) { seen.add(f.id); files.push({ ...f, why: i.title }); }
   const rows = location?.records || [], has = (kind) => rows.some((r) => r.kind === kind), life_ = life?.records || [];
   const flags = { include_company: life_.some((r) => r.kind === 'entity'), include_financials: (location?.books || []).length === 1, include_debt: false, include_payroll: has('payroll'),
     include_request: audience === 'lender' && list.items.some((i) => i.id === 'funding_plan' && i.state === 'ready'), include_balances: false, include_value: false };

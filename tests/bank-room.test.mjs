@@ -17,6 +17,7 @@ const statement = (statement_period, account_mask = '4821') => doc(`Statement ch
 const debt = (lender, balance, extra = {}) => ({ id: 'l' + ++n, kind: 'debt', data: { lender, balance, payment: 100, maturity: '2030-01-01', as_of: '2026-12-15', ...extra } });
 const store = (records = [], extra = {}) => ({ wallet: { id: 'w', name: 'Sample Store' }, records, banks: [], books: [], ...extra });
 const item = (id, location, life = { records: [] }, options = {}) => plain(Bank.checklist(location, life, { today, ...options })).items.find((i) => i.id === id);
+const confirmed = (id, files, extra = {}) => ({ records: [{ kind: 'readiness_evidence', record_key: id, data: { status: 'attached', document_ids: files.map((f) => f.id), next_review: '2027-06-01', ...extra } }] });
 const six = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
 
 test('an empty store says everything is missing and gives one next item', () => {
@@ -52,7 +53,7 @@ test('a saved no-debt note counts', () => {
 test('company papers need both the formation paper and the ownership agreement', () => {
   const articles = doc('Articles of Organization.pdf', 'articles_of_organization'), rules = doc('Operating Agreement.pdf', 'operating_agreement'), bylaws = doc('Bylaws signed.pdf', 'entity_document');
   const half = item('entity', store([articles])); assert.equal(half.state, 'missing'); assert.match(half.detail, /operating agreement or bylaws/i);
-  assert.equal(item('entity', store([articles, rules])).state, 'ready'); assert.equal(item('entity', store([articles, bylaws])).state, 'ready');
+  assert.equal(item('entity', store([articles, rules]), confirmed('entity', [articles, rules])).state, 'ready'); assert.equal(item('entity', store([articles, bylaws]), confirmed('entity', [articles, bylaws])).state, 'ready');
 });
 test('tax returns go by the year a lender can expect by now', () => {
   const y = (tax_year) => store([doc('Return.pdf', 'tax_return', { tax_year })]);
@@ -60,8 +61,8 @@ test('tax returns go by the year a lender can expect by now', () => {
   assert.equal(item('business_returns', store([doc('Return.pdf', 'tax_return')])).state, 'check');
 });
 test('insurance that ended is old, and a policy with no dates needs a look', () => {
-  const p = (effective, expiration) => store([doc('GL.pdf', 'insurance_policy', { effective, expiration })]);
-  assert.equal(item('insurance', p('2026-06-01', '2027-06-01')).state, 'ready'); assert.equal(item('insurance', p('2025-06-01', '2026-06-01')).state, 'old'); assert.equal(item('insurance', p(null, null)).state, 'check');
+  const p = (effective, expiration) => store([doc('GL.pdf', 'insurance_policy', { effective, expiration })]), now = p('2026-06-01', '2027-06-01');
+  assert.equal(item('insurance', now, confirmed('insurance', now.records)).state, 'ready'); assert.equal(item('insurance', p('2025-06-01', '2026-06-01')).state, 'old'); assert.equal(item('insurance', p(null, null)).state, 'check');
 });
 test('an item the owner said does not apply leaves the count, and a file the owner confirmed counts', () => {
   const evidence = (id, data) => ({ records: [{ kind: 'readiness_evidence', record_key: id, data }] });
@@ -85,13 +86,14 @@ test('a record that is only partly here is called incomplete, not missing or out
 test('the package starts with the files a lender asks for already picked', () => {
   const keep = [statement('2026-10'), doc('Lease.pdf', 'lease'), doc('Articles of Organization.pdf', 'articles_of_organization')];
   const drop = [doc('Payroll journal.csv', 'payroll_journal'), doc('Personal guaranty lease.pdf', 'loan_document'), doc('Sample 1.pdf', 'entity_document')];
-  const p = plain(Bank.packageFor(store([...keep, ...drop, debt('A', 5)]), { records: [] }, 'lender', { today }));
+  const sure = { records: [...confirmed('lease', [keep[1]]).records, ...confirmed('entity', [keep[2]]).records] };
+  const p = plain(Bank.packageFor(store([...keep, ...drop, debt('A', 5)]), sure, 'lender', { today }));
   assert.deepEqual(p.files.map((f) => f.id).sort(), keep.map((d) => d.id).sort());
   assert.equal(p.flags.include_debt, false, 'loans stay out until the owner ticks them'); assert.equal(p.flags.include_balances, false); assert.equal(p.flags.include_value, false);
   assert.ok(p.gaps.some((g) => g.id === 'business_returns'));
 });
 test('a buyer is not offered bank statements or the loan request', () => {
-  const loc = store([statement('2026-10'), doc('Lease.pdf', 'lease')]), p = plain(Bank.packageFor(loc, { records: [{ kind: 'financing', data: { amount: 5, purpose: 'x' } }] }, 'buyer', { today }));
+  const loc = store([statement('2026-10'), doc('Lease.pdf', 'lease')]), p = plain(Bank.packageFor(loc, { records: [{ kind: 'financing', data: { amount: 5, purpose: 'x' } }, ...confirmed('lease', [loc.records[1]]).records] }, 'buyer', { today }));
   assert.deepEqual(p.files.map((f) => f.name), ['Lease.pdf']); assert.equal(p.flags.include_request, false);
   assert.ok(!Bank.checklist(loc, { records: [] }, { today, audience: 'buyer' }).items.some((i) => ['bank_statements', 'funding_plan'].includes(i.id)));
 });
@@ -200,4 +202,34 @@ test('what every store is missing is said once, and each store lists only what d
 test('one store alone keeps its full list', () => {
   const g = plain(Bank.groupGaps([{ id: 'a', gaps: ['lease'] }]));
   assert.deepEqual(g.shared, []); assert.deepEqual(g.own, { a: ['lease'] });
+});
+
+/* A saved file is not proof it is the right one: a store once held another store's franchise agreement, and the checklist called it ready. */
+test('a saved file nobody has opened needs a look, and says what to check', () => {
+  const cases = { franchise: [doc('Franchise Agreement.pdf', 'franchise_agreement')], lease: [doc('Lease.pdf', 'lease')], insurance: [doc('GL.pdf', 'insurance_policy', { effective: '2026-06-01', expiration: '2027-06-01' })], entity: [doc('Articles.pdf', 'articles_of_organization'), doc('Operating Agreement.pdf', 'operating_agreement')] };
+  for (const [id, files] of Object.entries(cases)) {
+    const i = item(id, store(files));
+    assert.equal(i.state, 'check', id); assert.equal(i.confirm, true, id); assert.match(i.detail, /company/, id); assert.match(i.detail, /not checked/i, id);
+    const ok = item(id, store(files), confirmed(id, files));
+    assert.equal(ok.state, 'ready', id); assert.equal(ok.confirm, false, id);
+  }
+});
+test('a check runs out, and does not cover a policy or company paper added later', () => {
+  const a = doc('GL.pdf', 'insurance_policy', { expiration: '2027-06-01' }), b = doc('WC.pdf', 'insurance_policy', { expiration: '2027-06-01' });
+  assert.equal(item('insurance', store([a, b]), confirmed('insurance', [a])).state, 'check');
+  assert.equal(item('insurance', store([a]), confirmed('insurance', [a], { next_review: '2026-12-31' })).state, 'check');
+});
+test('picking the right one of two agreements leaves the wrong one behind', () => {
+  const wrong = doc('Franchise Agreement.pdf', 'franchise_agreement'), right = doc('Franchise Agreement signed.pdf', 'franchise_agreement');
+  const i = item('franchise', store([wrong, right]), confirmed('franchise', [right]));
+  assert.equal(i.state, 'ready'); assert.deepEqual(i.files.map((f) => f.id), [right.id]);
+});
+test('checking a file never hides that it ended or that a paper is missing', () => {
+  const old = doc('GL.pdf', 'insurance_policy', { expiration: '2026-06-01' });
+  assert.equal(item('insurance', store([old]), confirmed('insurance', [old])).state, 'old');
+});
+test('a file nobody has checked waits out of the package', () => {
+  const lease = doc('Lease.pdf', 'lease'), loc = store([statement('2026-10'), lease]);
+  const before = plain(Bank.packageFor(loc, { records: [] }, 'lender', { today })); assert.ok(!before.files.some((f) => f.id === lease.id)); assert.ok(before.gaps.some((g) => g.id === 'lease'));
+  assert.ok(plain(Bank.packageFor(loc, confirmed('lease', [lease]), 'lender', { today })).files.some((f) => f.id === lease.id));
 });

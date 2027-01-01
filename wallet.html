@@ -1153,8 +1153,10 @@ posthog.init('phc_sgBgHWWwCgArAVu2udMCD9LbH7RESavBuRxhpLBNsZHi',{api_host:'https
 const SUPABASE_URL = 'https://nlshvthmcnwuygaeague.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sc2h2dGhtY253dXlnYWVhZ3VlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMjM4NTksImV4cCI6MjA5NDY5OTg1OX0.fOTXhlZWtl8MOtC7kJnc8JI8TEvBm2J518mDXKkPGyA';
 // Two logins run this business: the CoverPanda identity and the franchise-group identity.
-// Both are the same admin. The DB agrees via public.is_wallet_admin().
+// Both may add a Ramp business to wallets they own.
 const ADMIN_EMAILS = ['taylor@coverpanda.co', 'admin@bbfranchisegroup.com'];
+// The Admin page lists every client, so only FranWallet's own login opens it.
+const runsFranWallet = (em)=> String(em||'').toLowerCase() === 'taylor@coverpanda.co';
 const isAdmin = (em)=> ADMIN_EMAILS.includes((em || (ME && ME.email) || '').toLowerCase());
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -3629,7 +3631,7 @@ async function bootMember(session, generation){
     try{ posthog.capture('qbo_realm_in_use'); }catch(_){}
   }
   if(journeyReturn!=='accounting' && qboParam==='error'){ switchTab('books'); qboStatus('QuickBooks connection did not complete. Try again.', 'err'); }
-  if(isAdmin(user.email)){ renderAdmin(); renderServiceQueue(); renderLeads(); }
+  if(runsFranWallet(user.email)){ renderAdmin(); renderServiceQueue(); renderLeads(); }
 }
 
 /* ---------- sidebar shell ---------- */
@@ -3680,7 +3682,7 @@ function sidebarInit(){
   $('sb-initials').textContent = (em.slice(0,2)||'FW').toUpperCase();
   $('sb-email').textContent = em;
   if(ME && ME.founding) $('sb-plan').classList.add('hidden');
-  if(isAdmin(em)) $('nav-admin').classList.remove('hidden');
+  if(runsFranWallet(em)) $('nav-admin').classList.remove('hidden');
   const n = (ME && ME.referral_count) || 0;
   if(n){ $('share-badge').textContent = n; $('share-badge').classList.remove('hidden'); }
   // Location readiness is the single onboarding checklist.

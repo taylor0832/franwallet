@@ -206,7 +206,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   const refresh = async () => {
     const mine = ++ticket;x.today = today();loaded = Date.now();if (!x.companies.length) host.innerHTML = wrap('<h1 tabindex="-1">Capital calls</h1><p role="status">Checking your stores…</p>');
     try { const v = await api.view();if (mine !== ticket) return;take(v);x.checks = {};if (ui.at === 'list') paint();
-      const line = x.companies.flatMap((c) => c.stores.map((s) => s.id)), work = async () => { for (let s; (s = line.shift());) { let a;try { a = await api.check(s); } catch { a = { error: true }; }if (mine !== ticket) return;x.checks[s] = a;if (ui.at === 'list') paint(); } };await Promise.all([work(), work(), work()]);
+      const line = x.companies.flatMap((c) => c.stores.map((s) => s.id)), work = async () => { for (let s; (s = line.shift());) { let a;try { a = await api.check(s); } catch { a = { error: true }; }if (mine !== ticket) return;x.checks[s] = a;if (ui.at === 'list') paint(); } };await Promise.all(Array.from({ length: 6 }, work));
     } catch (e) { if (mine !== ticket) return;loaded = 0;host.innerHTML = wrap(`<h1 tabindex="-1">Capital calls</h1><p class="fcc-late" role="alert">${E(plainError(e).message)}</p><div class="fcc-acts">${B('again', 'Try again')}</div>`); }
   };
   const save = async (name, args, then) => { if (busy) return;busy = true;host.querySelectorAll('button').forEach((b) => { b.disabled = true; });ui.problem = '';try { take(await api.save(name, args));busy = false;then(); } catch (e) { busy = false;ui.problem = plainError(e).message;paint(); } };

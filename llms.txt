@@ -47,7 +47,8 @@ Launch, first-week labor, operating costs and closure planning with no private W
 ## Product and service pages
 
 - [What is FranWallet?](https://franwallet.com/what-is-franwallet/): FranWallet is software for franchise owners. It keeps each location’s cash, books, payroll, debt and documents in one place. It is made by CoverPanda and is free to start.
-- [Launch your franchise business with the right entity setup](https://franwallet.com/franchise-entity-setup/): Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.
+- [Form your franchise LLC or corporation](https://franwallet.com/franchise-entity-setup/): Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Pick your state, see your total and pay online.
+- [Questions about forming your franchise company](https://franwallet.com/franchise-entity-setup/questions/): Plain answers before you form an LLC or corporation for your franchise: which structure, what the $297 covers, what is not included, the EIN and registered agents.
 - [Understand the books behind each location](https://franwallet.com/franchise-accounting/): Review franchise accounting reports in FranWallet and explore separately scoped CoverPanda bookkeeping services for your franchise locations.
 - [Manage your franchise providers in one Wallet](https://franwallet.com/franchise-services/): Connect your books, import payroll reports and keep formation documents together. Work with your own providers or explore the FranWallet Marketplace.
 - [From franchise research to an organized business](https://franwallet.com/franchising/): Franchising resources for people buying, setting up and operating a franchise: disclosure documents, entity setup, accounting, payroll and financial records.

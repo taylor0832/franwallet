@@ -35,3 +35,15 @@ test('the page loads the co-admin script first, hides owner-only buttons, and sa
   await vm.runInContext(save + ';(async()=>{await save({wallet_id:"a"});await save({wallet_id:"b"});})()', box);
   assert.deepEqual(plain(sent), [{ wallet_id: 'a' }, { wallet_id: 'b', member_id: 'boss' }]);
 });
+test('two owners’ stores are never in the same list or total: one client at a time, chosen from a visible list', () => {
+  const mine = [{ id: 'd', name: 'Delta', member_id: 'boss', wallet_type: 'location' }, { id: 'e', name: 'Delta Group', member_id: 'boss', wallet_type: 'holding' }, { id: 'f', name: 'Foxtrot', member_id: 'rival', wallet_type: 'location' }, { id: 'g', name: 'Golf', member_id: 'rival', wallet_type: 'location' }];
+  const every = F.merge([own, shared], mine), ids = (open) => plain(F.only(every, 'me', open)).map((w) => w.id), all = () => plain(F.owners(every, null, 'me'));
+  assert.deepEqual(ids('a'), ['a', 'c']); assert.deepEqual(all(), ['me']);
+  assert.deepEqual(ids('d'), ['c', 'd', 'e']); assert.deepEqual(all(), ['boss']);
+  assert.deepEqual(ids('all'), ['c', 'f', 'g']); assert.deepEqual(all(), ['rival']); // nothing chosen yet: the client with the most stores
+  assert.deepEqual(plain(F.choices()), [{ id: 'me', name: 'Your own wallets', stores: 1, on: false }, { id: 'boss', name: 'Delta Group', stores: 1, on: false }, { id: 'rival', name: 'Foxtrot', stores: 2, on: true }]);
+});
+test('with one owner nothing changes', () => {
+  const every = F.merge([shared], [{ id: 'd', member_id: 'boss' }, { id: 'e', member_id: 'boss' }]);
+  assert.deepEqual(plain(F.only(every, 'me', 'all')), plain(every)); assert.deepEqual(plain(F.choices()), []); assert.deepEqual(plain(F.owners(every, null, 'me')), ['me', 'boss']);
+});

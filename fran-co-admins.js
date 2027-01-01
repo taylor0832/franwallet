@@ -23,8 +23,28 @@ function merge(wallets, mine) {
 /** Whose records to read: the open wallet's owner, or every owner behind the "all" view. */
 function owners(wallets, active, me) {
   if (active) return [active.team_role === 'team_member' || active.co_admin ? active.member_id : me];
+  if (split.length) return [chosen];
   return [...new Set([me, ...wallets.filter((w) => w.co_admin).map((w) => w.member_id)])];
 }
+let split = [], chosen = null;
+const KEY = 'fw-client', managed = (w) => !w.access_role && !w.team_role;
+/** The owners behind the wallets this person runs, when there is more than one: their own first, then each client, named for its parent company. */
+function clients(wallets, me) {
+  const by = new Map(); for (const w of wallets) if (managed(w)) { const id = w.co_admin ? w.member_id : me; by.set(id, [...(by.get(id) || []), w]); }
+  if (by.size < 2) return [];
+  return [...by].sort(([a], [b]) => (b === me) - (a === me)).map(([id, list]) => { const top = list.find((w) => w.wallet_type === 'management') || list.find((w) => w.wallet_type === 'holding') || list[0];
+    return { id, name: id === me ? 'Your own wallets' : top.name, stores: list.filter((w) => !['management', 'holding'].includes(w.wallet_type)).length }; });
+}
+/** One client at a time: two owners' stores are never in the same list or total. The open wallet decides, then the last choice. */
+function only(wallets, me, open) {
+  split = clients(wallets, me); if (!split.length) return wallets;
+  const at = wallets.find((w) => w.id === open && managed(w)); let saved = null; try { saved = localStorage.getItem(KEY + ':' + me); } catch { /* private window */ }
+  chosen = at ? (at.co_admin ? at.member_id : me) : split.some((c) => c.id === saved) ? saved : [...split].sort((a, b) => b.stores - a.stores)[0].id;
+  return wallets.filter((w) => !managed(w) || (w.co_admin ? w.member_id : me) === chosen);
+}
+const choices = () => split.map((c) => ({ ...c, on: c.id === chosen }));
+/** Starts the page again, so nothing of the client just left stays on a screen. */
+function choose(id, me, walletKey) { try { localStorage.setItem(KEY + ':' + me, id); localStorage.setItem(walletKey, 'all'); } catch { /* private window */ } location.reload(); }
 /** One entry per person, with the wallets they co-admin. */
 function people(view) {
   const names = new Map(view.wallets.map((w) => [w.id, w.name])), by = new Map();
@@ -80,5 +100,5 @@ async function open() {
 }
 /** The wallets someone else's owner named this person on. A failure leaves the list as it was. */
 async function mine() { try { return (await api({ action: 'mine' })).wallets || []; } catch { return []; } }
-window.FranCoAdmins = { open, mine, merge, owners, core: { people, listHtml, confirmHtml } };
+window.FranCoAdmins = { open, mine, merge, owners, only, choices, choose, core: { clients, people, listHtml, confirmHtml } };
 })();

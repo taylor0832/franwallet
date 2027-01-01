@@ -17,6 +17,22 @@ function sort(answer) {
   const saved = answer.saved_bills || [], answered = new Set(saved.map((b) => b.bill_key));
   return { ask: [...first.values()].filter((l) => !answered.has(l.bill_key)), saved: saved.filter((b) => b.status !== 'stopped').map((b) => ({ ...b, next: first.get(b.bill_key) || null })), stopped: saved.filter((b) => b.status === 'stopped') };
 }
+// The next 14 days as three separate lists. Firm: the owner fixed the amount. Guess: anything worked out from past payments.
+// Unknown: no date or no amount. The firm total and the guess are never added together.
+function soon(answer, today) {
+  const end = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 864e5).toISOString().slice(0, 10), fixed = new Map((answer.saved_bills || []).filter((b) => b.status !== 'stopped' && b.amount_basis === 'fixed' && b.amount > 0).map((b) => [b.bill_key, b]));
+  const firm = [], guess = [], unknown = [];
+  // A bill paid by card leaves the bank with the card payment, so only bank payments count here.
+  for (const l of answer.lines || []) {
+    if (!l.cash_out || (l.date && l.date > end)) continue;
+    const own = l.bill_key && fixed.get(l.bill_key), soFar = l.amount_status === 'so far' ? l.amount : null;
+    if (!l.date) unknown.push(l);
+    else if (own) firm.push({ ...l, payee: own.vendor || l.payee, value: Number(own.amount) });
+    else { const value = Math.max(Number(l.last_amount) || 0, Number(soFar) || 0);if (value) guess.push({ ...l, value, low: l.low ?? soFar ?? null, high: l.high ?? null });else unknown.push({ ...l, reason: l.reason || 'No amount on record' }); }
+  }
+  const pack = (list) => ({ lines: list.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), total: Math.round(list.reduce((n, l) => n + l.value * 100, 0)) / 100 });
+  return { end, firm: pack(firm), guess: pack(guess), unknown };
+}
 function row(wallet_id, bill, status, form) {
   const base = { wallet_id, bill_key: bill.bill_key, item: bill.item, vendor: null, status, repeats: null, next_due: null, amount: null, amount_basis: 'last_paid', paid_by: bill.paid_by || (bill.cash_out === false ? 'card' : 'bank'), autopay: bill.autopay ?? null, source: String(bill.source || '').slice(0, 200) || null };
   const name = bill.payee || bill.vendor || null;base.vendor = name && !NUMBER.test(name) ? name.slice(0, 80) : null;
@@ -35,30 +51,43 @@ function row(wallet_id, bill, status, form) {
 const title = (b) => E(b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase())) + (b.payee || b.vendor ? ' <span>' + E(b.payee || b.vendor) + '</span>' : '');
 const amount = (b) => b.amount_basis === 'fixed' ? usd(b.amount) : (b.next || b).last_amount ? usd((b.next || b).last_amount) + ' <small>last paid</small>' : '<small>Amount not known</small>';
 function form(b) {
-  const pick = (name, list, value, blank) => '<select name="' + name + '">' + (blank ? '<option value="">' + blank + '</option>' : '') + Object.entries(list).map(([k, v]) => '<option value="' + k + '"' + (k === value ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>';
+  const pick = (name, label, list, value) => '<fieldset><legend>' + label + '</legend><div class="fbl-picks">' + Object.entries(list).map(([k, v]) => '<label><input type="radio" name="' + name + '" value="' + k + '"' + (k === value ? ' checked' : '') + '><span>' + v + '</span></label>').join('') + '</div></fieldset>';
   const auto = b.autopay === true ? 'yes' : b.autopay === false ? 'no' : '';
-  return '<form class="fbl-form"><label>Company<input name="vendor" maxlength="80" value="' + E(b.vendor || b.payee || '') + '"></label><label>How often' + pick('repeats', REPEATS, b.repeats, 'Choose') + '</label><label>Next due date<input type="date" name="next_due" required value="' + E(b.next_due || b.due_date || b.date || '') + '"></label>'
-    + '<label>Amount, if it is always the same<input name="amount" inputmode="decimal" placeholder="Leave blank to use the last payment" value="' + (b.amount_basis === 'fixed' ? E(b.amount) : '') + '"></label><label>Paid from' + pick('paid_by', PAID, b.paid_by || (b.cash_out === false ? 'card' : 'bank')) + '</label><label>Autopay' + pick('autopay', { yes: 'Yes', no: 'No' }, auto, 'Not sure') + '</label>'
+  return '<form class="fbl-form"><label>Company<input name="vendor" maxlength="80" value="' + E(b.vendor || b.payee || '') + '"></label><label>Next due date<input type="date" name="next_due" required value="' + E(b.next_due || b.due_date || b.date || '') + '"></label>'
+    + '<label>Amount, if it is always the same<input name="amount" inputmode="decimal" placeholder="Leave blank to use the last payment" value="' + (b.amount_basis === 'fixed' ? E(b.amount) : '') + '"></label>' + pick('repeats', 'How often', REPEATS, b.repeats) + pick('paid_by', 'Paid from', PAID, b.paid_by || (b.cash_out === false ? 'card' : 'bank')) + pick('autopay', 'Autopay', { yes: 'Yes', no: 'No', '': 'Not sure' }, auto)
     + '<p class="fbl-problem" role="alert"></p><div class="fbl-acts"><button type="submit" class="fbl-btn fbl-main">Save</button><button type="button" class="fbl-btn" data-act="cancel">Cancel</button></div></form>';
 }
 const item = (b, note, acts) => '<li data-bill="' + E(b.bill_key) + '"><div class="fbl-row"><div class="fbl-what"><b>' + title(b) + '</b><p>' + note + '</p></div><div class="fbl-amt">' + amount(b) + '</div><div class="fbl-acts">' + acts + '</div></div></li>';
 const btn = (act, label, main) => '<button type="button" class="fbl-btn' + (main ? ' fbl-main' : '') + '" data-act="' + act + '">' + label + '</button>';
-function html(s) {
+const whole = (n) => Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+function ahead(s) {
+  const line = (l, right, note) => '<li><div class="fbl-row fbl-soon"><div class="fbl-what"><b>' + title(l) + '</b><p>' + note + '</p></div><div class="fbl-amt">' + right + '</div></div></li>';
+  const when = (l) => E(day(l.due_date || l.date)) + (l.due_date && l.due_date !== l.date ? ', pay by ' + E(day(l.date)) : '') + (l.late ? ', not seen in the bank yet' : '');
+  const range = (l) => l.low != null && l.high != null ? whole(l.low) + ' to ' + whole(l.high) : 'About ' + whole(l.value) + '<small>' + (l.low != null ? whole(l.low) + ' charged so far' : 'paid last time') + '</small>';
+  const part = (cls, h, total, sub, list) => '<section class="' + cls + '"><h3>' + h + '</h3>' + (total ? '<p class="fbl-total">' + total + '</p>' : '') + '<p class="fbl-sub">' + sub + '</p>' + (list.length ? '<ul>' + list.join('') + '</ul>' : '') + '</section>';
+  const { firm, guess, unknown } = s;if (!firm.lines.length && !guess.lines.length && !unknown.length) return '';
+  return '<section><h3 class="fbl-span">From the bank, through ' + E(day(s.end)) + '</h3><div class="fbl-two">'
+    + part('fbl-firm', 'Amounts you confirmed', firm.lines.length ? usd(firm.total) : '', firm.lines.length ? 'You set these amounts. Nothing estimated is in this total.' : 'No amounts confirmed yet. Use Correct it or Edit on a bill below and enter its amount.', firm.lines.map((l) => line(l, usd(l.value), when(l))))
+    + (guess.lines.length ? part('fbl-guess', 'Estimates', 'About ' + whole(guess.total), 'Worked out from past payments. The real amounts can be higher or lower. This is not added to your confirmed total.', guess.lines.map((l) => line(l, range(l), when(l)))) : '') + '</div>'
+    + (unknown.length ? part('fbl-unknown', 'Not in either total', '', 'We have no date or no amount for these, so check them yourself.', unknown.map((l) => line(l, l.last_amount ? whole(l.last_amount) + '<small>paid last time</small>' : '', E(l.reason || 'No date on record')))) : '') + '</section>';
+}
+function html(s, next) {
   const ask = s.ask.map((b) => item(b, b.date ? 'Next due ' + E(day(b.due_date || b.date)) + (b.repeats ? ' · ' + REPEATS[b.repeats].toLowerCase() : '') + '<br><small>' + E(b.source) + '</small>' : 'No date yet. ' + E(b.reason || ''), (b.date && b.repeats ? btn('confirm', 'Looks right', true) : '') + btn('edit', b.date ? 'Correct it' : 'Add the date') + btn('stop', 'Not a bill')));
   const saved = s.saved.map((b) => item(b, (b.next?.date ? 'Next due ' + E(day(b.next.due_date || b.next.date)) : 'Nothing due soon') + ' · ' + REPEATS[b.repeats].toLowerCase() + (b.autopay ? ' · autopay' : ''), btn('edit', 'Edit') + btn('stop', 'Stop')));
   const stopped = s.stopped.map((b) => '<li data-bill="' + E(b.bill_key) + '"><div class="fbl-row"><div class="fbl-what"><b>' + title(b) + '</b></div><div class="fbl-acts">' + btn('edit', 'Put it back') + '</div></div></li>');
   const box = (h, sub, list) => list.length ? '<section><h3>' + h + ' <i>' + list.length + '</i></h3><p class="fbl-sub">' + sub + '</p><ul>' + list.join('') + '</ul></section>' : '';
-  return '<header><h2>Bills</h2><p class="fbl-sub">Your answers replace the estimates on this store’s calendar. Payroll and the BILL card are read from your records, so they are not listed here.</p></header>'
+  return '<header><h2>Bills</h2><p class="fbl-sub">Your answers replace the estimates on this store’s calendar. Payroll and the BILL card are read from your records, so you only check the other bills.</p></header>' + (next ? ahead(next) : '')
     + (ask.length ? '' : s.saved.length ? '<p class="fbl-done">Every bill we found has your answer.</p>' : '<p class="fbl-done">No bills found yet. They appear once this store’s bank account has a few months of payments.</p>')
-    + box('Check these', 'Worked out from your lease, bank and books.', ask) + box('Confirmed', 'Used for your calendar and cash check.', saved) + (stopped.length ? '<details><summary>Stopped (' + stopped.length + ')</summary><ul>' + stopped.join('') + '</ul></details>' : '');
+    + box('Check these', 'Worked out from your lease, bank and books.', ask) + box('Answered', 'Used for your calendar and cash check.', saved) + box('Stopped', 'Left off your calendar.', stopped);
 }
 
 // ---------- data ----------
 const demoAnswer = () => {
   const ahead = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), l = (x) => ({ payee: null, cash_out: true, label: 'Estimate', repeats: 'monthly', source: 'Bank payments through yesterday', ...x });
   return { lines: [l({ item: 'Rent', bill_key: 'rent', date: ahead(7), last_amount: 5200, source: 'Lease, section 3.1' }), l({ item: 'Utility: electric', payee: 'Sample Power Co', bill_key: 'utility: electric|sample power co', date: ahead(4), last_amount: 1180.42 }), l({ item: 'Utility: internet', payee: 'Sample Fiber', bill_key: 'utility: internet', date: ahead(12), last_amount: 189.99, cash_out: false, source: 'QuickBooks through last week' }),
-    l({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null, last_amount: null, reason: 'No payment was recognized in the last 6 months. Confirm whether one is due' }), l({ item: 'Insurance', bill_key: 'insurance', date: ahead(9), last_amount: 640, label: 'Confirmed' })],
-    saved_bills: [{ bill_key: 'insurance', item: 'Insurance', vendor: 'Sample Mutual', status: 'confirmed', repeats: 'monthly', next_due: ahead(9), amount: null, amount_basis: 'last_paid', paid_by: 'bank', autopay: true }] };
+    l({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null, last_amount: null, reason: 'No payment was recognized in the last 6 months. Confirm whether one is due' }), l({ item: 'Insurance', bill_key: 'insurance', date: ahead(9), last_amount: 640, label: 'Confirmed' }),
+    l({ item: 'Payroll debit', date: ahead(5), last_amount: 2960, repeats: undefined }), l({ item: 'BILL card autopay', date: ahead(3), last_amount: 540, amount: 212, amount_status: 'so far', repeats: undefined }), l({ item: 'Lender payment', payee: 'Sample Equipment', bill_key: 'lender|sample equipment', date: ahead(8), last_amount: 1410 })],
+    saved_bills: [{ bill_key: 'insurance', item: 'Insurance', vendor: 'Sample Mutual', status: 'confirmed', repeats: 'monthly', next_due: ahead(9), amount: null, amount_basis: 'last_paid', paid_by: 'bank', autopay: true }, { bill_key: 'lender|sample equipment', item: 'Lender payment', vendor: 'Sample Equipment', status: 'corrected', repeats: 'monthly', next_due: ahead(8), amount: 1410, amount_basis: 'fixed', paid_by: 'bank', autopay: true }] };
 };
 const demoWanted = () => new URLSearchParams(location.search).get('bills') === 'demo';
 async function load(wallet) {
@@ -79,7 +108,7 @@ async function save(r) {
 function mount(host, wallet, opts = {}) {
   if (!host) return null;
   const demo = !!opts.demo || demoWanted(), view = {};let answer = null, ticket = 0;
-  const show = () => { host.innerHTML = '<div class="fbl">' + html(sort(answer)) + '</div>'; };
+  const show = () => { host.innerHTML = '<div class="fbl">' + html(sort(answer), soon(answer, new Date().toLocaleDateString('en-CA'))) + '</div>'; };
   const fail = (message) => { host.innerHTML = '<div class="fbl"><p class="fbl-problem" role="alert">' + E(message) + '</p><button type="button" class="fbl-btn" data-act="retry">Try again</button></div>'; };
   view.refresh = async () => {
     const mine = ++ticket;if (!demo && !wallet) { host.innerHTML = '<div class="fbl"><h2>Bills</h2><p class="fbl-sub">Choose one store to check its bills.</p></div>';return; }
@@ -97,7 +126,7 @@ function mount(host, wallet, opts = {}) {
     if (act === 'retry') { answer = null;return view.refresh(); }
     if (act === 'cancel') return show();
     const bill = find(li.dataset.bill);
-    if (act === 'edit') { show();const open = [...host.querySelectorAll('[data-bill]')].find((x) => x.dataset.bill === bill.bill_key);open.closest('details')?.setAttribute('open', '');open.insertAdjacentHTML('beforeend', form(bill));open.querySelector('[name=vendor]').focus();return; }
+    if (act === 'edit') { show();const open = [...host.querySelectorAll('[data-bill]')].find((x) => x.dataset.bill === bill.bill_key);open.insertAdjacentHTML('beforeend', form(bill));open.querySelector('[name=vendor]').focus();return; }
     b.disabled = true;
     try { await decide(bill, act === 'stop' ? 'stopped' : 'confirmed'); } catch (err) { b.disabled = false;let p = li.querySelector('.fbl-problem');if (!p) { p = document.createElement('p');p.className = 'fbl-problem';p.setAttribute('role', 'alert');li.append(p); }p.textContent = err.message; }
   };
@@ -117,5 +146,5 @@ function autoMount() {
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-page="banking"],[data-goto="banking"],[data-route="banking"]')) autoMount(); });
 window.addEventListener('fran:location', () => { if (document.getElementById('page-banking')?.classList.contains('active')) autoMount(); });
-window.FranBills = { mount, core: { sort, row, html } };
+window.FranBills = { mount, core: { sort, soon, row, html } };
 })();

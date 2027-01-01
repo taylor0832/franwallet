@@ -45,7 +45,7 @@ function checkGross(r, typed) {
 }
 function reportJob(r, today) {
   const m = month(r.month), y = r.month.slice(0, 4), e = expected(r), typed = !r.attach;
-  return { id: `report-${r.month}-${r.store}`, kind: 'Records', ends: true, title: `Send ${r.store}’s ${m} sales to the landlord`, list: [{ name: r.store }], why: r.usual || `Due ${nice(r.due)}`, due: r.due, around: !!r.usual, late: !r.usual && r.due < today, read: r.read || '',
+  return { id: `report-${r.id || `${r.month}-${r.store}`}`, kind: 'Records', ends: true, title: `Send ${r.store}’s ${m} sales to the landlord`, list: [{ name: r.store }], why: r.usual || `Due ${nice(r.due)}`, due: r.due, around: !!r.usual, late: !r.usual && r.due < today, read: r.read || '',
     say: `${r.usual || `Due ${nice(r.due)}.`} ${typed ? `The message is written. It needs one number from Crumbl’s own ${m} report: gross sales, not net.` : `The message is written. Attach Crumbl’s ${m} sales report before you send it.`}${r.note ? ' ' + r.note : ''}`,
     draft: { to: r.to, email: r.email, cc: r.cc || '', subject: `${r.store} Crumbl gross sales, ${m} ${y}`, text: `Hi,\n\n${typed ? `Here are the gross sales for Crumbl ${r.store}.\n\n${m} ${y}: ${TOKEN}` : `The ${m} ${y} gross sales report for Crumbl ${r.store} is attached.`}\n\nThanks` },
     ...(typed ? { fill: { label: `${m} gross sales, from Crumbl’s report`, hint: e ? `FranWallet’s net sales were ${exact(r.net)}. Earlier months put gross near ${dollars(e.low)} to ${dollars(e.high)}.` : known(r.net) ? `FranWallet’s net sales were ${exact(r.net)}.` : '', check: (v) => checkGross(r, v) } } : { attach: `Attach: Crumbl’s ${m} sales report for ${r.store}${known(r.net) ? `. Its net sales should read ${exact(r.net)}` : ''}.` }) };
@@ -76,5 +76,10 @@ function demo(today) {
     grow: [{ id: 'hospital', store: 'Lakeview', title: 'Ask Sample Hospital about cookies for the night shift', to: 'Jo, human resources', phone: '(555) 010-0142', why: 'Ten minutes from the store', say: 'Ten minutes from Lakeview, and night crews rarely get food brought in. A call gets further than an email here.', text: 'Hi Jo, I run the Crumbl ten minutes from you. We’d like to bring cookies for your night crew one evening, boxed and labeled, handed over at whichever door you choose.\n\nAsk: who plans staff appreciation, and is there a date coming up we could help with?' },
       { id: 'school', store: 'Northside', title: 'Offer Sample School District a teacher appreciation order', to: 'the district office', email: 'office@school.example', why: 'The district’s largest employer', say: 'It’s the biggest employer near Northside. The message asks for the right person, which is the only thing needed this week.', text: 'Hi,\n\nI run the Crumbl near Northside. Schools have been asking us about boxed cookies for staff days, and I’d like to help with yours.\n\nWho plans teacher appreciation for the district? I can send a menu and hold a date.\n\nThanks' }] };
 }
-window.FranJobs = { make, demo, budgets, orderWeek, order, orderLine, orderText, expected, checkGross, number, span, dollars, weekdays, ITEMS, SHARE, TOKEN };
+/** The lists saved for an owner's stores (my-desk, "office"), as make() reads them, with what has been marked sent or finished. Only stores on the screen count. */
+function saved(work, shown) {
+  const mine = (work || []).filter((w) => shown.has(w.wallet_id)), of = (kind) => mine.filter((w) => w.kind === kind);
+  return { data: { reports: of('report'), files: of('file'), grow: of('grow') }, rows: Object.fromEntries(mine.map((w) => [`${w.kind}-${w.id}`, w])) };
+}
+window.FranJobs = { make, saved, demo, budgets, orderWeek, order, orderLine, orderText, expected, checkGross, number, span, dollars, weekdays, ITEMS, SHARE, TOKEN };
 })();

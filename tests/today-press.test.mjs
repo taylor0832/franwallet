@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -37,7 +37,7 @@ async function signedIn(query = 'view=today', late = null, view = null) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -159,6 +159,25 @@ test('the new Today is off without its address, and with it works from the signe
     assert.deepEqual(s.sent.slice(before).filter((b) => b.action === 'save_item').map((b) => b.status), ['done', 'open']);
     await s.page.click('.fwk-peek >> text=Reconnect the bank');await s.page.click('.fwk-card [data-fwk="begin"]');await reach(s.page, 'page-banking');assert.equal(await s.page.isVisible('#fran-work'), false);
     await s.page.click('.fwk-return');await s.page.click('#fran-work nav [data-fwk="work"]');assert.match(await s.page.textContent('#fran-work h1'), /jobs open/);
+    assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
+  } finally { await s.close(); }
+});
+
+test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
+  const day = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 7), base = { store: 'Lakeview', to: 'Sample Landlord', email: 'sales@landlord.example', version: 1, mark: null };
+  const work = [{ ...base, id: 'r1', wallet_id: 's1', kind: 'report', month, due: day, attach: true }, { ...base, id: 'g1', wallet_id: 's1', kind: 'grow', title: 'Write to Sample School', subject: 'Cookies', text: 'Hi,\n\nHello.', why: 'Nearby', say: 'Nearby.' }, { ...base, id: 'r9', wallet_id: 'not-on-this-screen', store: 'Elsewhere', kind: 'report', month, due: day, attach: true }];
+  let mode = 'ok';const office = (b) => { if (mode === 'changed' && b.action === 'office_mark') return { error: 'WORK_CHANGED' };if (mode === 'down') return { error: 'STORAGE_UNAVAILABLE' };if (b.action === 'office_mark') { const w = work.find((o) => o.id === b.work_id);if (w.version !== b.version) return { error: 'WORK_CHANGED' };w.mark = b.mark;w.version++; }return { work }; };
+  const s = await signedIn('new=1', null, null, office), marks = () => s.sent.filter((b) => b.action === 'office_mark'), title = (t) => s.page.waitForFunction((w) => [...document.querySelectorAll('#fran-work h2, #fran-work .fwk-peek, #fran-work .fwk-row')].some((n) => n.textContent.includes(w)), t, { timeout: 15000 });
+  try {
+    await title('sales to the landlord');assert.doesNotMatch(await s.page.textContent('#fran-work'), /Elsewhere/, 'a store that isn’t on the screen');
+    const pick = async () => { await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.click('.fwk-row:has-text("sales to the landlord")'); }, sent = async () => { await pick();await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForSelector('.fwk-note'); };
+    await sent();await s.page.click('[data-fwk="undo"]');await s.page.waitForTimeout(300);
+    assert.deepEqual(marks().map((b) => [b.version, b.mark?.done ?? null]), [[1, true], [2, null]], 'a quick undo builds on the save before it');assert.equal(work[0].mark, null);
+    mode = 'changed';await sent();await s.page.waitForFunction(() => /Someone else just changed/.test(document.querySelector('.fwk-note')?.textContent));mode = 'ok';await pick();await s.page.waitForSelector('#fran-work [data-fwk="copy"]');
+    await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForTimeout(300);assert.equal(work[0].mark.done, true);
+    assert.doesNotMatch(await s.page.evaluate(() => JSON.stringify(localStorage)), /sales to the landlord/, 'nothing about it stays in the browser');
+    work[0].mark = { ...work[0].mark, by: 'Ben' };await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) h1');await title('sales to the landlord').catch(() => {});await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction(() => /Ben sent it to Sample Landlord/.test(document.querySelector('#fran-work')?.textContent));
+    mode = 'down';await s.page.reload();await s.page.waitForFunction(() => /landlord and outreach lists didn’t load/.test(document.querySelector('#fran-work')?.textContent), null, { timeout: 15000 });mode = 'ok';await s.page.click('.fwk-warn [data-fwk="again"]');await title('Write to Sample School');
     assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
   } finally { await s.close(); }
 });

@@ -100,11 +100,20 @@ test('finished items show the day they were paid, and can be undone', async () =
 // ---------- the shared inbox ----------
 const inboxPage = async () => { const api = demo(), v = await api({ action: 'view' }), box = await api({ action: 'inbox' });return { api, v, box, out: (y = {}) => emailHtml(ui({ box, letter: y.mail?.id, ...y })) }; };
 const letter = async (api, id) => { const data = await api({ action: 'inbox_open', thread_id: id });return { id, data, body: '', cc: [], to: data.people[0].email }; };
-test('email: what needs an answer is listed first, the other three lists are one press away', async () => {
+test('the work list: the next thing comes first, and every other list is one press away', async () => {
   const { out, box } = await inboxPage(), page = out();
-  assert.match(page, /4 emails to handle/);assert.equal((page.match(/data-mail=/g) || []).length, 4);for (const x of ['To do', 'Waiting', 'No action', 'Done']) assert.ok(page.includes(`>${x}`), x);
-  assert.match(out({ tab: 'waiting' }), /Install date/);assert.match(out({ tab: 'quiet' }), /January newsletter/);assert.match(out({ tab: 'done' }), /Nothing finished this week/);
+  assert.match(page, /Four things need you/);assert.equal((page.match(/data-mail=/g) || []).length, 4);assert.equal((page.match(/fdk-now/g) || []).length, 1);
+  for (const x of ['Needs you', 'Handed off', 'Waiting on others', 'Projects', 'No action needed', 'Done this week']) assert.ok(page.includes(`>${x}`), x);
+  assert.match(out({ tab: 'waiting' }), /install date/);assert.match(out({ tab: 'quiet' }), /newsletter/i);assert.match(out({ tab: 'done' }), /Nothing finished this week/);assert.match(out({ tab: 'projects' }), /Lakeview repairs/);
   box.private = 2;assert.match(out(), /2 emails held back because they look private/);
+});
+test('names, projects and to-dos are escaped on every work list screen', async () => {
+  const { box, out } = await inboxPage(), bad = '"><img src=x onerror=alert(1)>';for (const n of box.names) n.name = bad;
+  for (const t of [...box.open, ...box.waiting]) Object.assign(t, { title: bad, project: bad, store: bad });
+  for (const y of [{}, { tab: 'given' }, { tab: 'given', person: box.names[1].id }, { tab: 'projects' }, { rules: true }, { letter: box.open[0].id }, { letter: box.open.find((t) => t.kind === 'todo').id }]) assert.ok(!out(y).includes('<img'), JSON.stringify(y));
+});
+test('an old server without names keeps the old email page', async () => {
+  const { box, out } = await inboxPage();delete box.names;assert.match(out(), /emails to handle/);
 });
 test('an answer is never one press: first the form, then exactly what will be sent, then the send button that names the mailbox', async () => {
   const { api, out } = await inboxPage(), mail = await letter(api, 'm1');let page = out({ mail });assert.match(page, /Review and send/);assert.ok(!page.includes('data-act="m_send"'));assert.match(page, /forwarded by You/);

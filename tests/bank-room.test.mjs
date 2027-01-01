@@ -193,3 +193,11 @@ test('loans open with the loans, and unconfirmed ownership says what to ask for'
   assert.doesNotMatch(Presentation.render(p, { section: 'debt', owner: false }), /balance sheet/i); assert.match(Presentation.render(p, { section: 'financials', owner: false }), /balance sheet was not included/);
   assert.match(Presentation.render(p, { section: 'entity', owner: false }), /Ask for the operating agreement/);
 });
+test('what every store is missing is said once, and each store lists only what differs', () => {
+  const g = plain(Bank.groupGaps([{ id: 'a', gaps: ['lease', 'insurance', 'payroll'] }, { id: 'b', gaps: ['insurance', 'payroll'] }, { id: 'c', gaps: ['payroll', 'insurance', 'loan list'] }]));
+  assert.deepEqual(g.shared, ['insurance', 'payroll']); assert.deepEqual(g.own, { a: ['lease'], b: [], c: ['loan list'] });
+});
+test('one store alone keeps its full list', () => {
+  const g = plain(Bank.groupGaps([{ id: 'a', gaps: ['lease'] }]));
+  assert.deepEqual(g.shared, []); assert.deepEqual(g.own, { a: ['lease'] });
+});

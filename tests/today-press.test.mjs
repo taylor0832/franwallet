@@ -163,6 +163,16 @@ test('signed in, new email is filed to its store, becomes a store to-do, and bot
     assert.equal(s.sent.filter((b) => /send/.test(b.action)).length, 0, 'nothing is sent');
   } finally { await s.close(); }
 });
+test('signed in, an email from before there were suggestions is filled in the first time it opens', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();const maker = s.page.context().pages().find((p) => p !== s.page);
+    // As the live mailbox was on release day: no email has a suggestion until it is opened.
+    await maker.evaluate(() => { const real = window.answers, kept = {};window.answers = async (b) => { const r = await real(b);if (b.action === 'inbox') for (const t of r.open) if (t.hint && !kept[t.id]) { kept[t.id] = t.hint;delete t.hint; }if (b.action === 'inbox_open' && kept[b.thread_id]) { const v = await real({ action: 'inbox' }), t = v.open.find((x) => x.id === b.thread_id);r.card = { ...t, hint: kept[b.thread_id] }; }return r; }; });
+    await s.page.evaluate(() => window.switchTab('email'));const box = s.page.locator('#page-email');
+    await box.locator('.fdk-new h2', { hasText: 'sent a certificate of insurance' }).waitFor();await box.locator('button', { hasText: 'Save to Northside' }).waitFor();
+    assert.doesNotMatch(await box.locator('.fdk-new').innerText(), /Which store is this for/);assert.match(await box.locator('.fdk-main-col header').innerText(), /Check for new email/);
+  } finally { await s.close(); }
+});
 test('the new Today is off without its address, and with it works from the signed-in owner’s own records without sending', { skip }, async () => {
   const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('.nav-item[data-page=now]').count(), 0);assert.equal(await plain.page.locator('#ux-jump option[value=now]').count(), 0);assert.equal((await plain.on()).page, 'page-today'); } finally { await plain.close(); }
   const s = await signedIn('new=1');try {

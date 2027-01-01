@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const load = (f) => { const module = { exports: {} };vm.runInNewContext(read(f), { module, Intl, Date, Math, Number, String, Map, Set, console });return module.exports; };
-const M = load('fran-wallet-model.js'), P = load('fran-plan-core.js'), { bankingCard, debtCard, companyCard, planCard, cardHtml } = load('fran-store-first.js'), today = '2027-01-01';
+const M = load('fran-wallet-model.js'), P = load('fran-plan-core.js'), { bankingCard, debtCard, companyCard, planCard, payrollCard, cardHtml } = load('fran-store-first.js'), today = '2027-01-01';
 const months = ['Oct 2026', 'Nov 2026', 'Dec 2026'], acct = (name, v) => ({ kind: 'account', name, depth: 2, values: v }), total = (name, v) => ({ kind: 'summary', name, depth: 1, values: v });
 const books = (o = {}) => [{ snapshot: { month_status: { '2026-12': 'open' }, monthly: { months, income: [90000, 100000, 40000], cogs: [0, 0, 0], expenses: [85000, 92000, 50000], net_operating_income: [5000, 8000, -10000], ...o }, pl_detail: { months, rows: [total('Total 5100 Food Goods', [27000, 30000, 1]), total('Total 5300 Cost of Labor', [25000, 28000, 1]), acct('6100 Rent', [7000, 7000, 7000]), acct('6150 Equipment rent', [300, 300, 300])] } } }];
 const bank = (x = {}) => [{ institution: 'Sample Bank', last_synced: '2027-01-01', accounts: [{ id: 'a', name: 'Checking', mask: '1111', type: 'checking', available: 42000, ...x }] }];
@@ -49,4 +49,20 @@ test('company points at the next date, and never calls an empty list all clear',
 test('each card has one button, escapes names and folds nothing', () => {
   const html = cardHtml(debtCard(store({ records: [loan('l1', { lender: '<b>x</b>', as_of: '2026-01-01' })] }), today));
   assert.equal(html.match(/<button/g).length, 1);assert.ok(!html.includes('<b>x'));assert.ok(!/<(details|select|summary)/.test(read('fran-store-first.js')));
+});
+
+test('payroll leads with last week’s labor against its goal, and always offers the plan', () => {
+  const week = { wallet: 'w', goal: 27, percent: 27.84, period: 'Dec 21–27', sales: 20110, hours: 215, late: 0, rate: 18, why: '', unpublished: false }, c = payrollCard(week);
+  assert.equal(c.figure, '27.8%');assert.match(c.note, /Dec 21–27: \$20,110 in sales, 215 hours/);assert.match(c.need, /0\.8 points over the 27% goal, or about 9 crew hours\./);assert.equal(c.act, 'Plan next week');assert.equal(c.go.attr, 'data-la-open');
+  assert.match(payrollCard({ ...week, percent: 25 }).calm, /within the 27% goal/);
+  const two = payrollCard({ ...week, percent: 25, late: 1, unpublished: true }).need;assert.match(two, /within the 27% goal\. Next week has no published shifts yet\.$/);
+  assert.match(payrollCard({ ...week, percent: 25, late: 1 }).need, /1 timesheet entry isn’t approved yet/);assert.match(payrollCard({ ...week, goal: null }).need, /no labor goal yet/);
+  assert.doesNotMatch(payrollCard({ ...week, rate: 0 }).need, /crew hour/);
+});
+test('payroll says what is missing in a sentence, never as a figure', () => {
+  const c = payrollCard({ wallet: 'w', goal: 27, percent: null, why: 'Dec 21–27 isn’t ready. Sales are missing for Dec 24.' });
+  assert.equal(c.words, true);assert.match(c.need, /Sales are missing for Dec 24/);assert.equal(c.act, 'Plan next week');
+  assert.match(payrollCard({ loading: true }).calm, /loading/);assert.match(payrollCard({ percent: null, goal: null }).need, /waiting for its sales and hours/);
+  const page = read('fran-wallet-experience.js');for (const old of ['Hours needed', 'Roster needed', 'Sales needed', "const missing='Not in yet'", 'payroll-more']) assert.ok(!page.includes(old), old);
+  assert.doesNotMatch(read('fran-partners.js'), /createElement\('details'\)/);
 });

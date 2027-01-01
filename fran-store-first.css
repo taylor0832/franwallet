@@ -1,4 +1,4 @@
-/* First card on Finance, Budget, Debt and Company, and the foot that holds help and setup. */
+/* First card on Finance, Budget, Debt, Company and Payroll, and the foot that holds help and setup. */
 .fsf-card{--teal:#0a3d3d;--rust:#a94425;--soft:#566967;display:grid;justify-items:start;gap:6px;margin:0 0 22px;padding:22px 24px;border:1.5px solid #bccbc8;border-radius:18px;background:#fff;color:#16302f;font:400 15.5px/1.5 'DM Sans',sans-serif}
 .fsf-card p{margin:0}.fsf-card .fsf-label{font-weight:600;color:var(--soft)}.fsf-label span{display:inline-block;margin:2px 0;padding:2px 10px;border-radius:999px;background:#fdf0ea;color:#8f3719;font-size:13px}
 #view-wallet .fsf-card .fsf-figure{font:600 clamp(40px,5vw,52px)/1.1 'Fraunces',Georgia,serif;letter-spacing:-.02em;color:var(--teal);font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}#view-wallet .fsf-card .fsf-figure.words{font-size:30px}
@@ -30,3 +30,8 @@
  #plan-balances td:nth-child(1)::before{content:'Week'}#plan-balances td:nth-child(2)::before{content:'Starts with'}#plan-balances td:nth-child(3)::before{content:'Money in'}#plan-balances td:nth-child(4)::before{content:'Money out'}#plan-balances td:nth-child(5)::before{content:'Ends with'}
 }
 #plan-form .fw-note{margin-bottom:16px}
+
+/* Payroll: the card replaces the old opening block, and belongs to the first tab. */
+#page-payroll.fsf-on :is(.wallet-labor-progress>.wl-hero,#wallet-payroll>.wallet-heading){display:none}#page-payroll:has([data-workspace-panel=overview][hidden]) .fsf-card{display:none}#page-payroll .fsf-card{margin-top:18px}.fsf-foot .wallet-sources.wallet-sources{margin:22px 0 0}
+/* The older Gusto box is always open, so its fold handle goes. */
+#page-payroll>details>summary{display:none!important}#page-payroll>details>.card{margin-top:16px}

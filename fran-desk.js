@@ -128,7 +128,9 @@ function editHtml(e, t) {
 }
 /** Business emails that look like a bill and aren't on the list yet. Private ones never show here. */
 const BILLISH = /\b(invoice|past due|payment due|amount due|balance due|bill (for|from|is))\b/i, plainSubject = (s) => String(s || '').replace(/^(\s*(re|fwd?)\s*:)+\s*/i, '');
-const maybeBills = (box, t) => { const on = [...t.items, ...t.ended];return [...(box?.open || []), ...(box?.waiting || [])].filter((m) => m.kind === 'email' && !m.held && BILLISH.test(m.subject + ' ' + m.title) && !on.some((i) => i.title === plainSubject(m.subject).slice(0, 200))).slice(0, 3); };
+/** An email that carries the number of a loan already saved is about that loan, so it is never offered as a new bill. */
+const flatText = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), savedLoan = (m, loans) => { const text = flatText(m.subject + ' ' + m.title);return (loans || []).some((l) => flatText(l.reference).length >= 6 && text.includes(flatText(l.reference))); };
+const maybeBills = (box, t, loans = window.FranPortfolio?.loans?.()) => { const on = [...t.items, ...t.ended];return [...(box?.open || []), ...(box?.waiting || [])].filter((m) => m.kind === 'email' && !m.held && BILLISH.test(m.subject + ' ' + m.title) && !savedLoan(m, loans) && !on.some((i) => i.title === plainSubject(m.subject).slice(0, 200))).slice(0, 3); };
 /** The one to work on is on top. Everything else is a plain list under it. */
 function teamHtml(t, v, ui) {
   const now = t.items.find((i) => i.id === ui.item) || t.items.find((i) => i.id === t.next), rest = t.items.filter((i) => i !== now), adding = ui.edit && !ui.edit.item_id;
@@ -397,7 +399,7 @@ function html(v, ui) {
   const failed = (v.brief?.sources || []).filter((s) => s.error).map((s) => NAME[s.provider]), some = v.connections.some((c) => c.status === 'active'), lapsed = v.connections.filter((c) => c.status === 'reauthorization_required');
   const open = [...v.first, ...v.more], all = [...open, ...v.later], now = all.find((t) => t.id === ui.at) || v.first[0], rest = open.filter((t) => t !== now), later = v.later.filter((t) => t !== now), lines = (ts, next) => `<ul>${ts.map((t) => row('task', t.id, 'open', named(t.title, due(t.due_on, v.day)), t.source_label ? E(t.source_label) : '', next ? nextFor(t) : '')).join('')}</ul>`;
   const add = `<form data-form="task" class="fdk-add"><input name="title" required maxlength="200" aria-label="Add a task" placeholder="Add a task"><button class="fdk-btn">Add</button>${pickDay(v.day)}</form>`;
-  const top = ui.top && !ui.at && !ui.compose ? ui.top : null, start = `${top ? `<section class="fdk-card fdk-lead"><h2>Do this first</h2>${topHtml(top)}</section>${jobsHtml(ui.jobs || [], ui.total)}` : ''}${section(now ? now === v.first[0] ? top ? 'From your own list' : 'Do this first' : 'Working on' : 'Your list is clear', now ? taskHtml(now, v, ui) : '<p>Nothing is waiting on you.</p>')}
+  const top = ui.top && !ui.at && !ui.compose ? ui.top : null, start = `${top ? `<section class="fdk-card fdk-lead"><h2>Do this first</h2>${topHtml(top)}</section>${jobsHtml(ui.jobs || [], ui.total)}` : ''}${now || !(top || (ui.jobs || []).length) ? section(now ? now === v.first[0] ? top ? 'From your own list' : 'Do this first' : 'Working on' : 'Your list is clear', now ? taskHtml(now, v, ui) : '<p>Nothing is waiting on you.</p>') : ''}
     ${section(rest.length ? top ? 'Also on your list' : 'Then' : 'Add to your list', (rest.length ? lines(rest, true) : '') + add)}${later.length ? section('Later', lines(later)) : ''}`;
   const team = v.team?.next && !ui.evening && top?.id !== 'bill-' + v.team.next.id ? `<button type="button" class="fdk-team" data-act="team"><span>Next for you on the team list</span><b>${E(v.team.next.title)}</b></button>` : '';
   const sent = v.messages.filter((m) => m.status === 'sent' && m.sent_at && new Date(m.sent_at).toDateString() === new Date().toDateString()).length;

@@ -55,7 +55,7 @@ test('an email is a job only when something has to be done about it; the rest ar
   const open = [mail('receipt', { hint: { do: 'nothing' } }), mail('news', { needs: 'nothing' }), mail('plain', { subject: 'FINAL NOTICE: account sent to collections' }), mail('reply', { needs: 'reply' }), mail('pay', { hint: { do: 'pay' } }), mail('dated', { due_on: '2027-01-04' }), mail('todo', { kind: 'todo', hint: { do: 'nothing' } }), mail('given', { given_to: 'ben', hint: { do: 'nothing' } }), mail('held', { held: true, needs: 'reply' })];
   const l = build(x({ box: { me: 'me', open, waiting: [mail('wait', { status: 'waiting' })], names: [{ id: 'ben', name: 'Ben' }] } }), []);
   assert.deepEqual(l.hand.map((j) => j.id).sort(), ['mail-dated', 'mail-given', 'mail-pay', 'mail-plain', 'mail-reply', 'mail-todo', 'mail-wait']);assert.equal(l.quiet, 2, 'a receipt and a newsletter; a held one is private and not counted');
-  const unread = l.hand.find((j) => j.id === 'mail-plain');assert.equal(unread.fresh, true);assert.match(unread.title, /FINAL NOTICE/);assert.match(unread.short, /Not sorted yet, so it may need you/, 'an email nobody has read is never called nothing to do');assert.ok(!l.hand.filter((j) => j.id !== 'mail-plain').some((j) => j.fresh));
+  const unread = l.hand.find((j) => j.id === 'mail-plain');assert.equal(unread.fresh, true);assert.equal(unread.title, 'Read the email from Pat', 'a job is named for what to do');assert.match(unread.short, /FINAL NOTICE/, 'the subject line stays in the small print');assert.match(unread.short, /Not sorted yet, so it may need you/, 'an email nobody has read is never called nothing to do');assert.ok(!l.hand.filter((j) => j.id !== 'mail-plain').some((j) => j.fresh));
   const ids = window.FranHome.core.deskStarts({ lead: false, open: [open[0], open[1], open[3], open[6]] }, null, day).out.map((q) => q.id);assert.deepEqual(ids.sort(), ['mail-reply', 'mail-todo'], 'Today’s cards never start from a receipt or a newsletter');
 });
 test('one store’s page gets the checked list from its own summary, and a gap with no job is never called fine', () => {
@@ -104,4 +104,36 @@ test('a monthly report compares with what was sent before, names missing sales d
   const a = one({ last: { month: '2026-11', at: '2026-12-07' } });assert.equal(a.read, 'November’s was marked sent Dec 7.');assert.equal(a.late, true);assert.match(a.fill.hint, /\$1,050 to \$1,100/);
   const b = one({ firm: false, net: null, missing: 2 });assert.equal(b.late, false);assert.match(b.say, /usually goes out around Jan 20\. .*2 days of sales haven’t loaded yet/);assert.equal(b.fill.hint, '');
   const c = one({ months: 3, attach: true });assert.match(c.title, /October to December sales/);assert.match(c.draft.subject, /October to December 2026/);
+});
+
+test('a bill set aside as waiting says Asked only when a message to someone is on record', () => {
+  const bill = (id, o = {}) => ({ id, kind: 'bill', title: 'Pay ' + id, vendor: 'Acme Locks', store: 'Harbor', status: 'waiting', amount_cents: 12000, ...o });
+  const l = build(x({ team: { me: 'me', people: [{ id: 'ben', name: 'Ben' }], items: [bill('quiet'), bill('wrote', { wrote: { by: 'You', to: 'Acme Locks', at: '2026-12-29T10:00:00Z' } }), bill('ben', { owner_id: 'ben' })] } }), []), by = Object.fromEntries(l.hand.map((j) => [j.id, j]));
+  assert.equal(by['bill-quiet'].step, 0, 'nobody was asked, so it is only found');assert.match(by['bill-quiet'].short, /^Nobody has this yet, set aside with no message on record/);assert.doesNotMatch(by['bill-quiet'].short, /Waiting on/);assert.equal(by['bill-quiet'].rest, true);
+  assert.equal(by['bill-wrote'].step, 2);assert.match(by['bill-wrote'].short, /^Waiting on Acme Locks/);assert.equal(by['bill-ben'].step, 2);assert.match(by['bill-ben'].short, /^With Ben/);
+});
+test('an email joins its bill only when sender, store and details agree, and is named inside the job', () => {
+  const items = [{ id: 'b1', kind: 'bill', title: 'Pay the workers’ comp bill', vendor: 'The Granite Mutual', store: 'Harbor', status: 'open', due_on: '2027-01-10', invoice_no: 'GM-1001', amount_cents: 45000 }];
+  const mail = (id, o = {}) => ({ id, kind: 'email', from: 'Granite Mutual', subject: 'Your bill is ready', status: 'open', owner_id: 'me', at: '2026-12-30T09:00:00Z', hint: { do: 'pay', store: 'Harbor' }, ...o });
+  const open = [mail('same'), mail('same-date', { hint: { do: 'pay', store: 'Harbor', due_on: '2027-01-10' } }), mail('other-store', { hint: { do: 'pay', store: 'Eastgate' } }), mail('other-date', { hint: { do: 'pay', store: 'Harbor', due_on: '2027-02-10' } }), mail('other-invoice', { subject: 'Invoice GM-2002 is ready' }), mail('other-amount', { subject: 'You owe $612.00' }), mail('no-store', { hint: { do: 'pay' } }), mail('unsorted', { hint: undefined }), mail('todo', { kind: 'todo', title: 'Call Granite' }), mail('other-firm', { from: 'Slate Mutual' })];
+  const l = build(x({ team: { me: 'me', people: [], items }, box: { me: 'me', names: [], people: [], open, waiting: [] } }), []), job = l.hand.find((j) => j.id === 'bill-b1'), ids = l.hand.map((j) => j.id);
+  assert.deepEqual(job.mails.map((m) => m.id), ['same', 'same-date']);assert.match(job.short, /Two emails are about it\.$/);assert.ok(job.log.some(([, d]) => /Granite Mutual wrote: “Your bill is ready”/.test(d)));
+  for (const id of ['other-store', 'other-date', 'other-invoice', 'other-amount', 'no-store', 'unsorted', 'todo', 'other-firm']) assert.ok(ids.includes('mail-' + id), id + ' stays on the list by itself');assert.ok(!ids.includes('mail-same'));
+  const two = build(x({ team: { me: 'me', people: [], items: [...items, { ...items[0], id: 'b2', invoice_no: 'GM-1002' }] }, box: { me: 'me', names: [], people: [], open: [mail('same')], waiting: [] } }), []);assert.ok(two.hand.some((j) => j.id === 'mail-same'), 'two bills fit, so the email is not guessed into either');
+  const first = build(x({ team: { me: 'me', people: [], items }, box: { me: 'me', names: [], people: [], open: [mail('same')], waiting: [] } }), [{ id: 'mail-same', mail: 'same', title: 'Your bill is ready', why: 'Email from Granite Mutual' }]);assert.equal(first.need.length, 0, 'the same email is not a second card on Today');
+});
+test('your own test message and emails about saved loans stay off Work; an email job is named for what to do', () => {
+  const mail = (id, o = {}) => ({ id, kind: 'email', from: 'Pat', email: 'pat@example.com', subject: 'Subject ' + id, status: 'open', owner_id: 'me', ...o });
+  const box = { me: 'me', names: [], people: [], open: [mail('loan', { from: 'Ridge Lending', subject: 'Contract 55512345 payment notice', hint: { do: 'pay', store: 'Harbor' } }), mail('loan-like', { from: 'Ridge Lending', subject: 'Contract 99900011 payment notice', hint: { do: 'pay' } }), mail('named', { hint: { do: 'pay', title: 'Check the payment Pat says is missing' } }), mail('reply', { needs: 'reply' }), mail('save', { hint: { do: 'save' } })], waiting: [mail('self', { status: 'waiting', email: 'Owner@Example.com', subject: 'Trying it out' }), mail('out', { status: 'waiting' })] };
+  const l = build(x({ email: 'owner@example.com', loans: [{ ref: '555-12345', lender: 'Ridge Lending', store: 'Harbor' }], box }), [{ id: 'mail-self', mail: 'self', title: 'Trying it out' }, { id: 'mail-reply', mail: 'reply', title: 'Subject reply', why: 'Email from Pat' }]), all = [...l.need, ...l.hand], by = Object.fromEntries(all.map((j) => [j.id, j]));
+  assert.ok(!by['mail-self'], 'a note waiting on your own address is not out with anyone');assert.ok(by['mail-out']);assert.ok(!by['mail-loan']);assert.equal(l.loans, 1);assert.ok(by['mail-loan-like'], 'a number that is not a saved loan stays');
+  assert.equal(by['mail-named'].title, 'Check the payment Pat says is missing');assert.equal(by['mail-reply'].title, 'Answer Pat');assert.equal(by['mail-save'].title, 'Save what Pat sent');assert.equal(by['mail-loan-like'].title, 'Check what Ridge Lending says is owed');assert.match(by['mail-save'].short, /“Subject save”/);
+  for (const j of all) assert.doesNotMatch(j.title, /^Subject /, 'no job is named by a raw subject line');
+});
+
+test('while the stores are still being read, neither page counts jobs', () => {
+  const { workHtml, todayHtml } = window.FranWork.core, ui = { kind: 'All', text: {}, fill: {} }, empty = x({ loading: true }), l = build(empty, []);
+  assert.match(workHtml(l, empty, ui), /Reading your stores\./);assert.doesNotMatch(workHtml(l, empty, ui), /jobs? open/);assert.doesNotMatch(todayHtml(l, empty, ui), /\b(0|no) jobs? open/i);assert.match(todayHtml(l, empty, ui), /Still reading your stores/);
+  const some = x({ loading: true, team: { me: 'me', people: [], items: [{ id: 'b', kind: 'bill', title: 'Pay the locksmith', status: 'open' }] } }), part = build(some, []);assert.match(workHtml(part, some, ui), /Still reading your stores\./);assert.match(workHtml(part, some, ui), /Pay the locksmith/);assert.doesNotMatch(workHtml(part, some, ui), /jobs open/);
+  const ready = x({}), done = build(ready, []);assert.match(workHtml(done, ready, ui), /0 jobs open, 0 finished/);
 });

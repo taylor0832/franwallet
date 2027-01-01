@@ -3691,8 +3691,10 @@ $('steps-dismiss').addEventListener('click', ()=>{
   $('first-steps').classList.add('hidden');
 });
 
-sb.auth.getSession().then(({data:{session}})=>boot(session));
-sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') setTimeout(()=>boot(session),0); });
+// Every page below listens for the wallet opening. On a slow connection the sign-in can finish before those scripts arrive, so it waits for them.
+const scriptsReady = new Promise(done=>{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>done(),{once:true}); else done(); });
+sb.auth.getSession().then(({data:{session}})=>scriptsReady.then(()=>boot(session)));
+sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') scriptsReady.then(()=>setTimeout(()=>boot(session),0)); });
 </script>
 <script src="fran-core.js?v=20261224-months-1"></script>
 <link rel="stylesheet" href="fran-actions.css?v=20261002-1"><script src="fran-actions.js?v=20261002-signout-1"></script>
@@ -3726,7 +3728,7 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <link rel="stylesheet" href="fran-routines.css?v=20261224-all-3"><script src="fran-routines.js?v=20261231-one-plan"></script>
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-3"><script src="fran-profile.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-bills.css?v=20270101-3"><script src="fran-bills.js?v=20270101-3"></script>
-<link rel="stylesheet" href="fran-desk.css?v=20270101-same-1"><script src="fran-desk.js?v=20270101-round4-1"></script>
+<link rel="stylesheet" href="fran-desk.css?v=20270101-same-1"><script src="fran-desk.js?v=20270101-round5-1"></script>
 <link rel="stylesheet" href="fran-home.css?v=20270101-6"><script src="fran-home.js?v=20270101-round4-2"></script>
 <link rel="stylesheet" href="fran-capital.css?v=20270101-6"><script src="fran-capital.js?v=20270101-6"></script>
 <link rel="stylesheet" href="fran-bank-room.css?v=20270101-1"><script src="fran-bank-room-core.js?v=20270101-2"></script><script src="fran-bank-room.js?v=20270101-2"></script>

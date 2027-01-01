@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today') {
+async function signedIn(query = 'view=today', late = null) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -33,7 +33,7 @@ async function signedIn(query = 'view=today') {
   const user = { id: fx.MEMBER, aud: 'authenticated', role: 'authenticated', email: fx.member.email, app_metadata: {}, user_metadata: {}, created_at: fx.member.created_at };
   await page.addInitScript(([key, value, id]) => { if (localStorage.getItem(key)) return;localStorage.setItem(key, value);localStorage.setItem('fran_tour_done:' + id, '1');localStorage.setItem('fran_name_prompted:' + id, '1');localStorage.setItem('fran_wallet_active_' + id, 'all'); }, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify({ access_token: token, refresh_token: 't', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, user }), fx.MEMBER]);
   await page.route('**/*', async (route) => {
-    const q = route.request(), u = new URL(q.url());if (u.origin === origin) return route.continue();if (/(^|\.)jsdelivr\.net$/.test(u.hostname)) { const local = process.env.SUPABASE_JS;return local && /supabase-js/.test(u.pathname) ? route.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : route.continue(); }if (u.hostname !== BACKEND) return route.abort();
+    const q = route.request(), u = new URL(q.url());if (u.origin === origin) { if (late && u.pathname.endsWith(late)) await new Promise((r) => setTimeout(r, 1500));return route.continue(); }if (/(^|\.)jsdelivr\.net$/.test(u.hostname)) { const local = process.env.SUPABASE_JS;return local && /supabase-js/.test(u.pathname) ? route.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : route.continue(); }if (u.hostname !== BACKEND) return route.abort();
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
@@ -84,6 +84,33 @@ test('a link straight to Today lists every store’s jobs, and keeps them when t
 });
 test('signing in lands on Home and stays there, however slowly the wallet opens', { skip }, async () => {
   const s = await signedIn('');try { await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });await s.page.waitForTimeout(1200);assert.equal((await s.on()).page, 'page-home'); } finally { await s.close(); }
+});
+for (const late of ['fran-desk.js', 'fran-home.js']) test(`a slow connection still gets Home first and every page in the menu (${late} arrives last)`, { skip }, async () => {
+  const s = await signedIn('', late);try {
+    await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });
+    await s.page.waitForFunction(() => ['home', 'today', 'invoices'].every((r) => document.querySelector(`#release-nav [data-page="${r}"]`)), null, { timeout: 10000 });
+    await s.page.waitForTimeout(800);assert.equal((await s.on()).page, 'page-home');
+  } finally { await s.close(); }
+});
+test('a half-typed task stays, with its date and cursor, while Today redraws around it', { skip }, async () => {
+  const s = await signedIn('');try {
+    await s.today();const { page } = s, box = page.locator('#page-today form.fdk-add'), title = box.locator('input[name=title]');
+    await title.pressSequentially('Call the');await box.locator('button', { hasText: 'Tomorrow' }).click();await title.focus();
+    await page.evaluate(() => { for (const e of ['fran:home', 'fran:readiness']) window.dispatchEvent(new CustomEvent(e)); });await page.waitForTimeout(400);await page.keyboard.type(' plumber');
+    assert.equal(await title.inputValue(), 'Call the plumber');assert.match(await box.locator('[aria-pressed=true]').innerText(), /Tomorrow/);
+    await box.locator('button', { hasText: /^Add$/ }).click();await page.locator('#page-today').getByText('Added.').waitFor();assert.equal(await title.inputValue(), '');assert.ok(s.sent.find((x) => x.action === 'add_task').due_on);
+  } finally { await s.close(); }
+});
+test('the two-minute check: open the first job, add your own task, press Done, then undo it', { skip }, async () => {
+  const s = await signedIn('');try {
+    const { page } = s, today = page.locator('#page-today'), button = (name, in_ = today) => in_.locator('button:visible', { hasText: new RegExp('^' + name + '$') });
+    await page.locator('#page-home button:visible', { hasText: /^Open the bill$/ }).first().click();await page.waitForSelector('#page-invoices.active');assert.match((await s.on()).text, /Pay the plumber for the new sink/);
+    await s.today();await page.fill('#page-today form.fdk-add input[name=title]', 'Release check');await button('Add').click();await today.getByText('Added.').waitFor();
+    const mine = page.locator('#page-today [data-task]', { hasText: 'Release check' });await button('Done', mine).click();await today.getByText('Done. You can undo it under Wrap up.').waitFor();assert.equal(await mine.count(), 0);
+    await button('Wrap up').click();await button('Undo', mine).click();await today.getByText('Back on your list.').waitFor();
+    await button('My day').click();assert.equal(await button('Done', mine).count(), 1);
+    assert.deepEqual(s.sent.filter((x) => /task/.test(x.action)).map((x) => [x.action, x.status || '']), [['add_task', ''], ['update_task', 'done'], ['update_task', 'open']]);
+  } finally { await s.close(); }
 });
 test('the made-up Today opens the same bill and the same job', { skip }, async () => {
   const s = await signedIn('today=demo');try {

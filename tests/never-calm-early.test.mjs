@@ -39,7 +39,7 @@ test('a deadline is named for what renews, never a file name or an internal tag'
   const page = read('fran-wallet-experience.js'), docTitle = vm.runInNewContext(page.slice(page.indexOf('const docTitle='), page.indexOf('function renewals(){')) + ';docTitle');
   assert.equal(docTitle('Business license', 'Lakeview Business License 2025.pdf'), 'Business license renewal');
   assert.equal(docTitle('Other renewal', 'Health_permit 2026.PDF'), 'Health permit 2026');
-  assert.doesNotMatch(page, /suggested, confirm/);
+  assert.doesNotMatch(page, /suggested, confirm/);assert.match(page, /r\.kind===kind&&r\.attrs\.startsWith\('data-wallet-task'\)&&r\.date>=String\(when\)\.slice\(0,10\)/);
   const life = { records: [{ id: 't', kind: 'compliance', data: { title: 'File the annual report (rule-based, confirm)', due: '2027-01-10', status: 'open' } }] };
   const p = M.priorities({ wallet: { id: 'w' }, records: [], books: [], banks: [] }, life, today).find((x) => x.id === 'deadline-t');
   assert.equal(p.title, 'File the annual report');assert.match(p.finding, /The date is a suggestion/);
@@ -53,7 +53,7 @@ test('Settings says a sales day as that day in any time zone, in plain words', (
     assert.doesNotMatch(plain('Checked existing provider inventory. New statement extraction is separate; complete month coverage is not verified.'), /inventory|extraction/);
     assert.equal(plain('Something new from the server.'), 'Something new from the server.');
   } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
-  assert.match(src, /isDayOnly\(s\.last_success_at\)\?' · through ':' · updated '/);assert.doesNotMatch(src, /extraction states|Files & extraction|Text indexed/);
+  assert.match(src, /isDayOnly\(s\.last_success_at\)\?'Through ':'Updated '/);assert.doesNotMatch(src, /extraction states|Files & extraction|Text indexed/);
 });
 test('all stores: closed is said of the books, and the radar leads with what is close', () => {
   const src = read('fran-portfolio.js');

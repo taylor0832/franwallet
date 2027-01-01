@@ -69,8 +69,11 @@ test('a month-end insurance payment carried on as weekly is left out and named, 
   const c = check([step('2026-12-30', 1000), step('2027-01-06', 400, [{ item: 'Insurance', amount: 600 }]), step('2027-01-13', -200, [{ item: 'Insurance', amount: 600 }])]), go = (last_date) => plain(need({ check: c, lines: [{ item: 'Insurance', date: '2027-01-06', repeats: 'weekly', label: 'Estimate', last_amount: 600, last_date, cash_out: true }], floor: 100000, until: '2027-01-13' }));
   const out = go('2026-12-30');assert.equal(out.short, 0);assert.match(out.notes[0], /\$600 on Dec 30, looks like the month-end one/);const kept = go('2026-12-23');assert.equal(kept.short, 120000);assert.deepEqual(kept.notes, []);
 });
-test('a payroll with no sure day stays counted and is named', () => {
-  const n = plain(need({ check: check([step('2027-01-07', -100, [{ item: 'Payroll debit', amount: 2100 }])]), lines: [{ item: 'Payroll debit', label: 'Unknown', date: null }], floor: 0, until: '2027-01-13' }));assert.equal(n.short, 10000);assert.match(n.notes[0], /could leave earlier/);
+test('a payroll with no steady day shows both amounts, asks for the larger, and one press switches', async () => {
+  const pay = { item: 'Payroll debit', amount: 1500 }, c = check([step('2027-01-04', -3000), step('2027-01-05', -2500), step('2027-01-07', -3200, [pay]), step('2027-01-08', -2400)]), lines = [{ item: 'Payroll debit', label: 'Unknown', date: null, needed_by: ['2027-01-07'] }];
+  const api = demo(today), { host, v, press } = await page({ ...api, view: async () => { const a = await api.view();for (const s of a.companies[0].stores) s.floor_cents = 200000;return a; }, check: async (s) => s === 's1' ? { check: c, lines } : api.check(s) }), mine = () => plan(v.x.companies[0], v.x, v.ui.amounts).rows[0];
+  v.x.bills = [];assert.equal(mine().need.short, 650000);press('draft', { id: 'c1' });assert.match(host.innerHTML, /needs \$5,200, or \$6,500 if payroll leaves Jan 4/);
+  press('payday', { id: 's1', late: '1' });assert.equal(mine().cents, 520000);press('payday', { id: 's1', late: '0' });assert.equal(mine().cents, 650000);
 });
 test('money is asked for on one or two dates, with the stores named, and still adds up', () => {
   const r = (name, by) => ({ name, cents: by.reduce((a, b) => a + b[1], 0), need: { by: by.map(([date, cents]) => ({ date, cents })) } }), g = plain(sendBy([r('A', [['2027-01-02', 330000], ['2027-01-07', 84100]]), r('B', [['2027-01-03', 4000], ['2027-01-06', 130000], ['2027-01-10', 250000]])], '2027-01-13'));

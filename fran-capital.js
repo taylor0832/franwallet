@@ -27,7 +27,18 @@ const lastDays = (d) => new Date(Date.parse(d) + 3 * DAY).toISOString().slice(0,
 function doubt(item, lines) {
   const l = lines.find((q) => q.item === item);
   if (/^insurance/i.test(item) && l?.repeats === 'weekly' && l.label === 'Estimate' && l.last_date && lastDays(l.last_date)) return { out: true, note: `Insurance isn’t counted. The last payment, ${usd(cents(l.last_amount))} on ${nice(l.last_date)}, looks like the month-end one, not a weekly one` };
-  return item === 'Payroll debit' && lines.some((q) => q.item === item && q.label === 'Unknown' && !q.date) ? { note: 'The bank hasn’t shown a steady payroll day here. It could leave earlier than shown and need more money' } : null;
+  return null;
+}
+/** When the payroll day isn't steady, the cash check counts it the day before payday. Gusto takes it up to 4 business days before payday, so this is the same check with payroll that early. */
+const workBack = (d, n) => { let t = d;while (n) { t = plus(t, -1);if (![0, 6].includes(new Date(t).getUTCDay())) n--; }return t; };
+function early(check, lines) {
+  const l = lines.find((q) => q.item === 'Payroll debit' && q.label === 'Unknown' && !q.date && q.needed_by?.length);if (!l || !check?.steps?.length) return null;
+  const steps = check.steps.map((s) => ({ ...s, items: [...(s.items || [])] })), days = [];
+  for (const d of l.needed_by) {
+    const from = steps.find((s) => s.date === d), i = from ? from.items.findIndex((q) => q.item === 'Payroll debit') : -1, to = steps.find((s) => s.date >= workBack(d, 3));if (i < 0 || !to || to.date >= d) continue;
+    const [pay] = from.items.splice(i, 1);if (!known(pay.amount)) return null;to.items.push(pay);days.push([to.date, d]);for (const s of steps) if (s.date >= to.date && s.date < d) s.left_cautious = (cents(s.left_cautious) - cents(pay.amount)) / 100;
+  }
+  return days.length ? { check: { ...check, steps }, on: days[0][0], late: days[0][1] } : null;
 }
 /** One store: how far below its floor the cautious cash estimate goes, and by which day the money has to be there. */
 function need({ check, lines: listed = [], floor, bills = [], until, onTheWay = 0 }) {
@@ -65,8 +76,13 @@ function sendBy(asked, until) {
 }
 /** A company's stores without the ones closed for good. */
 const running = (co, x) => co.stores.filter((s) => !x.checks[s.id]?.closed);
+function needOf(co, x, s) {
+  const got = x.checks[s.id], check = got?.check, lines = got?.lines || [], go = (c) => need({ check: c, lines, floor: s.floor_cents ?? 0, bills: x.bills.filter((b) => b.wallet_id === s.id), until: plus(x.today, x.days), onTheWay: c ? coming(co.calls, s.id, c.as_of || x.today) : 0 });
+  if (got?.error) return { unknown: true };const late = go(check), e = early(check, lines), soon = e && go(e.check);if (!soon || late.unknown || soon.short === late.short) return late;
+  const isLate = !!x.late?.[s.id];return { ...(isLate ? late : soon), choice: { isLate, soon: [e.on, soon.short], late: [e.late, late.short] } };
+}
 function plan(co, x, amounts = {}) {
-  const until = plus(x.today, x.days), rows = running(co, x).map((s) => { const got = x.checks[s.id], check = got?.check, n = got?.error ? { unknown: true } : need({ check, lines: got?.lines, floor: s.floor_cents ?? 0, bills: x.bills.filter((b) => b.wallet_id === s.id), until, onTheWay: check ? coming(co.calls, s.id, check.as_of || x.today) : 0 });return { ...s, waiting: !got, need: n, cents: amounts[s.id] ?? n.short ?? 0 }; });
+  const until = plus(x.today, x.days), rows = running(co, x).map((s) => { const got = x.checks[s.id], n = needOf(co, x, s);return { ...s, waiting: !got, need: n, cents: amounts[s.id] ?? n.short ?? 0 }; });
   const asked = rows.filter((r) => r.cents > 0), total = sum(asked, (r) => r.cents);
   return { until, rows, asked, total, days: sendBy(asked, until), shares: whole(co.owners) && total ? split(total, co.owners) : [], unknown: rows.filter((r) => !r.waiting && r.need.unknown), waiting: rows.some((r) => r.waiting), ready: whole(co.owners) && rows.every((r) => known(r.floor_cents)) };
 }
@@ -102,6 +118,8 @@ function totalsHtml(co, x, amounts) {
     <section><h2>Each owner’s part of ${usd(p.total)}</h2>${lines(p.shares.map((s) => [s.name, usd(s.amount_cents), pct(s.percent)]))}<p class="fcc-quiet">From: ${E(co.owners_source)}. ${B('setup', 'Change the floor or owners', 'plain', id(co.id))}</p></section>
     ${bad ? '<p class="fcc-late">One of these stores has no cash estimate. Its amount is only what you typed.</p>' : ''}`;
 }
+/** Payroll with no steady day: both amounts, one press to choose. The earlier day is used until then, so the ask isn't too small. */
+const pick = (r, c) => `<p class="fcc-late">Payroll has no steady day here. This store needs ${usd(c.late[1])}, or ${usd(c.soon[1])} if payroll leaves ${nice(c.soon[0])}.</p><div class="fcc-acts" role="group" aria-label="Payroll day for ${E(short(r.name))}">${[[0, c.soon], [1, c.late]].map(([k, [d, n]]) => `<button type="button" class="fcc-btn" data-c="payday" data-id="${E(r.id)}" data-late="${k}" aria-pressed="${!!k === c.isLate}">${nice(d)}: ${usd(n)}</button>`).join('')}</div>`;
 /** The balance the bank gave, when it was read, and what its feed shows after that. */
 function bankText(n, text) {
   const [inn, out] = n.since, split = n.saved !== null && (inn || out), at = n.read_at ? new Date(n.read_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
@@ -109,7 +127,7 @@ function bankText(n, text) {
 }
 function draftHtml(co, x, ui) {
   const p = plan(co, x, ui.amounts), apart = p.rows.filter((r) => r.need.apart?.length);
-  const store = (r) => { const n = r.need, f = E(short(r.name));return `<li><label><span><b>${f}</b><small>${n.unknown ? 'No cash estimate for this store' : `Lowest point ${usd(n.low.left)} on ${nice(n.low.date)}. Floor ${usd(r.floor_cents)}`}</small></span><input inputmode="decimal" name="${E(r.id)}" aria-label="Amount for ${f}" value="${E(ui.typing?.[r.id] ?? (r.cents ? (r.cents / 100).toLocaleString('en-US') : ''))}" placeholder="0"></label>${n.unknown ? '' : `<p class="fcc-quiet">${bankText(n)}${n.adds ? ` Plus ${usd(n.sales)} in expected sales` : ''}${n.items.length ? `${n.adds ? ', less' : ' Due by then:'} ${E(and([...n.items.map((i) => `${i.name} ${usd(i.cents)}`), ...(n.adds && n.other ? [`${usd(n.other)} other spending`] : [])]))}` : n.adds && n.other ? `, less ${usd(n.other)} other spending` : ''}${n.adds || n.items.length ? '.' : ''}${n.onTheWay ? ` ${usd(n.onTheWay)} from another call isn’t in that balance yet, and is already taken off.` : ''}</p>${n.notes.map((t) => `<p class="fcc-late">${E(t)}.</p>`).join('')}<div>${B('store', 'Check how this adds up', 'plain', id(r.id))}</div>`}</li>`; };
+  const store = (r) => { const n = r.need, f = E(short(r.name));return `<li><label><span><b>${f}</b><small>${n.unknown ? 'No cash estimate for this store' : `Lowest point ${usd(n.low.left)} on ${nice(n.low.date)}. Floor ${usd(r.floor_cents)}`}</small></span><input inputmode="decimal" name="${E(r.id)}" aria-label="Amount for ${f}" value="${E(ui.typing?.[r.id] ?? (r.cents ? (r.cents / 100).toLocaleString('en-US') : ''))}" placeholder="0"></label>${n.unknown ? '' : `<p class="fcc-quiet">${bankText(n)}${n.adds ? ` Plus ${usd(n.sales)} in expected sales` : ''}${n.items.length ? `${n.adds ? ', less' : ' Due by then:'} ${E(and([...n.items.map((i) => `${i.name} ${usd(i.cents)}`), ...(n.adds && n.other ? [`${usd(n.other)} other spending`] : [])]))}` : n.adds && n.other ? `, less ${usd(n.other)} other spending` : ''}${n.adds || n.items.length ? '.' : ''}${n.onTheWay ? ` ${usd(n.onTheWay)} from another call isn’t in that balance yet, and is already taken off.` : ''}</p>${n.notes.map((t) => `<p class="fcc-late">${E(t)}.</p>`).join('')}${n.choice ? pick(r, n.choice) : ''}<div>${B('store', 'Check how this adds up', 'plain', id(r.id))}</div>`}</li>`; };
   return wrap(`${back()}<h1 tabindex="-1">Money for ${E(short(co.name))}</h1>${CHECK}<p>Change any amount. The parts below follow.</p><form data-c-form="start"><ul class="fcc-stores">${p.rows.map(store).join('')}</ul><div data-totals>${totalsHtml(co, x, ui.amounts)}</div>
     ${apart.length ? `<section><h2>Not in these amounts</h2><p class="fcc-quiet">No reliable date or amount yet. Add money above if one is coming.</p>${lines(apart.map((r) => [short(r.name), '', r.need.apart.join(', ')]))}</section>` : ''}
     ${oops(ui)}<div class="fcc-acts"><button class="fcc-btn go" ${p.total ? '' : 'disabled'}>Save and see the messages</button><span class="fcc-quiet">Nothing is sent.</span></div></form>`);
@@ -117,7 +135,7 @@ function draftHtml(co, x, ui) {
 /** One store's amount, line by line, so it can be checked against the bank. */
 function storeHtml(co, x, ui) {
   const r = plan(co, x, ui.amounts).rows.find((q) => q.id === ui.store), n = r.need, ask = n.short ? n.short : 0, minus = (c) => '−' + usd(c);
-  return wrap(`${B('amounts', '‹ Money for ' + E(short(co.name)), 'plain')}<h1 tabindex="-1">How ${E(short(r.name))} adds up</h1>${CHECK}${n.notes.map((t) => `<p class="fcc-late">${E(t)}.</p>`).join('')}
+  return wrap(`${B('amounts', '‹ Money for ' + E(short(co.name)), 'plain')}<h1 tabindex="-1">How ${E(short(r.name))} adds up</h1>${CHECK}${n.notes.map((t) => `<p class="fcc-late">${E(t)}.</p>`).join('')}${n.choice ? pick(r, n.choice) : ''}
     <section><h2>Cash through ${nice(n.low.date)}, the lowest day</h2>${lines([['In the bank', usd(n.balance), bankText(n, true)], ...(n.adds ? [['Expected sales deposits', '+' + usd(n.sales), 'The cautious figure: a slow week from the last 8']] : []), ...n.detail.map((i) => [i.name, minus(i.cents), `${nice(i.date)}. ${i.from}`]), ...(n.adds && n.other ? [['Other usual spending', minus(n.other), 'Estimate, for spending that isn’t a listed bill']] : []), ['Lowest point', usd(n.low.left), n.adds ? '' : 'From the cash check. The lines above don’t add up to it exactly']])}</section>
     <section><h2>What the store needs</h2>${lines([['Cash floor', usd(r.floor_cents ?? 0)], ['Lowest point', usd(n.low.left)], ...(n.onTheWay ? [['Coming from another call', usd(n.onTheWay)]] : []), ['Needed from owners', usd(ask), ask ? 'Rounded up to a whole dollar' : 'Already above the floor']])}</section>
     ${n.apart?.length ? `<section><h2>Not in this amount</h2><p>${E(n.apart.join(', '))}</p><p class="fcc-quiet">No reliable date or amount yet.</p></section>` : ''}<div class="fcc-acts">${B('amounts', 'Back to the amounts', 'go')}</div>`);
@@ -162,7 +180,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   const wrong = (e) => { ui.problem = e.message;paint(); };
   const acts = {
     again: refresh, list: () => show('list'), back: () => show('call'), days: (b) => { x.days = +b.dataset.n;paint(); }, call: (b) => show('call', { id: b.dataset.id }), receive: (b) => show('receive', { share: b.dataset.id, key: uuid() }),
-    store: (b) => show('store', { store: b.dataset.id }), amounts: () => show('draft'), draft: (b) => show('draft', { id: b.dataset.id, amounts: {}, typing: {}, key: uuid() }),
+    payday: (b) => { const k = b.dataset.id;x.late = { ...x.late, [k]: b.dataset.late === '1' };for (const o of [ui.amounts, ui.typing]) delete o[k];paint();host.querySelector(`[data-c=payday][data-id="${k}"][aria-pressed=true]`)?.focus(); }, store: (b) => show('store', { store: b.dataset.id }), amounts: () => show('draft'), draft: (b) => show('draft', { id: b.dataset.id, amounts: {}, typing: {}, key: uuid() }),
     setup: (b) => { ui.id = b.dataset.id;const c = co(), own = c.owners.map((o) => ({ name: o.name, percent: String(Number(o.percent)) }));while (own.length < 2) own.push({ name: '', percent: '' });show('setup', { form: { floors: Object.fromEntries(c.stores.map((s) => [s.id, known(s.floor_cents) ? String(s.floor_cents / 100) : ''])), owners: own, source: c.owners_source || '' } }); },
     owner: () => { keepForm();if (ui.form.owners.length < 20) ui.form.owners.push({ name: '', percent: '' });paint();host.querySelector(`[name="name-${ui.form.owners.length - 1}"]`)?.focus(); },
     undo: (b) => save('capital_take_back_receipt', { p_id: b.dataset.id }, paint), finish: (b) => save('capital_finish_call', { p_id: ui.id, p_status: b.dataset.to }, () => show('call')),

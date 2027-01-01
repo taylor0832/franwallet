@@ -90,3 +90,9 @@ test('a store still waiting for a choice says so, and its first option isn’t t
   assert.match(html, /Waiting for an answer/);assert.match(html, /Someone still has to choose/);assert.doesNotMatch(html, /over the plan/);
   delete s.goal_percent;delete s.next_week.goal_hours;delete s.next_week.labor_percent;delete s.last_week.labor_percent;assert.doesNotMatch(F.core.weekHtml({ plan: { stores: [s] }, at: 'a' }), /undefined|Goal|Labor/);
 });
+test('planned hours the server holds back read as not set, never as a failed read or as zero', () => {
+  const held = (pub) => { const s = week('a', 'Alpha', six(pub), six(18), { status: 'waiting', missing: ['Someone still has to choose the hours for this week.'] });s.next_week.planned_hours = null;for (const d of s.next_week.days) d.planned_hours = null;return s; };
+  const list = F.core.weekHtml({ plan: { stores: [held(20)] } }), one = F.core.weekHtml({ plan: { stores: [held(20)] }, at: 'a' });
+  for (const html of [list, one]) { assert.match(html, /Waiting for an answer/);assert.match(html, /Not set/);assert.doesNotMatch(html, /Not read|No plan yet|null|close to its plan/); }
+  const bare = F.core.weekHtml({ plan: { stores: [held(0)] } });assert.match(bare, /Nothing is published in When I Work yet/);assert.doesNotMatch(bare, /The plan is/);
+});

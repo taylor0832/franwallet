@@ -187,3 +187,14 @@ test('two owners on one login are never added together, and an owner with nothin
   assert.deepEqual(money(view([co('Alpha'), co('Canyon')])), ['$2,300'], 'an older server says no owner');
   const old = view([co('Alpha', 'u1', 'Second Owner'), co('Canyon', 'u2', 'Your own stores', null)]);assert.deepEqual(money(old), ['$1,000']);assert.doesNotMatch(old, /<h2>Your own stores/);assert.match(old, /Not set up yet/);
 });
+test('the page with the server’s two-owner answers: both fine, then one failed', async () => {
+  const part = (...ids) => ({ answer_version: 2, cash_check: ids.map((id) => ({ wallet_id: id, ...check([step(today, 500)]) })), lines: ids.map((id) => ({ wallet_id: id, item: 'Rent' })), closed_stores: [], unavailable: [] });
+  const fine = { answer_version: 2, read_only: true, separate_clients: true, clients: [{ client: 'Owner X', stores: ['X One'], answer: part('x1') }, { client: 'Owner Y', stores: ['Y One', 'Y Two'], answer: part('y1', 'y2') }], note: '' };
+  const failed = { ...fine, incomplete: true, clients: [{ client: 'Owner X', stores: ['X One'], answer: null, unavailable: [{ wallet_id: 'x1', store: 'X One', part: 'Everything' }] }, fine.clients[1]] };
+  const co = (id, client_id, ...s) => ({ id, name: id, client_id, client_name: 'Owner ' + client_id, calls: [], owners: [{ name: 'Pat', percent: 100 }], owners_source: 'Sample', stores: s.map(([id, name]) => ({ id, name, floor_cents: 200000 })) });
+  const shown = async (a) => { const host = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, v = mount(host, { today: () => today, api: { view: async () => ({ companies: [co('Xco', 'X', ['x1', 'X One']), co('Yco', 'Y', ['y1', 'Y One'], ['y2', 'Y Two'])], bills: [] }), check: () => assert.fail('no store-by-store reads'), checkAll: async () => eachStore(a) } });await v.refresh();return host.innerHTML; };
+  const money = (h) => [...h.matchAll(/fcc-big">(\$[\d,]+) needed/g)].map((m) => m[1]);
+  const both = await shown(fine);assert.deepEqual(money(both), ['$1,500', '$3,000']);assert.doesNotMatch(both, /No answer for/);
+  const one = await shown(failed);assert.deepEqual(money(one), ['$3,000']);assert.match(one, /Owner X[^]*No answer for X One, so it is not in these totals[^]*Owner Y/);
+  assert.deepEqual(plain(eachStore(failed)('x1')), { error: true });assert.equal(eachStore(failed)('y2').check.balance, 2000);
+});

@@ -299,7 +299,7 @@ const live = {
 };
 /** One store's part of an answer for every store. A store that is missing, unread or without daily steps gets no estimate. A login with two owners gets one answer per owner; a store only ever uses its own rows. */
 const eachStore = (a) => (store) => {
-  const parts = [a, ...(a.separate_clients ? a.clients || [] : []).map((c) => c.answer || {})], mine = (key) => parts.flatMap((p) => p[key] || []).filter((r) => r.wallet_id === store), check = mine('cash_check')[0];
+  const parts = [a, ...(a.separate_clients ? a.clients || [] : []).flatMap((c) => [c, c.answer || {}])], mine = (key) => parts.flatMap((p) => p[key] || []).filter((r) => r.wallet_id === store), check = mine('cash_check')[0];
   if (mine('closed_stores').length) return { closed: true };
   if (mine('unavailable').length || !check?.steps?.length) return { error: true };return { check, lines: mine('lines'), closed: false };
 };

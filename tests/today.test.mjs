@@ -130,9 +130,9 @@ test('invoices are escaped, an empty list has one thing to do, and people withou
 const inboxPage = async () => { const api = demo(), v = await api({ action: 'view' }), box = await api({ action: 'inbox' });return { api, v, box, out: (y = {}) => emailHtml(ui({ box, letter: y.mail?.id, ...y })) }; };
 const letter = async (api, id) => { const data = await api({ action: 'inbox_open', thread_id: id });return { id, data, body: '', cc: [], to: data.people[0].email }; };
 test('the work list: the next thing comes first, and every other list is one press away', async () => {
-  const { out, box } = await inboxPage(), page = out();
+  const { out, box } = await inboxPage(), page = out({ tab: 'open' });
   assert.match(page, /Five things need you/);assert.equal((page.match(/data-mail=/g) || []).length, 5);assert.equal((page.match(/fdk-now/g) || []).length, 1);
-  for (const x of ['Needs you', 'Handed off', 'Waiting on others', 'Projects', 'No action needed', 'Done this week']) assert.ok(page.includes(`>${x}`), x);
+  for (const x of ['New', 'To do', 'Stores', 'Handed off', 'Waiting on others', 'Projects', 'No action needed', 'Done this week']) assert.ok(page.includes(`>${x}`), x);
   assert.match(out({ tab: 'waiting' }), /install date/);assert.match(out({ tab: 'quiet' }), /newsletter/i);assert.match(out({ tab: 'done' }), /Nothing finished this week/);assert.match(out({ tab: 'projects' }), /Lakeview repairs/);
   box.private = 2;assert.match(out(), /2 emails held back because they look private/);
 });

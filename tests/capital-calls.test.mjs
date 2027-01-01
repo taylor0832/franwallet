@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
 vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData: class { [Symbol.iterator]() { return Object.entries(globalThis.__form)[Symbol.iterator](); } }, setTimeout }));
-const { mount, demo, core: { split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const { mount, demo, core: { bankDay, split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
 const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
 const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
 
@@ -77,7 +77,7 @@ test('a payroll with no steady day shows both amounts, asks for the larger, and 
 });
 test('money is asked for on one or two dates, with the stores named, and still adds up', () => {
   const r = (name, by) => ({ name, cents: by.reduce((a, b) => a + b[1], 0), need: { by: by.map(([date, cents]) => ({ date, cents })) } }), g = plain(sendBy([r('A', [['2027-01-02', 330000], ['2027-01-07', 84100]]), r('B', [['2027-01-03', 4000], ['2027-01-06', 130000], ['2027-01-10', 250000]])], '2027-01-13'));
-  assert.deepEqual(g, [{ date: '2027-01-02', cents: 334000, stores: [{ name: 'A', cents: 330000 }, { name: 'B', cents: 4000 }] }, { date: '2027-01-06', cents: 464100, stores: [{ name: 'A', cents: 84100 }, { name: 'B', cents: 380000 }] }]);
+  assert.deepEqual(g, [{ date: '2026-12-31', cents: 334000, stores: [{ name: 'A', cents: 330000 }, { name: 'B', cents: 4000 }] }, { date: '2027-01-06', cents: 464100, stores: [{ name: 'A', cents: 84100 }, { name: 'B', cents: 380000 }] }]);
 });
 test('every screen with an amount, and the message, says these are estimates to check', async () => {
   const says = /estimates, still being checked against the bank/, { host, press } = await page();assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));
@@ -102,7 +102,7 @@ test('owner parts add up by date and in total for any split', () => {
 });
 test('an owner’s page shows their part and why, only that company, and no way to pay, send or link', async () => {
   const { host, v, calls, press } = await page(), c = () => v.x.companies[0];press('draft', { id: 'c1' });const p = plan(c(), v.x);globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: { dataset: { cForm: 'start' } } });await new Promise((r) => setTimeout(r));
-  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);
+  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,496 from you by Dec 31/);
   assert.ok(!/Jordan Lee|Riley Chen|Harbor|Lowest point|In the bank|\$6,200/.test(inside), 'no balances and no other owners');assert.match(inside, /Rent<small>Dec 31/);assert.ok(!/<(a|button|input|form)\b/.test(inside));assert.equal(calls.length, saves, 'looking saves nothing');
 });
 test('a bill left out for having no date still shows what the bank last paid', async () => { const { host, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Sales tax \(last paid \$412\.60 on Dec 10\)/); });
@@ -118,4 +118,83 @@ test('a heavy week of food and other spending is shown as extra, never added to 
 test('while stores are still being checked the page says how many are done', () => {
   const store = (id) => ({ id, name: id, floor_cents: 0 }), x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: ['a', 'b', 'd'].map(store) }], checks: { a: { check: check([step('2027-01-04', 100)]), lines: [] }, d: { closed: true } } };
   assert.match(window.FranCapital.core.listHtml(x, {}), /Adding up what’s needed\. 1 of 2 stores checked/);
+});
+test('money is never asked for on a day banks are closed', () => {
+  for (const d of ['2027-01-01', '2027-01-02', '2027-01-18', '2027-02-15', '2027-05-31', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25']) assert.ok(!bankDay(d), d);
+  for (const d of ['2027-01-04', '2027-06-18', '2027-11-26', '2027-12-24', '2027-05-24', '2027-01-11']) assert.ok(bankDay(d), d);
+  const ask = (date, from) => plain(byDay([{ cents: 100, need: { by: [{ date, cents: 100 }] } }], date, from))[0].date;
+  assert.equal(ask('2027-01-03', '2026-12-30'), '2026-12-31', 'the last bank day before it is needed');assert.equal(ask('2027-01-01', '2027-01-01'), '2027-01-04', 'or the next one when that has passed');assert.equal(ask('2027-01-06', '2027-01-01'), '2027-01-06');
+  const store = { id: 's', name: 'S', floor_cents: 0 }, x = (today) => ({ today, days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [store] }], checks: { s: { check: check([step(today, -400)]), lines: [] } } });
+  assert.match(window.FranCapital.core.listHtml(x('2027-01-01'), {}), /needed by Jan 4[^]*Banks are closed today\. Jan 4 is the first day money can arrive/);assert.ok(!/Banks are closed/.test(window.FranCapital.core.listHtml(x('2027-01-04'), {})));
+});
+/** The real page over a made-up backend with eight stores. Each store answers only when told to. */
+function stores8() {
+  const asked = [], waiting = [], host = { innerHTML: '', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, stores = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: 'Store ' + i, floor_cents: 0 }));
+  const api = { view: async () => ({ companies: [{ id: 'c', name: 'Sample', owners: [], stores, calls: [] }], bills: [] }), check: (s) => { asked.push(s);return new Promise((r) => waiting.push(r)); } };
+  const tick = () => new Promise((r) => setTimeout(r, 5)), answer = async (n = waiting.length) => { for (const r of waiting.splice(0, n)) r({ check: check([step(today, 5000)]), lines: [] });await tick(); };
+  return { view: mount(host, { api, today: () => today }), asked, waiting, answer, tick };
+}
+test('leaving the page stops new store checks, and coming back picks up where it stopped', async () => {
+  const p = stores8();p.view.open(null);await p.tick();assert.equal(p.asked.length, 3);
+  p.view.leave();await p.answer();assert.equal(p.asked.length, 3, 'nothing new starts on another page');assert.equal(Object.keys(p.view.x.checks).length, 3, 'answers already on their way are kept');
+  p.view.open(null);await p.tick();assert.equal(p.asked.length, 6);for (let i = 0; i < 3; i++) await p.answer();
+  assert.deepEqual([...p.asked].sort(), ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], 'each store is checked once');
+  p.view.leave();p.view.open(null);await p.tick();assert.equal(p.asked.length, 8, 'opening it again within five minutes reuses the answers');
+});
+test('a refresh in the middle never has more than three stores waiting', async () => {
+  const p = stores8();p.view.open(null);await p.tick();p.view.refresh();await p.tick();assert.equal(p.waiting.length, 3);
+  for (let i = 0; i < 6; i++) { await p.answer(1);assert.ok(p.waiting.length <= 3); }while (p.waiting.length) await p.answer();
+  assert.equal(Object.keys(p.view.x.checks).length, 8);assert.equal(p.asked.length, 11, 'the three first answers belong to the older look and are read again');
+});
+test('coming back to an open company after a long break still finishes the stores that were waiting', async () => {
+  const p = stores8(), real = Date.now;p.view.open(null);await p.tick();p.view.leave();await p.answer();p.view.ui.at = 'call';
+  const later = real() + 6e5;Date.now = () => later;try { p.view.open(null);await p.tick(); } finally { Date.now = real; }
+  assert.equal(p.asked.length, 6);
+});
+/** The same page when the server answers for every store at once. */
+function together(answer) {
+  const p = { one: [], all: 0, host: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] } }, stores = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: 'Store ' + id, floor_cents: 0 }));
+  p.view = mount(p.host, { today: () => today, api: { view: async () => ({ companies: [{ id: 'co', name: 'Sample', owners: [], stores, calls: [] }], bills: [] }), check: async (s) => { p.one.push(s);return { error: true }; }, checkAll: () => { p.all++;return answer(p.all); } } });
+  return p;
+}
+const full = { answer_version: 2, cash_check: ['a', 'b', 'd'].map((id) => ({ wallet_id: id, ...check(id === 'd' ? [] : [step(today, 5000)]) })), lines: [{ wallet_id: 'a', item: 'Rent' }, { wallet_id: 'b', item: 'Power' }], closed_stores: [{ wallet_id: 'd' }], unavailable: [{ wallet_id: 'b', part: 'bills' }] }, { eachStore } = window.FranCapital.core;
+test('one answer for every store gives each store only its own part, and an unread store no estimate', async () => {
+  const p = together(async () => eachStore(full));await p.view.refresh();assert.deepEqual([p.all, p.one.length], [1, 0]);
+  const c = plain(p.view.x.checks);assert.deepEqual(c.a.lines.map((l) => l.item), ['Rent']);assert.equal(c.a.check.balance, 2000);assert.deepEqual([c.b, c.c, c.d], [{ error: true }, { error: true }, { closed: true }]);
+});
+test('an older server is read store by store; a failed read is not', async () => {
+  const old = together(async () => null);await old.view.refresh();assert.equal(old.one.length, 4);
+  const bad = together(async () => { throw Error('CHECK'); });await bad.view.refresh();assert.equal(bad.one.length, 0);assert.match(bad.host.innerHTML, /Try again/);
+  const open = together(async () => { open.view.ui.at = 'call';throw Error('CHECK'); });await open.view.refresh();assert.doesNotMatch(open.host.innerHTML, /Try again/, 'an open company is not wiped');assert.deepEqual(plain(open.view.x.checks.a), { error: true });
+});
+test('a refresh during the read shares it, and another person never gets it', async () => {
+  const go = [], p = together(() => new Promise((r) => go.push(r))), tick = () => new Promise((r) => setTimeout(r, 5));
+  p.view.refresh();await tick();p.view.refresh();await tick();assert.equal(p.all, 1);
+  p.view.forget();p.view.refresh();await tick();assert.equal(p.all, 2);go[0](eachStore(full));await tick();assert.deepEqual(plain(p.view.x.checks), {});go[1](eachStore(full));await tick();assert.equal(Object.keys(p.view.x.checks).length, 4);
+});
+test('with two owners, each store finds its own answer and a failed owner takes only its own stores down', () => {
+  const part = (id, x) => ({ cash_check: [{ wallet_id: id, ...check([step(today, 5000)]) }], lines: [{ wallet_id: id, item: 'Rent ' + id }], ...x }), of = eachStore({ answer_version: 2, separate_clients: true, clients: [{ client: 'One', answer: part('a') }, { client: 'Two', answer: part('b') }, { client: 'Three', answer: { unavailable: [{ wallet_id: 'c', part: 'all' }] } }, { client: 'Four', answer: null }] });
+  assert.deepEqual(plain(of('a').lines), [{ wallet_id: 'a', item: 'Rent a' }]);assert.deepEqual(plain(of('b').lines), [{ wallet_id: 'b', item: 'Rent b' }]);
+  assert.deepEqual(plain([of('c'), of('d')]), [{ error: true }, { error: true }]);
+});
+test('two owners on one login are never added together, and an owner with nothing set up does not split the page', () => {
+  const { listHtml } = window.FranCapital.core, co = (id, client, name, floor = 200000) => ({ id, name: id, client_id: client, client_name: name, calls: [], owners: floor == null ? [] : [{ name: 'Pat', percent: 100 }], owners_source: 'Sample', stores: [{ id: 's-' + id, name: 'Store ' + id, floor_cents: floor }] });
+  const view = (companies) => listHtml({ today, days: 14, companies, bills: [], checks: Object.fromEntries(companies.map((c, i) => ['s-' + c.id, { check: check([step(today, 1000 - i * 300)]), lines: [] }])) }, {});
+  const money = (h) => [...h.matchAll(/fcc-big">(\$[\d,]+) needed/g)].map((m) => m[1]);
+  const two = view([co('Alpha', 'u1', 'Your own stores'), co('Canyon', 'u2', 'Second <Owner>')]);
+  assert.deepEqual(money(two), ['$1,000', '$1,300']);assert.match(two, /<h2>Your own stores<\/h2>[^]*<h2>Second &lt;Owner&gt;<\/h2>/);assert.equal(two.match(/fcc-check"/g).length, 1);
+  assert.deepEqual(money(view([co('Alpha', 'u1', 'Your own stores'), co('Canyon', 'u1', 'Your own stores')])), ['$2,300'], 'one owner keeps one total');
+  assert.deepEqual(money(view([co('Alpha'), co('Canyon')])), ['$2,300'], 'an older server says no owner');
+  const old = view([co('Alpha', 'u1', 'Second Owner'), co('Canyon', 'u2', 'Your own stores', null)]);assert.deepEqual(money(old), ['$1,000']);assert.doesNotMatch(old, /<h2>Your own stores/);assert.match(old, /Not set up yet/);
+});
+test('the page with the server’s two-owner answers: both fine, then one failed', async () => {
+  const part = (...ids) => ({ answer_version: 2, cash_check: ids.map((id) => ({ wallet_id: id, ...check([step(today, 500)]) })), lines: ids.map((id) => ({ wallet_id: id, item: 'Rent' })), closed_stores: [], unavailable: [] });
+  const fine = { answer_version: 2, read_only: true, separate_clients: true, clients: [{ client: 'Owner X', stores: ['X One'], answer: part('x1') }, { client: 'Owner Y', stores: ['Y One', 'Y Two'], answer: part('y1', 'y2') }], note: '' };
+  const failed = { ...fine, incomplete: true, clients: [{ client: 'Owner X', stores: ['X One'], answer: null, unavailable: [{ wallet_id: 'x1', store: 'X One', part: 'Everything' }] }, fine.clients[1]] };
+  const co = (id, client_id, ...s) => ({ id, name: id, client_id, client_name: 'Owner ' + client_id, calls: [], owners: [{ name: 'Pat', percent: 100 }], owners_source: 'Sample', stores: s.map(([id, name]) => ({ id, name, floor_cents: 200000 })) });
+  const shown = async (a) => { const host = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, v = mount(host, { today: () => today, api: { view: async () => ({ companies: [co('Xco', 'X', ['x1', 'X One']), co('Yco', 'Y', ['y1', 'Y One'], ['y2', 'Y Two'])], bills: [] }), check: () => assert.fail('no store-by-store reads'), checkAll: async () => eachStore(a) } });await v.refresh();return host.innerHTML; };
+  const money = (h) => [...h.matchAll(/fcc-big">(\$[\d,]+) needed/g)].map((m) => m[1]);
+  const both = await shown(fine);assert.deepEqual(money(both), ['$1,500', '$3,000']);assert.doesNotMatch(both, /No answer for/);
+  const one = await shown(failed);assert.deepEqual(money(one), ['$3,000']);assert.match(one, /Owner X[^]*No answer for X One, so it is not in these totals[^]*Owner Y/);
+  assert.deepEqual(plain(eachStore(failed)('x1')), { error: true });assert.equal(eachStore(failed)('y2').check.balance, 2000);
 });

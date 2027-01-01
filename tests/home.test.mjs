@@ -78,6 +78,11 @@ test('the first thing is open on Home, with the button that does it; the rest fo
   const html = pageHtml(x(), ui()), first = html.slice(html.indexOf('fhm-first'), html.indexOf('fhm-then'));
   assert.match(html, /Start here/);assert.match(first, /data-h="go"[^>]*>Reconnect: Northside</);assert.equal(html.split('Reconnect the bank at Northside').length, 2, 'said once');assert.equal((html.match(/fhm-go/g) || []).length, 1, 'one main button');
 });
+test('old payroll imports never say payroll is missing, and only the newest payroll from every source can', () => {
+  const rows = demo(today), s = rows[2].summary, job = () => storeStarts(rows, today).find((i) => i.id === 'payroll');
+  for (const r of rows) r.summary.pay = { months: [{ start: '2026-10-01', end: '2026-10-07', cost: 9000 }] };assert.equal(job(), undefined, 'an October import is not the newest payroll');
+  s.pay.through = today;assert.equal(job(), undefined);s.pay.through = '2026-10-07';assert.match(job().list[0].note, /On file through Oct 7/);assert.equal(job().list.length, 1);
+});
 test('a store with less than a week of payroll in the bank is offered with the work, and never guessed', () => {
   const rows = demo(today), s = rows[2].summary;s.cash = 480;s.pay = { months: [{ start: '2026-12-01', end: '2026-12-22', cost: 13500 }] };const low = () => storeStarts(rows, today).find((i) => i.id === 'short');
   assert.equal(low().title, 'Eastgate has less than a week of payroll in the bank');assert.equal(low().route, 'capital');assert.match(low().list[0].note, /\$480 in the bank\. A week of payroll is about \$4,295/);
@@ -144,3 +149,12 @@ test('with one store the bank card speaks about one store, and Today gets the sa
   const s = storeStarts(demo(today), today)[0];assert.ok(!/these stores|Open one/.test(s.say), s.say);assert.equal(core.goLabel(s), 'Reconnect: Northside');
 });
 test('a labor figure says where it comes from', () => { assert.match(insights(x()).find((i) => /labor/.test(i[2]))[3], /From QuickBooks\. Payroll uses Gusto/); });
+test('a closed store keeps its filings, loans and policies, and is never asked for payroll money', () => {
+  const p = (id, action) => ({ id, action, rank: 90, title: id, finding: '', source: '', uncertainty: '' }), x = { today: day1, one: core.afterClosing({ name: 'Oak', list: [p('file', 'task'), p('loss', 'finance'), p('loan', 'debt'), p('pay', 'payroll'), p('policy', 'insurance')], short: [{ id: 'short', rank: 99 }], more: [{ id: 'schedule', rank: 78 }], insights: [], sources: [] }) };
+  assert.deepEqual([...core.starts(x)].map((s) => s.id).sort(), ['file', 'loan', 'policy']);assert.match(core.pageHtml(x, { at: 'home', off: {}, q: '' }), /Oak has closed,/);
+});
+test('which stores have closed is asked once for a store’s own page, and again only after a failure', async () => {
+  const s = read('fran-portfolio.js'), part = s.slice(s.indexOf('let statusAsked'), s.indexOf('async function load(')), make = new Function('requestStatus', 'sb', `let marks={};const isShut=(id)=>marks[id]==='closed';${part};return closedFor;`), sb = { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } };
+  let n = 0;const ask = make(async () => { n++;if (n === 1) throw Error('down');return { oak: 'closed', elm: 'operating' }; }, sb);
+  assert.equal(await ask('oak'), null);assert.deepEqual(await Promise.all([ask('oak'), ask('elm')]), [true, false]);assert.equal(await ask('oak'), true);assert.equal(n, 2);
+});

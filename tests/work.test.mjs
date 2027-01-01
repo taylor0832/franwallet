@@ -1,0 +1,91 @@
+// The new Today and Work (preview only): one list, five steps, nothing sent, nothing called finished without proof. Made-up stores only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-work.js'), window = {};
+globalThis.document = { querySelector: () => null, getElementById: () => null, body: null };globalThis.location = { search: '' };
+new Function('window', read('fran-home.js'))(window);new Function('window', src)(window);
+const { build, followUp, nudge } = window.FranWork.core, day = '2027-01-01';
+const letter = { to: 'your insurance broker', subject: 'Policy renewal', text: 'Hi,\n\nPlease send the renewal.\n\nThanks' };
+const job = (id, x = {}) => ({ id, title: 'Check the insurance at Eastgate', why: 'Ended Dec 20', say: 'Ask the broker.', read: 'Checked 4 stores', list: [{ name: 'Eastgate', note: 'Ended Dec 20' }], draft: letter, ...x }), x = (o) => ({ today: day, ...o });
+const asked = (id, follow = '2027-01-05') => ({ [id]: { title: 'Check the insurance at Eastgate', kind: 'Records', to: 'your insurance broker', at: '2026-12-30', follow, draft: letter } });
+
+test('a sent message waits, then comes back with a follow-up if the records still show the problem', () => {
+  const wait = build(x(), [job('insurance')], asked('insurance'));assert.equal(wait.need.length, 0);assert.equal(wait.hand[0].step, 2);
+  const back = build(x(), [job('insurance')], asked('insurance', day));assert.equal(back.need.length, 1);assert.match(back.need[0].title, /^Follow up with your insurance broker/);assert.match(back.need[0].draft.subject, /^Following up: /);
+  assert.equal(nudge(nudge(letter)).subject, 'Following up: Policy renewal');
+});
+test('a job is checked only when the records prove it', () => {
+  assert.equal(build(x(), [], asked('insurance')).done[0].step, 4);
+  const unsure = build(x(), [], asked('deadline-7'));assert.equal(unsure.done.length, 0);assert.equal(unsure.need[0].confirm, true);
+  for (const o of [{ loading: true }, { failed: 1 }]) { const l = build(x(o), [], asked('insurance'));assert.equal(l.done.length + l.need.length, 0, 'a store that didn’t load proves nothing');assert.equal(l.hand.length, 1); }
+});
+test('a bill marked paid is never called checked, and private email never shows', () => {
+  const l = build(x({ team: { me: 'me', people: [], items: [], ended: [{ id: '1', kind: 'bill', title: 'Sink', status: 'done', paid_on: day, amount_cents: 100 }] }, box: { me: 'me', names: [], people: [], open: [{ id: 'm1', kind: 'email', title: 'Private', from: 'A', held: 'legal' }], waiting: [], done: [{ id: 'm2', title: 'Private too', held: 'legal' }] } }), []);
+  assert.equal(l.done.length, 1);assert.equal(l.done[0].step, 3);assert.match(l.done[0].short, /Not matched to the bank/);assert.doesNotMatch(JSON.stringify(l), /Private/);
+});
+test('a message goes straight from Gmail only with one address, nothing to attach and Gmail connected for sending', () => {
+  const { direct } = window.FranWork.core, ui = { mailbox: 'me@example.com' }, d = (draft, s = {}) => direct({ draft: { to: 'Dana', subject: 's', text: 't', ...draft }, s }, ui);
+  assert.equal(d({ email: 'dana@landlord.example' }), true);assert.equal(d({ email: ' dana@landlord.example ' }), true);
+  assert.equal(d({ email: '' }), false, 'no address');assert.equal(d({ email: 'a@x.example, b@x.example' }), false, 'two addresses');assert.equal(d({ email: 'a@x.example', cc: 'b@x.example' }), false, 'a copy line');
+  assert.equal(d({ email: 'a@x.example' }, { attach: 'Attach the report.' }), false);assert.equal(d({ email: 'a@x.example' }, { phone: '(555) 010-0142' }), false);
+  assert.equal(direct({ draft: { email: 'a@x.example' }, s: {} }, { mailbox: '' }), false, 'Gmail isn’t connected');
+});
+test('a message FranWallet sent is proof; a person’s word is not', () => {
+  const sent = { title: 'Send Harbor’s sales', kind: 'Records', to: 'Sample Property Group', at: day, done: true, said: 'Sent to Sample Property Group from your Gmail.' }, said = { ...sent, said: 'You sent it to Sample Property Group.' };
+  const a = build(x(), [job('report-1', { ends: true })], { 'report-1': sent }).done[0], b = build(x(), [job('report-1', { ends: true })], { 'report-1': said }).done[0];
+  assert.equal(a.step, 4);assert.match(a.next, /went out from FranWallet/);assert.equal(b.step, 3);assert.match(b.next, /because you said so/);
+  const wait = build(x(), [job('insurance')], { insurance: { ...asked('insurance').insurance, sent: true } }).hand[0];assert.match(wait.log.at(-1)[1], /^Sent to your insurance broker from your Gmail\.$/);
+});
+test('what was read and raised nothing is listed, and a count is never rounded up', () => {
+  const { checked } = window.FranWork.core, row = (name, summary) => ({ wallet: { id: name, name }, summary });
+  const fine = { bankDate: day, pay: { through: '2026-12-31' }, latest: true, booksDate: day, insurance: [{ expiration: '2027-04-30' }], scheduling: { days: [{ date: '2026-12-28', hours: 40 }] } };
+  const rows = [row('Lakeview', fine), row('Northside', { ...fine, bankAction: true, bankDate: '2026-12-20' }), row('Eastgate', { ...fine, latest: false, booksDate: null }), { wallet: { id: 'x' }, error: true }];
+  const c = Object.fromEntries(checked(x({ rows }), [{ id: 'bank', list: [{ name: 'Northside' }] }]).map((k) => [k.id, k]));
+  assert.equal(c.bank.state, 'you');assert.equal(c.bank.note, 'Northside is on your list');
+  assert.equal(c.payroll.state, 'ok');assert.equal(c.payroll.note, 'On file at all 3 stores, newest payday Dec 31');
+  assert.equal(c.books.state, 'part');assert.equal(c.books.note, 'Updated at 2 of 3 stores, newest today');
+  assert.equal(c.insurance.note, '3 policies on file, none ending within 60 days');assert.equal(c.schedule.state, 'ok', 'Jan 1, 2027 is a Friday');
+  assert.equal(checked(x({ rows, today: '2027-01-05' }), []).find((k) => k.id === 'schedule').note, 'Next week is checked from Wednesday');
+  assert.deepEqual(checked(x({ rows, loading: true }), []), []);assert.equal(checked(x({ rows: [row('Harbor', {})] }), []).find((k) => k.id === 'bank').note, 'No balance to read yet');
+});
+test('follow-ups skip the weekend', () => { assert.equal(followUp('2027-01-01'), '2027-01-05');assert.equal(followUp('2027-01-04'), '2027-01-06'); });
+test('no dropdowns or folded parts, a message leaves only from the send press, and it stays off until the person opens it', () => {
+  assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /inbox_send|inbox_prepare/);
+  // One place sends, and it is the press on the card's own button.
+  assert.equal(src.split('send_message').length, 2);assert.equal(src.split('prepare_message').length, 2);const press = src.slice(src.indexOf('    send: async (j) =>'), src.indexOf('    sent: (j) =>'));assert.match(press, /prepare_message[\s\S]*send_message/);assert.match(press, /!direct\(j, ui\)\) return/);assert.match(src, /mode === '1' \|\| asked\.get\('view'\) === 'now'/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
+});
+
+// ---------- supplies, landlord reports and local businesses (fran-jobs.js) ----------
+new Function('window', read('fran-jobs.js'))(window);const J = window.FranJobs;
+test('a supply budget is a share of projected sales, and a store with no projection is named, not guessed', () => {
+  const b = J.budgets({ stores: [{ name: 'A', projected: 10000, paid: 2000, sales: 10000 }, { name: 'B', projected: null, paid: 1000, sales: 10000 }] });
+  assert.equal(b.total, 1600);assert.deepEqual(b.missing, ['B']);assert.equal(b.spent, 15);assert.equal(b.over, 1);
+  assert.equal(J.budgets({ stores: [{ name: 'A', projected: 1, paid: 1, sales: 1 }, { name: 'B', projected: 1 }] }).spent, null, 'one store without spending leaves the total unknown');
+  const [s] = J.make({ supply: { week: '2027-01-04', stores: [{ name: 'A', projected: 10000 }, { name: 'B', projected: null }] } }, day);assert.match(s.say, /No projection yet for B/);assert.doesNotMatch(s.draft.text, /B:/);
+  assert.equal(J.make({ supply: { week: '2027-01-04', stores: [{ name: 'B', projected: null }] } }, day).length, 0);
+  assert.deepEqual(['2027-01-01', '2027-01-03', '2027-01-04', '2027-01-06', '2027-01-07'].map(J.orderWeek), ['2027-01-04', '2027-01-04', '2027-01-04', '2027-01-04', '2027-01-11']);
+});
+test('an order adds back what is used before the delivery, rounds up, and is never made from an empty box', () => {
+  assert.equal(J.orderLine({ have: '3.5', use: '1', need: '6' }), 4);assert.equal(J.orderLine({ have: '9', use: '1', need: '6' }), 0);assert.equal(J.orderLine({ have: '0.3', use: '0.1', need: '0.2' }), 0);
+  assert.equal(J.orderLine({ have: '3', need: '6' }), null);assert.equal(J.orderLine({ have: 'a few', use: '0', need: '6' }), null);
+  const o = J.order([{ name: 'Flour', have: '1', use: '0', need: '2' }, { name: 'Eggs', have: '1' }]);assert.equal(o.ready, false);assert.match(J.orderText('A', o), /Flour: 1 case\b/);assert.match(J.orderText('A', o), /Not worked out yet: Eggs/);
+});
+test('a landlord report waits for the real gross figure and never fills in net sales', () => {
+  const data = J.demo(day), r = J.make({ reports: data.reports }, day)[0];assert.match(r.draft.text, /\[gross sales\]/);assert.doesNotMatch(r.draft.text, /31,200/);
+  assert.equal(r.fill.check('').ok, false);assert.equal(r.fill.check('lots').ok, false);assert.equal(r.fill.check('$32,300.10').value, 32300.1);assert.equal(r.fill.check('32,300.10').odd, false);assert.equal(r.fill.check('52,300').odd, true);
+  const a = { [r.id]: { title: r.title, kind: 'Records', to: 'x', at: day, done: true, said: 'You sent it.' } }, l = build(x(), [r], a);assert.equal(l.done[0].step, 3, 'said, not proven');assert.equal(l.need.length, 0);
+});
+test('outreach goes out a couple a day, comes back for a follow-up, and ends when they answer', () => {
+  const grow = ['a', 'b', 'c'].map((id) => ({ id, store: 'S', title: 'Write to ' + id, to: id, say: '', text: 'Hi,\n\nHello' })), at = (d, asked) => build({ today: d }, J.make({ grow }, d, asked), asked);
+  const one = at(day, {});assert.deepEqual([one.need.length, one.hand.length], [2, 1]);assert.match(one.hand[0].short, /Monday, Jan 4/);
+  const wrote = { 'grow-a': { title: 'Write to a', kind: 'Growth', to: 'a', at: day, follow: '2027-01-07', draft: letter } };assert.equal(at(day, wrote).need.length, 2, 'the next one moves up');
+  assert.match(at('2027-01-07', wrote).need[0].title, /^Follow up with a/);
+});
+test('the jobs file holds no address, name or figure from a real store', () => { const s = read('fran-jobs.js');assert.deepEqual([...new Set(s.match(/[\w.]+@[\w.]+/g))], ['sales@landlord.example', 'office@school.example']);assert.doesNotMatch(s, /fetch\(|localStorage|XMLHttp/); });
+test('a monthly report compares with what was sent before, names missing sales days, and covers a quarter', () => {
+  const J = window.FranJobs, one = (o) => J.make({ reports: [{ id: 'q', store: 'Harbor', month: '2026-12', due: '2027-01-20', to: 'Sample Property Group', email: 'sales@landlord.example', net: 1000, past: [{ gross: 1100, net: 1000 }, { gross: 1050, net: 1000 }], ...o }] }, '2027-01-25')[0];
+  const a = one({ last: { month: '2026-11', at: '2026-12-07' } });assert.equal(a.read, 'November’s was marked sent Dec 7.');assert.equal(a.late, true);assert.match(a.fill.hint, /\$1,050 to \$1,100/);
+  const b = one({ firm: false, net: null, missing: 2 });assert.equal(b.late, false);assert.match(b.say, /usually goes out around Jan 20\. .*2 days of sales haven’t loaded yet/);assert.equal(b.fill.hint, '');
+  const c = one({ months: 3, attach: true });assert.match(c.title, /October to December sales/);assert.match(c.draft.subject, /October to December 2026/);
+});

@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -37,7 +37,7 @@ async function signedIn(query = 'view=today', late = null, view = null) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -146,5 +146,86 @@ test('the made-up Today opens the same bill and the same job', { skip }, async (
   const s = await signedIn('today=demo');try {
     await s.page.waitForSelector('#page-today.active [data-job="insurance"]');await s.page.locator('#page-today .fdk-lead', { hasText: 'Pipe Co' }).locator('[data-act="top"]').click();await reach(s.page, 'page-invoices');assert.match((await s.on()).text, /A-77/);
     await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
+  } finally { await s.close(); }
+});
+
+test('signed in, new email is filed to its store, becomes a store to-do, and both can be undone', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();await s.page.evaluate(() => window.switchTab('email'));const box = s.page.locator('#page-email'), press = (text) => box.locator('button', { hasText: text }).first().click(), sent = (action) => s.sent.filter((b) => b.action === action);
+    await box.locator('.fdk-new h2', { hasText: 'sent a certificate of insurance' }).waitFor();await box.locator('[name=ends]').waitFor();
+    await press('Save to Northside');await box.locator('.fdk-undo', { hasText: 'Saved to Northside' }).waitFor();assert.deepEqual([sent('inbox_file').length, sent('inbox_file')[0].store, sent('inbox_file')[0].kind], [1, 'Northside', 'insurance_certificate']);
+    await box.locator('.fdk-new h2', { hasText: 'says a payment is missing' }).waitFor();await press('Ana');await press('Add to Lakeview');await box.locator('.fdk-undo', { hasText: 'Ana has it' }).waitFor();
+    const todo = sent('inbox_update').at(-1);assert.equal(todo.store, 'Lakeview');assert.equal(todo.placed, true);assert.ok(todo.given_to);
+    // The next email starts from its own words, never the last one's.
+    assert.doesNotMatch(await box.locator('.fdk-new').first().innerText(), /Lakeview Center says/);assert.doesNotMatch(await box.locator('.fdk-new [name=title]').inputValue().catch(() => ''), /Lakeview Center/);
+    await box.locator('.fdk-undo button').click();await box.locator('.fdk-tabs', { hasText: 'New 3' }).waitFor();assert.equal(sent('inbox_update').at(-1).placed, false);
+    await s.page.evaluate(() => window.FranDesk.openEmail('Brand — Northside, CA', 'insurance'));await box.locator('h1', { hasText: 'Northside' }).waitFor();assert.match(await box.innerText(), /Papers saved from email[\s\S]*Certificate of insurance/);
+    assert.equal(s.sent.filter((b) => /send/.test(b.action)).length, 0, 'nothing is sent');
+  } finally { await s.close(); }
+});
+test('signed in, an email from before there were suggestions is filled in the first time it opens', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();const maker = s.page.context().pages().find((p) => p !== s.page);
+    // As the live mailbox was on release day: no email has a suggestion until it is opened.
+    await maker.evaluate(() => { const real = window.answers, kept = {};window.answers = async (b) => { const r = await real(b);if (b.action === 'inbox') for (const t of r.open) if (t.hint && !kept[t.id]) { kept[t.id] = t.hint;delete t.hint; }if (b.action === 'inbox_open' && kept[b.thread_id]) { const v = await real({ action: 'inbox' }), t = v.open.find((x) => x.id === b.thread_id);r.card = { ...t, hint: kept[b.thread_id] }; }return r; }; });
+    await s.page.evaluate(() => window.switchTab('email'));const box = s.page.locator('#page-email');
+    await box.locator('.fdk-new h2', { hasText: 'sent a certificate of insurance' }).waitFor();await box.locator('button', { hasText: 'Save to Northside' }).waitFor();
+    assert.doesNotMatch(await box.locator('.fdk-new').innerText(), /Which store is this for/);assert.match(await box.locator('.fdk-main-col header').innerText(), /Check for new email/);
+  } finally { await s.close(); }
+});
+test('the new Today is off without its address, and with it works from the signed-in owner’s own records without sending', { skip }, async () => {
+  const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('.nav-item[data-page=now]').count(), 0);assert.equal(await plain.page.locator('#ux-jump option[value=now]').count(), 0);assert.equal((await plain.on()).page, 'page-today'); } finally { await plain.close(); }
+  const s = await signedIn('new=1');try {
+    await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
+    await s.page.waitForFunction(() => /things need you/.test(document.querySelector('#fran-work h1')?.textContent));
+    await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
+    const before = s.sent.length;await s.page.click('.fwk-card [data-fwk="paid"]');await s.page.waitForSelector('.fwk-note');assert.match(await s.page.textContent('.fwk-note'), /didn’t move any money/);
+    await s.page.click('[data-fwk="undo"]');await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
+    assert.deepEqual(s.sent.slice(before).filter((b) => b.action === 'save_item').map((b) => b.status), ['done', 'open']);
+    await s.page.click('.fwk-peek >> text=Reconnect the bank');await s.page.click('.fwk-card [data-fwk="begin"]');await reach(s.page, 'page-banking');assert.equal(await s.page.isVisible('#fran-work'), false);
+    await s.page.click('.fwk-return');await s.page.click('#fran-work nav [data-fwk="work"]');assert.match(await s.page.textContent('#fran-work h1'), /jobs open/);
+    assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
+  } finally { await s.close(); }
+});
+
+test('once opened, the new Today is the wallet’s Today: in the menu, the first page, and still there after a reload', { skip }, async () => {
+  const s = await signedIn('new=1');try {
+    await s.page.setViewportSize({ width: 1280, height: 900 });const menu = (r) => s.page.click(`.sidebar .nav-item[data-page="${r}"]`), card = () => s.page.waitForSelector('#page-now.active #fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
+    await card();assert.ok(await s.page.isVisible('.sidebar .nav-item[data-page="now"].active'), 'the menu stays on the screen');
+    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.sidebar .nav-item')].filter((n) => n.offsetParent && /^Today$/.test(n.textContent.trim())).map((n) => n.dataset.page)), ['now'], 'one Today');
+    await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await menu('today');await reach(s.page, 'page-today');assert.equal(await s.page.isVisible('.fwk-return'), false);
+    if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png', fullPage: true });await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForTimeout(300);await s.page.screenshot({ path: process.env.SHOTS + '/work.png' });await s.page.click('#fran-work nav [data-fwk="today"]');await menu('today'); }
+    await s.page.goto(origin + '/wallet.html');await card();
+    await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await s.page.reload();await card();
+    await s.page.evaluate(() => setActiveWallet('s2'));await card();await s.page.waitForTimeout(1500);await menu('banking');await s.page.waitForURL(/view=banking/);await s.page.reload();await reach(s.page, 'page-banking');await menu('now');await card();assert.match(s.page.url(), /view=now/, 'one store’s Today has an address');
+    await s.page.goBack();await reach(s.page, 'page-banking');
+    if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png', fullPage: true }); }
+  } finally { await s.close(); }
+});
+test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
+  const day = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 7), base = { store: 'Lakeview', to: 'Sample Landlord', email: 'sales@landlord.example', version: 1, mark: null };
+  const work = [{ ...base, id: 'r1', wallet_id: 's1', kind: 'report', month, due: day, attach: true }, { ...base, id: 'g1', wallet_id: 's1', kind: 'grow', title: 'Write to Sample School', subject: 'Cookies', text: 'Hi,\n\nHello.', why: 'Nearby', say: 'Nearby.' }, { ...base, id: 'r2', wallet_id: 's2', store: 'Northside', kind: 'report', month, due: day, net: 1000, past: [] }, { ...base, id: 'r9', wallet_id: 'not-on-this-screen', store: 'Elsewhere', kind: 'report', month, due: day, attach: true }];
+  let mode = 'ok';const office = (b) => { if (mode === 'changed' && b.action === 'office_mark') return { error: 'WORK_CHANGED' };if (mode === 'down') return { error: 'STORAGE_UNAVAILABLE' };if (b.action === 'office_mark') { const w = work.find((o) => o.id === b.work_id);if (w.version !== b.version) return { error: 'WORK_CHANGED' };w.mark = b.mark;w.version++;return { version: w.version }; }return { work }; };
+  const s = await signedIn('new=1', null, null, office), marks = () => s.sent.filter((b) => b.action === 'office_mark'), title = async (t) => { await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction((w) => [...document.querySelectorAll('#fran-work h2, #fran-work .fwk-peek, #fran-work .fwk-row')].some((n) => n.textContent.includes(w)), t, { timeout: 15000 }); };
+  try {
+    await title('sales to the landlord');assert.doesNotMatch(await s.page.textContent('#fran-work'), /Elsewhere/, 'a store that isn’t on the screen');
+    const pick = async () => { await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.click('.fwk-row:has-text("Send Lakeview")'); }, sent = async () => { await pick();await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForSelector('.fwk-note'); };
+    await sent();await s.page.click('[data-fwk="undo"]');await s.page.waitForTimeout(300);
+    assert.deepEqual(marks().map((b) => [b.version, b.mark?.done ?? null]), [[1, true], [2, null]], 'a quick undo builds on the save before it');assert.equal(work[0].mark, null);
+    mode = 'changed';await sent();await s.page.waitForFunction(() => /Someone else just changed/.test(document.querySelector('.fwk-note')?.textContent));mode = 'ok';await pick();await s.page.waitForSelector('#fran-work [data-fwk="copy"]');
+    await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForTimeout(300);assert.equal(work[0].mark.done, true);
+    assert.doesNotMatch(await s.page.evaluate(() => JSON.stringify(localStorage)), /sales to the landlord/, 'nothing about it stays in the browser');
+    await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.click('.fwk-row:has-text("Send Northside")');await s.page.fill('#fwk-fill', '$1,050.25');await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForTimeout(300);assert.equal(work[2].mark.gross, 1050.25, 'kept to compare next month with');
+    work[0].mark = { ...work[0].mark, by: 'Ben' };await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) h1');await title('sales to the landlord').catch(() => {});await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction(() => /Ben sent it to Sample Landlord/.test(document.querySelector('#fran-work')?.textContent));
+    mode = 'down';await s.page.reload();await s.page.waitForFunction(() => /landlord and outreach lists didn’t load/.test(document.querySelector('#fran-work')?.textContent), null, { timeout: 15000 });mode = 'ok';await s.page.click('.fwk-warn [data-fwk="again"]');await title('Write to Sample School');
+    assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
+    // With Gmail connected, one address and nothing to attach, the press sends it. On a weekend the outreach waits for Monday, so there is no button to press.
+    await s.page.click('.fwk-row:has-text("Write to Sample School")');
+    if (await s.page.locator('#fran-work [data-fwk="send"]').count()) {
+      assert.match(await s.page.textContent('.fwk-then'), /it goes to sales@landlord\.example from you@example\.com/);
+      await s.page.click('#fran-work [data-fwk="send"]');await s.page.waitForFunction(() => /Sent to Sample Landlord/.test(document.querySelector('.fwk-note')?.textContent));
+      const out = s.sent.filter((q) => /^(prepare|send)_message$/.test(q.action));assert.deepEqual(out.map((q) => q.action), ['prepare_message', 'send_message']);assert.equal(out[0].to, 'sales@landlord.example');assert.equal(out[0].provider, 'google');assert.match(out[0].body, /Hello/);
+      assert.ok(work[1].mark.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
+    }
   } finally { await s.close(); }
 });

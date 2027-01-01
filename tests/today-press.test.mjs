@@ -194,12 +194,12 @@ test('once opened, the new Today is the wallet’s Today: in the menu, the first
     await card();assert.ok(await s.page.isVisible('.sidebar .nav-item[data-page="now"].active'), 'the menu stays on the screen');
     assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.sidebar .nav-item')].filter((n) => n.offsetParent && /^Today$/.test(n.textContent.trim())).map((n) => n.dataset.page)), ['now'], 'one Today');
     await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await menu('today');await reach(s.page, 'page-today');assert.equal(await s.page.isVisible('.fwk-return'), false);
-    if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png' });await menu('today'); }
+    if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png', fullPage: true });await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForTimeout(300);await s.page.screenshot({ path: process.env.SHOTS + '/work.png' });await s.page.click('#fran-work nav [data-fwk="today"]');await menu('today'); }
     await s.page.goto(origin + '/wallet.html');await card();
     await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await s.page.reload();await card();
     await s.page.evaluate(() => setActiveWallet('s2'));await card();await s.page.waitForTimeout(1500);await menu('banking');await s.page.waitForURL(/view=banking/);await s.page.reload();await reach(s.page, 'page-banking');await menu('now');await card();assert.match(s.page.url(), /view=now/, 'one store’s Today has an address');
     await s.page.goBack();await reach(s.page, 'page-banking');
-    if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png' }); }
+    if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png', fullPage: true }); }
   } finally { await s.close(); }
 });
 test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
@@ -219,5 +219,13 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
     work[0].mark = { ...work[0].mark, by: 'Ben' };await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) h1');await title('sales to the landlord').catch(() => {});await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction(() => /Ben sent it to Sample Landlord/.test(document.querySelector('#fran-work')?.textContent));
     mode = 'down';await s.page.reload();await s.page.waitForFunction(() => /landlord and outreach lists didn’t load/.test(document.querySelector('#fran-work')?.textContent), null, { timeout: 15000 });mode = 'ok';await s.page.click('.fwk-warn [data-fwk="again"]');await title('Write to Sample School');
     assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
+    // With Gmail connected, one address and nothing to attach, the press sends it. On a weekend the outreach waits for Monday, so there is no button to press.
+    await s.page.click('.fwk-row:has-text("Write to Sample School")');
+    if (await s.page.locator('#fran-work [data-fwk="send"]').count()) {
+      assert.match(await s.page.textContent('.fwk-then'), /it goes to sales@landlord\.example from you@example\.com/);
+      await s.page.click('#fran-work [data-fwk="send"]');await s.page.waitForFunction(() => /Sent to Sample Landlord/.test(document.querySelector('.fwk-note')?.textContent));
+      const out = s.sent.filter((q) => /^(prepare|send)_message$/.test(q.action));assert.deepEqual(out.map((q) => q.action), ['prepare_message', 'send_message']);assert.equal(out[0].to, 'sales@landlord.example');assert.equal(out[0].provider, 'google');assert.match(out[0].body, /Hello/);
+      assert.ok(work[1].mark.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
+    }
   } finally { await s.close(); }
 });

@@ -3,8 +3,10 @@
      /wallet?new=1      the signed-in owner's own records, the ones Home already loaded. From then on it is that person's
                         Today on this browser: first in the menu, the page the wallet opens on, and at /wallet?view=now
    Every job sits on one list and moves through five steps: found, ready, asked, answered, checked.
-   Nothing here sends a message or moves money. A person sends from their own email and says so; then the job waits,
-   comes back on the day it was due, and only counts as checked when the store's own records show it. */
+   Nothing here moves money, and nothing goes out by itself. A written message leaves only when the person presses send, from
+   their own connected Gmail, to the one address shown on the card. Where that isn't possible (no Gmail, a copy line, an
+   attachment, a phone call) the person sends it themselves and says so. Then the job waits, comes back on the day it was due,
+   and counts as checked only when FranWallet sent it itself or the store's own records show it. */
 (() => {
 'use strict';
 const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,11 +29,28 @@ const PROVES = { bank: 'Every bank connection is up to date again.', payroll: 'T
 const plain = (s) => String(s || '').replace(/^(\s*(re|fwd?)\s*:)+\s*/i, '');
 /** A letter goes first only when writing to someone is the whole job. Signing in to a bank or planning a week is done on its own page. */
 const LETS = (s) => !!s.draft && !['bank', 'schedule'].includes(s.id);
+/** A message FranWallet sent itself is its own proof. Anything else marked finished is a person's word. */
+const SENT = /^Sent to .+ from your Gmail\.$/, isEmail = (e) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(String(e || '').trim());
+/** It can go straight from the person's own Gmail when there is one address, nothing to attach, and Gmail is connected for sending. */
+const direct = (j, ui) => !!ui.mailbox && !!j.draft && !j.s?.phone && !j.s?.attach && !j.draft.cc && isEmail(j.draft.email);
+/** What was read and raised nothing. The person sees the work that didn't turn into a job. */
+function checked(x, starts) {
+  const on = (x.rows || []).filter((r) => !r.error && r.summary && r.wallet?.wallet_type !== 'holding'), n = on.length;if (!n || x.loading) return [];
+  const raised = (id) => starts.find((s) => s.id === id), of = (k) => k === n ? (n === 1 ? 'this store' : `all ${n} stores`) : `${k} of ${n} stores`, newest = (list) => list.filter(isDay).map(day10).sort().pop(), on_ = (d) => d === x.today ? 'today' : nice(d), out = [];
+  const put = (id, name, k, fine, none) => { const s = raised(id), b = s?.list?.length || 0;out.push({ id, name, state: b ? 'you' : k ? (k === n ? 'ok' : 'part') : 'none', note: b ? (b === 1 ? `${s.list[0].name} is on your list` : `${b} stores are on your list`) : k ? fine : none }); };
+  const bank = on.filter((r) => isDay(r.summary.bankDate) && !r.summary.bankAction), pay = on.filter((r) => isDay(r.summary.pay?.through) && Date.parse(x.today) - Date.parse(day10(r.summary.pay.through)) <= 10 * DAY), books = on.filter((r) => r.summary.latest && isDay(r.summary.booksDate) && Date.parse(x.today) - Date.parse(day10(r.summary.booksDate)) <= 2 * DAY), policies = on.flatMap((r) => (r.summary.insurance || []).filter((p) => isDay(p.expiration)));
+  put('bank', 'Bank balances', bank.length, bank.length ? `Read at ${of(bank.length)}, newest ${on_(newest(bank.map((r) => r.summary.bankDate)))}` : '', 'No balance to read yet');
+  put('payroll', 'Payroll', pay.length, pay.length ? `On file at ${of(pay.length)}, newest payday ${on_(newest(pay.map((r) => r.summary.pay.through)))}` : '', 'No pay run to read yet');
+  if (raised('schedule') || on.some((r) => (r.summary.scheduling?.days || []).length)) put('schedule', 'Schedules', weekday(x.today) === 0 || weekday(x.today) >= 3 ? n : 0, 'Next week is posted wherever shifts run', 'Next week is checked from Wednesday');
+  put('insurance', 'Insurance', policies.length ? n : 0, `${policies.length} ${policies.length === 1 ? 'policy' : 'policies'} on file, none ending within 60 days`, 'No policy with an end date is saved');
+  put('books', 'QuickBooks', books.length, `Updated at ${of(books.length)}, newest ${on_(newest(books.map((r) => r.summary.booksDate)))}`, 'Nothing to read yet');
+  return out;
+}
 const nudge = (d) => ({ ...d, subject: /^Following up: /.test(d.subject) ? d.subject : 'Following up: ' + d.subject, text: d.text.replace(/^Hi([^\n]*),\n\n/, 'Hi$1,\n\nChecking in on the note below. Where does it stand, and is there anything you need from me?\n\n') });
 
 /** x is what Home knows. asked holds the messages this person said they sent: { id: { title, kind, to, at, follow, draft } }. */
 function build(x, starts, asked = {}) {
-  const today = x.today, off = x.off || {}, need = [], hand = [], done = [], seen = new Set(), full = !x.loading && !x.failed;
+  const today = x.today, seenOk = checked(x, starts), off = x.off || {}, need = [], hand = [], done = [], seen = new Set(), full = !x.loading && !x.failed;
   const at = (d) => !isDay(d) ? '' : d < today ? `${nice(d)}, late` : d === today ? 'Today' : d === move(today, 1) ? 'Tomorrow' : nice(d);
   const name = (id, list) => (list || []).find((p) => p.id === id)?.name, items = x.team?.items || [], mails = [...(x.box?.open || []), ...(x.box?.waiting || [])].filter((m) => !m.held);
   const put = (to, j) => { if (seen.has(j.id)) return;seen.add(j.id);to.push({ log: [], ...j, kind: j.kind || kindOf(j.id, j.title, j.topic) }); };
@@ -40,9 +59,9 @@ function build(x, starts, asked = {}) {
     const j = { id: s.id, s, kind: s.kind, store, title: s.title, why: s.say || s.why, by: s.due ? (s.around ? 'Around ' : 'Due ') + at(s.due).replace(/^T/, 't') : s.bill || m ? at(i?.due_on || m?.due_on) : s.by ? 'By ' + named(s.by) : s.late ? 'Late' : '', short: s.why, topic: m?.topic, late: s.late, rows: !LETS(s) && s.list?.length ? s.list.map((l) => [l.name, l.note]) : null, draft: LETS(s) ? s.draft : null, log: s.read ? [[today, s.read]] : [] };
     if (owed) Object.assign(j, { bill: i, rows: [['Pay to', i.vendor || 'Not filled in yet'], ['Amount', money(i.amount_cents)], ...(i.invoice_no ? [['Invoice', i.invoice_no]] : []), ...(i.due_on ? [['Due', nice(i.due_on)]] : [])] });
     const base = LETS(s) || owed || m?.drafted ? 1 : 0;
-    if (a?.done) { const said = a.by ? String(a.said).replace(/^You/, a.by) : a.said;put(done, { ...j, log: [...j.log, [a.at, said]], step: 3, asked: true, short: said, next: `FranWallet hasn’t checked this one. It’s finished because ${a.by || 'you'} said so.` }); }
+    if (a?.done) { const said = a.by ? String(a.said).replace(/^You/, a.by) : a.said;const went = SENT.test(a.said);put(done, { ...j, log: [...j.log, [a.at, said]], step: went ? 4 : 3, asked: true, short: said, next: went ? 'It went out from FranWallet, so there’s nothing left to check.' : `FranWallet hasn’t checked this one. It’s finished because ${a.by || 'you'} said so.` }); }
     else if (a) {
-      const log = [...j.log, [a.at, `${a.by || 'You'} ${s.phone ? 'called' : 'wrote to'} ${a.to}.`]];
+      const log = [...j.log, [a.at, a.sent ? `Sent to ${a.to} from ${a.by ? a.by + '’s' : 'your'} Gmail.` : `${a.by || 'You'} ${s.phone ? 'called' : 'wrote to'} ${a.to}.`]];
       if (a.follow > today) put(hand, { ...j, log, step: 2, asked: true, short: `Waiting on ${a.to}. It comes back ${named(a.follow)}.`, next: `If it still shows on ${named(a.follow)}, this comes back to Today with a follow-up ready.` });
       else put(need, { ...j, log: [...log, [today, s.kind === 'Growth' ? 'No answer marked, so it came back.' : 'Still showing in the records, so it came back.']], step: 2, title: `Follow up with ${a.to}: ${a.title}`, why: s.kind === 'Growth' ? `${a.by || 'You'} ${s.phone ? 'called' : 'wrote'} on ${nice(a.at)}. If they answered, mark it finished.` : `${a.by || 'You'} wrote on ${nice(a.at)} and the records haven’t changed.`, draft: s.phone ? s.draft : nudge(a.draft), by: 'No answer yet' });
     } else if (off[s.id]) { if (!off[s.id].to) put(hand, { ...j, step: base, later: true, rest: true, short: `Put off until ${named(off[s.id].until)}.`, next: `It comes back to Today on ${named(off[s.id].until)}.` });else seen.add(s.id); } else if (s.wait) put(hand, { ...j, step: 1, rest: true, short: `Written and ready. Its turn is ${named(s.wait)}, ${nice(s.wait)}.`, next: `It moves to Today on ${named(s.wait)}, so the messages go out a few at a time.` });
@@ -65,7 +84,7 @@ function build(x, starts, asked = {}) {
   for (const m of x.box?.done || []) if (!m.held) put(done, { id: 'mail-' + m.id, title: plain(m.title || m.subject), store: m.store, topic: m.topic, step: 3, short: 'Marked done.', next: 'Nothing left to do.' });
   // Out with someone first, then what is on a list with a date, then the rest. Whatever was put off goes last.
   const turn = (j) => j.later ? 3 : !j.rest ? 0 : /\bdue\b/.test(j.short) ? 1 : 2;hand.sort((p, q) => turn(p) - turn(q));
-  return { need, hand, done };
+  return { need, hand, done, checks: seenOk };
 }
 
 // ---------- screens ----------
@@ -80,13 +99,15 @@ function actsHtml(j, ui, day) {
   const d = idOf(j), sent = ui.out === j.id, out = [];
   if (j.confirm) out.push(B('yes', 'Yes, it’s finished', 'go', d), B('reopen', 'Not yet', '', d));
   else if (j.s?.phone) out.push(sent ? B('sent', 'I called them', 'go', d) : `<a class="fwk-go" data-fwk="call" ${d} href="tel:+1${j.s.phone.replace(/\D/g, '').slice(-10)}">Call ${E(j.s.phone)}</a>`, sent ? '' : B('called', 'I called them', '', d));
-  else if (j.draft) out.push(sent ? B('sent', 'I sent it', 'go', d) : `<a class="fwk-go" data-fwk="mail" ${d} href="${E(mailto(j.draft, textOf(j, ui)))}">Open in my email</a>`, B('copy', 'Copy the message', '', d));
+  else if (j.draft && direct(j, ui) && !sent) out.push(ui.sending === j.id ? '<button type="button" class="fwk-go" disabled>Sending…</button>' : B('send', 'Send it from my Gmail', 'go', d), B('copy', 'Copy it instead', 'link', d));
+  else if (j.draft) out.push(sent ? B('sent', 'I sent it', 'go', d) : `<a class="fwk-go" data-fwk="mail" ${d} href="${E(mailto(j.draft, textOf(j, ui)))}">Open in my email</a>`, B('copy', 'Copy the message', 'link', d));
   else if (j.bill) out.push(B('paid', 'I paid it', 'go', d), B('begin', 'Open the bill', '', d));
   else if (j.s?.finish) out.push(j.s.link ? `<a class="fwk-go" target="_blank" rel="noopener" href="${E(j.s.link.url)}">${E(j.s.link.label)}</a>` : '', B('finish', E(j.s.finish), j.s.link ? '' : 'go', d));
   else if (j.s) out.push(B('begin', E(globalThis.FranHome?.core?.goLabel?.(j.s) || j.s.act || 'Open'), 'go', d));
   if (j.step === 2 && j.kind === 'Growth' && j.draft) out.push(B('finish', 'They answered', '', d));
-  if (!j.confirm) out.push(B('later', 'Bring it back tomorrow', '', d));
-  return `<div class="fwk-acts">${out.join('')}</div><p class="fwk-then"><b>After that:</b> ${E(sent && j.draft && !j.s?.ends ? `it comes back ${named(followUp(day, j.s?.days))} if nothing has changed.` : then(j, day))}</p>`;
+  if (!j.confirm) out.push(B('later', 'Not today', 'link', d));
+  const goes = direct(j, ui) && !sent && !j.confirm;
+  return `<div class="fwk-acts">${out.join('')}</div><p class="fwk-then"><b>${goes ? 'When you press send:' : 'After that:'}</b> ${E(goes ? `it goes to ${j.draft.email.trim()} from ${ui.mailbox}, and ${j.s?.ends ? 'moves to finished' : `comes back ${named(followUp(day, j.s?.days))} if nothing has changed`}.` : sent && j.draft && !j.s?.ends ? `it comes back ${named(followUp(day, j.s?.days))} if nothing has changed.` : then(j, day))}</p>`;
 }
 const MOST = 5;
 const fillHtml = (j, ui) => { const f = j.s?.fill;if (!f) return j.s?.attach ? `<p class="fwk-attach">${E(j.s.attach)}</p>` : '';const v = typed(j, ui);return `<div class="fwk-fill"><label for="fwk-fill">${E(f.label)}</label><input id="fwk-fill" name="fill" ${idOf(j)} inputmode="decimal" autocomplete="off" placeholder="$0.00" value="${E(ui.fill[j.id] || '')}" aria-describedby="fwk-hint"><p id="fwk-hint" class="${v.odd ? 'odd' : ''}" aria-live="polite">${E(v.say || f.hint)}</p></div>`; };
@@ -97,16 +118,19 @@ const cardHtml = (j, ui, day) => `<article class="fwk-card fwk-${j.kind.toLowerC
 const noteHtml = (ui) => ui.note ? `<div class="fwk-note" role="status"><span>${E(ui.note.text)}</span>${ui.note.undo ? B('undo', 'Undo', 'link') : ''}</div>` : '';
 function todayHtml(l, x, ui) {
   const order = ui.first && l.need.some((j) => j.id === ui.first) ? [l.need.find((j) => j.id === ui.first), ...l.need.filter((j) => j.id !== ui.first)] : l.need, [front, ...rest] = order, next = rest.slice(0, 3), more = rest.length - next.length, wait = l.hand.filter((j) => !j.rest), n = l.need.length;
-  const head = x.loading ? 'Reading your stores.' : `${n ? cap(word(n)) + (n === 1 ? ' thing needs you.' : ' things need you.') : 'You’re done for now.'}${wait.length ? ` ${cap(word(wait.length))} ${wait.length === 1 ? 'is' : 'are'} waiting on someone else.` : ''}`;
-  return `<p class="fwk-day">${E(long(x.today))}</p><h1 tabindex="-1">${E(head)}</h1>${x.failed ? `<p class="fwk-warn" role="alert">${x.failed} store${x.failed === 1 ? '' : 's'} didn’t load, so this list may be short.</p>` : ''}${x.savedError ? `<p class="fwk-warn" role="alert">${E(x.savedError)} ${B('again', 'Try again', 'link')}</p>` : ''}<div class="fwk-two"><section aria-label="Needs you">${noteHtml(ui)}
+  const head = x.loading ? 'Reading your stores.' : n ? cap(word(n)) + (n === 1 ? ' thing needs you.' : ' things need you.') : 'You’re done for now.';
+  const verb = (j) => j.confirm ? 'to confirm' : j.s?.phone ? 'to call about' : j.draft ? 'to send' : j.bill ? 'to pay' : j.s?.finish ? 'to gather' : 'to open', tally = {};for (const j of l.need) tally[verb(j)] = (tally[verb(j)] || 0) + 1;
+  const parts = Object.entries(tally).map(([v, k]) => `${word(k)} ${v}`), ok = l.checks.filter((c) => c.state === 'ok').length, sub = x.loading ? '' : [parts.length > 1 ? cap(parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]) + '.' : '', wait.length ? `${cap(word(wait.length))} more ${wait.length === 1 ? 'is' : 'are'} out with someone else, and each comes back on its day.` : '', !n && ok ? 'Everything FranWallet checked came back fine.' : ''].filter(Boolean).join(' ');
+  const checks = l.checks.length ? `<h2>Checked for you</h2><ul class="fwk-checks">${l.checks.map((c) => { const j = c.state === 'you' && l.need.find((q) => q.id === c.id), inner = `<i class="fwk-${c.state}" aria-hidden="true"></i><span><b>${E(c.name)}</b><small>${E(c.note)}.</small></span>`;return `<li>${j ? `<button type="button" class="fwk-check" data-fwk="pull" ${idOf(j)}>${inner}</button>` : `<div class="fwk-check">${inner}</div>`}</li>`; }).join('')}</ul>` : '';
+  return `<p class="fwk-day">${E(long(x.today))}</p><h1 tabindex="-1">${E(head)}</h1>${sub ? `<p class="fwk-sub">${E(sub)}</p>` : ''}${x.failed ? `<p class="fwk-warn" role="alert">${x.failed} store${x.failed === 1 ? '' : 's'} didn’t load, so this list may be short.</p>` : ''}${x.savedError ? `<p class="fwk-warn" role="alert">${E(x.savedError)} ${B('again', 'Try again', 'link')}</p>` : ''}<div class="fwk-two"><section aria-label="Needs you">${noteHtml(ui)}
     <div class="fwk-wallet">${next.slice().reverse().map((j) => `<button type="button" class="fwk-peek fwk-${j.kind.toLowerCase()}" data-fwk="pull" ${idOf(j)}><span>${E(j.title)}</span><span>${E(j.by)}</span></button>`).join('')}${front ? cardHtml(front, ui, x.today) : x.loading ? '<article class="fwk-card fwk-stores"><h2>One moment.</h2><p>Your cash, bills, schedules and email are loading.</p></article>' : '<article class="fwk-card fwk-money"><h2 tabindex="-1">That was everything.</h2><p>Something comes back here only when it needs you.</p></article>'}
     <div class="fwk-pocket"><b>${more > 0 ? `${more} more behind these` : `${jobs(l.need.length + l.hand.length)} open`}</b>${B('work', 'See all the work', 'pock')}</div></div>
     ${ui.canAdd ? `<form class="fwk-add" data-fwk-form="add"><label for="fwk-add">Need something else done?</label><div><input id="fwk-add" name="add" maxlength="200" autocomplete="off" value="${E(ui.add)}" placeholder="Get three quotes for a new mixer"><button class="fwk-go">Add it to the list</button></div></form>` : ''}</section>
-    <section aria-label="Everything else"><h2>Waiting on someone</h2>${wait.length ? `<ul>${wait.slice(0, 6).map((j) => line(j)).join('')}</ul>${wait.length > 6 ? B('work', `See all ${wait.length}`, 'link') : ''}` : '<p class="fwk-soft">Nothing is out with anyone right now.</p>'}<h2>Finished this week</h2>${l.done.length ? `<ul>${l.done.slice(0, 5).map((j) => line(j)).join('')}</ul>` : '<p class="fwk-soft">Nothing yet.</p>'}</section></div>`;
+    <section aria-label="Everything else">${checks}<h2>Waiting on someone</h2>${wait.length ? `<ul>${wait.slice(0, 6).map((j) => line(j)).join('')}</ul>${wait.length > 6 ? B('work', `See all ${wait.length}`, 'link') : ''}` : '<p class="fwk-soft">Nothing is out with anyone right now.</p>'}<h2>Finished this week</h2>${l.done.length ? `<ul>${l.done.slice(0, 5).map((j) => line(j)).join('')}</ul>` : '<p class="fwk-soft">Nothing yet.</p>'}</section></div>`;
 }
 function workHtml(l, x, ui) {
   const all = [...l.need.map((j) => [j, true]), ...l.hand.map((j) => [j, false]), ...l.done.map((j) => [j, false])], show = all.filter(([j]) => ui.kind === 'All' || j.kind === ui.kind);
-  return `<h1 tabindex="-1">${l.need.length + l.hand.length} jobs open, ${l.done.length} finished</h1><p class="fwk-lede">Every job moves through the same five steps. “Checked” means the records show it, not just that someone said so.</p>${noteHtml(ui)}<div class="fwk-pills" role="group" aria-label="Show">${['All', ...KINDS.filter((k) => all.some(([j]) => j.kind === k))].map((k) => `<button type="button" data-fwk="kind" data-id="${k}" aria-pressed="${ui.kind === k}">${k}</button>`).join('')}</div><ul class="fwk-all">${show.map(([j, n]) => line(j, true, n)).join('')}</ul>`;
+  return `<h1 tabindex="-1">${l.need.length + l.hand.length} jobs open, ${l.done.length} finished</h1><p class="fwk-lede">Every job moves through the same five steps. “Checked” means the records show it, not just that someone said so.</p>${noteHtml(ui)}<div class="fwk-pills" role="group" aria-label="Show">${['All', ...KINDS.filter((k) => all.some(([j]) => j.kind === k))].map((k) => `<button type="button" data-fwk="kind" data-id="${k}" aria-pressed="${ui.kind === k}">${k}</button>`).join('')}</div>${[['Needs you', (j, n) => n], ['Out with someone', (j, n) => !n && !j.rest && j.step < 3], ['On a list or scheduled', (j, n) => !n && j.rest && j.step < 3], ['Finished', (j, n) => !n && j.step >= 3]].map(([name, test]) => { const rows = show.filter(([j, n]) => test(j, n));return rows.length ? `<h2 class="fwk-group">${name} <span>${rows.length}</span></h2><ul class="fwk-all">${rows.map(([j, n]) => line(j, true, false)).join('')}</ul>` : ''; }).join('')}`;
 }
 function jobHtml(j, needs, x, ui) {
   const people = needs && !j.confirm ? (x.people || []) : [];
@@ -129,14 +153,14 @@ function ordersHtml(x, ui) {
 // ---------- behaviour ----------
 /** records() is what Home knows; home does the real work (begin, put, give, api, took). Everything a press changes can be undone. */
 function mount(host, { records, starts, home, store, say, today, demo = false, label = '' }) {
-  const ui = { view: 'today', from: 'today', id: null, kind: 'All', first: null, text: {}, fill: {}, orders: {}, store: null, add: '', note: null, out: null, asked: {}, who: null, canAdd: true, busy: false };
+  const ui = { view: 'today', from: 'today', id: null, kind: 'All', first: null, text: {}, fill: {}, orders: {}, store: null, add: '', note: null, out: null, asked: {}, who: null, canAdd: true, busy: false, mailbox: '', sending: null };
   const key = (x) => `fran-work:${x.who}:${x.scope}`, load = (x) => { if (ui.who === key(x)) return;Object.assign(ui, { who: key(x), view: 'today', id: null, first: null, text: {}, fill: {}, store: null, add: '', note: null, out: null });for (const [k, tail] of [['asked', ''], ['orders', ':orders']]) try { ui[k] = JSON.parse(store.getItem(key(x) + tail) || '{}'); } catch { ui[k] = {}; } }, keep = () => { try { store.setItem(ui.who, JSON.stringify(ui.asked)); } catch { /* it lasts until the page closes */ } };
   const keepOrders = () => { try { store.setItem(ui.who + ':orders', JSON.stringify(ui.orders)); } catch { /* it lasts until the page closes */ } };
   let x = null, l = null, last = '', marks = {};
   /** What was marked sent or finished. A saved job (x.saved) keeps its mark in FranWallet, so it's the same on every device. Anything else stays in this browser. */
   const mark = (id, v) => { const w = x.saved?.[id];if (!w) { if (v) ui.asked[id] = v;else delete ui.asked[id];return keep(); }
     const was = w.mark;w.mark = v || null;home.share(w, w.mark).catch((e) => { w.mark = was;ui.note = { text: e?.code === 'WORK_CHANGED' ? 'Someone else just changed this one, so your change wasn’t saved. This is the newest version.' : 'That didn’t save. Nothing changed. Try again in a minute.' };paint(); }); };
-  const read = () => { x = records();if (!x) return false;load(x);ui.canAdd = !!(x.box?.names || x.team);marks = { ...ui.asked };for (const [id, w] of Object.entries(x.saved || {})) { delete marks[id];if (w.mark) marks[id] = w.mark; }l = build(x, starts(x, marks), marks);return true; }, find = (id) => [...l.need, ...l.hand, ...l.done].find((j) => j.id === id), needs = (id) => l.need.some((j) => j.id === id);
+  const read = () => { x = records();if (!x) return false;load(x);ui.canAdd = !!(x.box?.names || x.team);const g = (x.mine?.connections || []).find((c) => c.provider === 'google' && c.status === 'active' && c.can_send !== false);ui.mailbox = g && home.api ? g.account || 'your Gmail' : '';marks = { ...ui.asked };for (const [id, w] of Object.entries(x.saved || {})) { delete marks[id];if (w.mark) marks[id] = w.mark; }l = build(x, starts(x, marks), marks);return true; }, find = (id) => [...l.need, ...l.hand, ...l.done].find((j) => j.id === id), needs = (id) => l.need.some((j) => j.id === id);
   const fit = () => { for (const t of host.querySelectorAll('textarea')) { t.style.height = 'auto';t.style.height = t.scrollHeight + 2 + 'px'; } };
   function paint(jump) {
     if (!read()) { host.hidden = true;last = '';return; }host.hidden = false;
@@ -161,6 +185,13 @@ function mount(host, { records, starts, home, store, say, today, demo = false, l
     finish: (j) => end(j, j.step === 2 ? 'You said they answered.' : `You said it’s done.`), back: () => go(ui.from), kind: (j, b) => { ui.kind = b.dataset.id;paint(); }, job: (j) => go('job', { id: j.id, from: ui.view === 'job' ? ui.from : ui.view }), pull: (j) => { Object.assign(ui, { first: j.id, note: null, out: null });paint('card'); },
     begin: (j) => home.begin(j.id, j), open: (j) => home.open(j.open, j), mail: (j) => { setTimeout(() => { ui.out = j.id;ui.note = null;paint(); }, 300); },
     copy: async (j) => { if (blank(j)) return;ui.out = j.id;try { await navigator.clipboard.writeText(textOf(j, ui));ui.note = { text: 'Copied. Paste it where you write to them.' }; } catch { ui.note = { text: 'Copying didn’t work. Select the words in the message instead.' }; }paint(); },
+    send: async (j) => { if (ui.busy || blank(j) || !direct(j, ui)) return;const text = textOf(j, ui), to = j.draft.to, old = marks[j.id];ui.busy = true;ui.sending = j.id;ui.note = null;paint();
+      try { const { message: m } = await home.api({ action: 'prepare_message', provider: 'google', to: j.draft.email.trim(), label: to, subject: j.draft.subject, body: text });await home.api({ action: 'send_message', message_id: m.id, fingerprint: m.fingerprint }); }
+      // With no answer at all it may have gone out, so it isn't offered again as if nothing happened.
+      catch (e) { ui.busy = false;ui.sending = null;ui.note = { text: e?.code ? 'It didn’t send, and nothing went out. Try again, or copy the message.' : 'The connection dropped. Check your sent mail before you try again.' };return paint(); }
+      ui.busy = false;ui.sending = null;delete ui.text[j.id];const base = { title: old?.title || j.title, kind: j.kind, to, at: x.today };
+      if (j.s?.ends) { mark(j.id, { ...base, done: true, said: `Sent to ${to} from your Gmail.`, ...(j.s?.fill && typed(j, ui).value ? { gross: typed(j, ui).value } : {}) });return settle(`Sent to ${to}. It’s in finished.`); }
+      const follow = followUp(x.today, j.s?.days);mark(j.id, { ...base, sent: true, follow, draft: { ...j.draft, text } });settle(`Sent to ${to}. It comes back ${named(follow)} if nothing has changed.`); },
     sent: (j) => { if (j.s?.ends) return end(j, `You sent it to ${j.draft.to}.`);const old = marks[j.id], follow = followUp(x.today, j.s?.days);mark(j.id, { title: old?.title || j.title, kind: j.kind, to: j.draft.to, at: x.today, follow, draft: { ...j.draft, text: textOf(j, ui) } });const words = ui.text[j.id];delete ui.text[j.id];settle(`Noted. It comes back ${named(follow)} if nothing has changed.`, () => { mark(j.id, old);if (words !== undefined) ui.text[j.id] = words; }); },
     later: (j) => { const until = move(x.today, 1);if (j.step === 2 && marks[j.id]) { const old = marks[j.id];mark(j.id, { ...old, follow: until });return settle('OK. It comes back tomorrow.', () => mark(j.id, old)); }home.put(j.id, { until });settle('OK. It comes back tomorrow.', () => home.put(j.id, null)); },
     now: (j) => { if (marks[j.id]) mark(j.id, null);else home.put(j.id, null);ui.first = j.id;go('today'); },
@@ -224,5 +255,5 @@ function attach() {
     if (at === 'home' && landing) return window.switchTab('now');if (at === 'now') view.paint(host.hidden ? 'page' : null); };
   let soon = 0;for (const e of ['fran:home', 'fran:location', 'fran:portfolio', 'fran:team']) window.addEventListener(e, () => { clearTimeout(soon);soon = setTimeout(look, 30); });if (wallet) new MutationObserver(look).observe(wallet, { attributes: true, attributeFilter: ['class'] });look();window.FranWork.view = view;
 }
-window.FranWork = { mount, core: { build, followUp, kindOf, nudge, STEPS } };if (document.body) attach();
+window.FranWork = { mount, core: { build, followUp, kindOf, nudge, checked, direct, STEPS } };if (document.body) attach();
 })();

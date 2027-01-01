@@ -127,3 +127,27 @@ test('money is never asked for on a day banks are closed', () => {
   const store = { id: 's', name: 'S', floor_cents: 0 }, x = (today) => ({ today, days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [store] }], checks: { s: { check: check([step(today, -400)]), lines: [] } } });
   assert.match(window.FranCapital.core.listHtml(x('2027-01-01'), {}), /needed by Jan 4[^]*Banks are closed today\. Jan 4 is the first day money can arrive/);assert.ok(!/Banks are closed/.test(window.FranCapital.core.listHtml(x('2027-01-04'), {})));
 });
+/** The real page over a made-up backend with eight stores. Each store answers only when told to. */
+function stores8() {
+  const asked = [], waiting = [], host = { innerHTML: '', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, stores = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: 'Store ' + i, floor_cents: 0 }));
+  const api = { view: async () => ({ companies: [{ id: 'c', name: 'Sample', owners: [], stores, calls: [] }], bills: [] }), check: (s) => { asked.push(s);return new Promise((r) => waiting.push(r)); } };
+  const tick = () => new Promise((r) => setTimeout(r, 5)), answer = async (n = waiting.length) => { for (const r of waiting.splice(0, n)) r({ check: check([step(today, 5000)]), lines: [] });await tick(); };
+  return { view: mount(host, { api, today: () => today }), asked, waiting, answer, tick };
+}
+test('leaving the page stops new store checks, and coming back picks up where it stopped', async () => {
+  const p = stores8();p.view.open(null);await p.tick();assert.equal(p.asked.length, 3);
+  p.view.leave();await p.answer();assert.equal(p.asked.length, 3, 'nothing new starts on another page');assert.equal(Object.keys(p.view.x.checks).length, 3, 'answers already on their way are kept');
+  p.view.open(null);await p.tick();assert.equal(p.asked.length, 6);for (let i = 0; i < 3; i++) await p.answer();
+  assert.deepEqual([...p.asked].sort(), ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], 'each store is checked once');
+  p.view.leave();p.view.open(null);await p.tick();assert.equal(p.asked.length, 8, 'opening it again within five minutes reuses the answers');
+});
+test('a refresh in the middle never has more than three stores waiting', async () => {
+  const p = stores8();p.view.open(null);await p.tick();p.view.refresh();await p.tick();assert.equal(p.waiting.length, 3);
+  for (let i = 0; i < 6; i++) { await p.answer(1);assert.ok(p.waiting.length <= 3); }while (p.waiting.length) await p.answer();
+  assert.equal(Object.keys(p.view.x.checks).length, 8);assert.equal(p.asked.length, 11, 'the three first answers belong to the older look and are read again');
+});
+test('coming back to an open company after a long break still finishes the stores that were waiting', async () => {
+  const p = stores8(), real = Date.now;p.view.open(null);await p.tick();p.view.leave();await p.answer();p.view.ui.at = 'call';
+  const later = real() + 6e5;Date.now = () => later;try { p.view.open(null);await p.tick(); } finally { Date.now = real; }
+  assert.equal(p.asked.length, 6);
+});

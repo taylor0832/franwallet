@@ -12,7 +12,7 @@ test('launch first, no authentication before assessment',()=>{
 });
 test('operator functionality and existing prices remain available',()=>{
  assert.match(landing,/\$49/);assert.match(landing,/\$299/);
- assert.match(landing,/<details class="fw-more">/);
+ assert.doesNotMatch(landing,/<details|<summary/);assert.match(landing,/Open the sample store/);
  assert.match(landing,/enterDemo\(\)/);assert.match(landing,/href="\/wallet"/);
 });
 test('small screens have one-column journeys and clear focus',()=>{

@@ -327,3 +327,16 @@ body.fj-welcome-on #page-dashboard>#fj-welcome{display:block!important}
 .fj-home-example{margin:24px 0 0 72px;padding-top:20px;border-top:1px solid #dce5df}.fj-home-example p{margin:4px 0 14px;color:#566b63;font-size:15px}.fj-home-example img{display:block;width:100%;height:auto;border:1px solid #dce5df;border-radius:12px;margin-bottom:14px}.fj-home-example .fj-btn{display:inline-flex;text-decoration:none}
 @media(max-width:760px){.fj-home-example{margin-left:0}}.fj-plan-note{font-size:13px;color:#566b63;margin:0}
 .fj-share-note{background:#f5f7f4;border:1px solid #dce5df;border-radius:12px;padding:14px 16px;color:#173b32!important;line-height:1.55}.fj-share-done{margin-left:12px;font-size:14px;color:#164f43}
+
+.fj-dated{list-style:none;margin:8px 0 6px;padding:0;border:1px solid #dce5df;border-radius:12px;background:#fff;overflow:hidden}
+.fj-dated li{border-top:1px solid #dce5df}.fj-dated li:first-child{border-top:0}
+.fj-dated li>button,.fj-dated li>div{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:start;width:100%;padding:14px 16px;background:none;border:0;font:inherit;text-align:left;color:#173b32;min-height:44px}
+.fj-dated li>button{cursor:pointer}.fj-dated li>button:hover{background:#f5f7f4}.fj-dated li>button:focus-visible{outline:3px solid #164f43;outline-offset:-3px}
+.fj-dated b{color:#a94425;font-size:13px;padding-top:2px}.fj-dated strong{display:block;font-size:15px;font-weight:600}.fj-dated small{display:block;color:#566b63;font-size:14px;line-height:1.45;margin-top:2px}
+.fj-dated em{font-style:normal;font-size:13px;font-weight:700;color:#164f43}.fj-dated li[data-next] em{color:#a94425}.fj-dated li[data-next]{background:#fff8f4}
+.fj-home-answer{margin:0 0 16px;padding:18px 20px;border:1px solid #dce5df;border-left:4px solid #a94425;border-radius:12px;background:#fff}
+.fj-home-answer small{display:block;color:#566b63;font-size:13px}.fj-home-answer strong{display:block;font:650 26px/1.2 Fraunces,Georgia,serif;color:#173b32;margin:4px 0 6px}.fj-home-answer p{margin:0;color:#566b63;font-size:15px;line-height:1.5;max-width:62ch}
+.fj-home-row[data-fresh] .fj-home-ring{display:none}
+.fj-home-share .fj-textbtn{margin-left:14px}
+@media(max-width:520px){.fj-dated li>button,.fj-dated li>div{grid-template-columns:70px 1fr}.fj-dated em{grid-column:2}.fj-home-share .fj-textbtn{display:block;margin:10px 0 0}}
+.fj-home-answer{margin-top:14px}

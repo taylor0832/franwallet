@@ -2081,7 +2081,8 @@ body.demo-active .main{padding-top:104px}
 .landing-screen{background:#f5f7f4;color:#173b32}
 #s-landing .land-nav{background:rgba(245,247,244,.94);border-bottom:1px solid #dce5df}
 #s-landing .land-nav .ln-logo span{color:#173b32}
-#s-landing .land-nav .ln-logo .dot{background-color:#164f43;box-shadow:none}
+#s-landing .land-nav .ln-logo .dot{background:var(--fran-mark) center/contain no-repeat!important;width:36px!important;min-width:36px!important;height:36px!important;border-radius:9px!important}
+#s-landing .fw-shot-card+.fw-shot-frame+figcaption+.fw-sample,#s-landing .fw-sample{margin-top:12px}
 #s-landing .ld-expect-cta .fw-price-link{width:auto;display:inline-block;padding:12px 22px}
 #s-landing .land-nav-links a{color:#566b63;font-size:15px}#s-landing .land-nav-links a:hover{color:#173b32}
 #s-landing .land-signin{color:#164f43;border-color:#dce5df;background:#fff;font-size:15px}
@@ -2097,6 +2098,8 @@ body.demo-active .main{padding-top:104px}
 #s-landing .fw-other-grid a span{color:#566b63;font-size:15px}
 #s-landing .fw-other-grid a .fw-other-link{color:#a94425}
 #s-landing .fw-shot{margin:0;min-width:0}
+#s-landing .fw-shot-card{display:none;background:#0e2e27;color:#fff;border-radius:16px;padding:20px 22px}#s-landing .fw-shot-card small{display:block;font-size:13px;color:#cfe0d9}#s-landing .fw-shot-card strong{display:block;font:650 34px/1.15 Fraunces,Georgia,serif;margin:8px 0 6px}#s-landing .fw-shot-card span{display:block;font-size:15px;line-height:1.5;color:#e6f0ec}#s-landing .fw-shot-card i{display:inline-block;font-style:normal;font-size:13px;font-weight:700;margin-top:14px;padding:6px 12px;border-radius:999px;background:#a94425;color:#fff}
+#s-landing #land-pricing a[href="/terms"]{color:#164f43}
 #s-landing .fw-shot-frame{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(14,46,39,.45),0 0 0 1px rgba(23,59,50,.1)}
 #s-landing .fw-shot-frame img{display:block;width:100%;height:auto}
 #s-landing .fw-shot figcaption{font-size:15px;color:#566b63;margin:14px 0 12px;line-height:1.5}
@@ -2115,7 +2118,7 @@ body.demo-active .main{padding-top:104px}
 #s-landing .land-footer{background:#fff;border-top:1px solid #dce5df;color:#566b63}
 #s-landing .land-footer-links a{color:#566b63}#s-landing .land-footer-links a:hover{color:#173b32}
 #s-landing a:focus-visible,#s-landing button:focus-visible{outline:3px solid #164f43;outline-offset:3px}
-@media(max-width:760px){#s-landing .fw-sample{width:100%}#s-landing .fw-sample-note{display:block;margin:8px 0 0}}
+@media(max-width:760px){#s-landing .fw-shot-card{display:block}#s-landing .fw-shot-frame{display:none}#s-landing .fw-shot figcaption{display:none}#s-landing .fw-simple-copy h1{margin-bottom:12px}#s-landing .fw-simple-copy>p{margin-bottom:18px}#s-landing .fw-sample{width:100%}#s-landing .fw-sample-note{display:block;margin:8px 0 0}}
 
 @media(max-width:760px){#s-landing .fw-simple-hero{grid-template-columns:1fr;gap:28px;padding:40px 20px 28px}#s-landing .fw-simple-section{padding:20px}#s-landing .fw-other-grid,#s-landing .fw-service-grid{grid-template-columns:1fr}#s-landing .fw-launch-preview{padding:20px}#s-landing .fw-start{width:100%}#s-landing #land-pricing{border-radius:0;margin-top:16px}#s-landing .fw-more{padding:10px 16px}}
 </style>
@@ -2146,6 +2149,7 @@ body.demo-active .main{padding-top:104px}
       <a class="fw-quiet-link" href="/wallet">Open a free Wallet</a>
     </div>
     <figure class="fw-shot">
+      <div class="fw-shot-card" aria-hidden="true"><small>Sample store · next week, drafted for you</small><strong>120.5 crew hours</strong><span>$2,121 of labor, 19.7% of projected sales. Inside the 25% goal.</span><i>Waiting for one approval</i></div>
       <div class="fw-shot-frame"><img src="landing-hero-plan.png" width="1800" height="1195" alt="FranWallet store plan: 120.5 hours drafted for next week, $2,121 labor, 19.7% of $10,760 projected sales, within the 25% goal, with an Approve plan button." decoding="async" fetchpriority="high"></div>
       <figcaption>A sample store. Next week’s labor plan is drafted and waiting for one approval.</figcaption>
       <button type="button" class="fw-sample" onclick="track('landing_demo_opened',{placement:'hero'});enterDemo()">Open the sample store</button>
@@ -2153,20 +2157,12 @@ body.demo-active .main{padding-top:104px}
     </figure>
   </section>
   <section class="fw-simple-section" aria-labelledby="fw-other-title">
-    <h2 id="fw-other-title">Already in business?</h2>
-    <div class="fw-other-grid">
-      <a href="/assess/?journey=operate&amp;source=website"><strong>Run a location</strong><span>Review labor, costs and operating performance.</span><span class="fw-other-link">Get my operating check →</span></a>
-      <a href="/assess/?journey=exit&amp;source=website"><strong>Close or transfer a location</strong><span>Plan obligations, records and the next steps before winding down.</span><span class="fw-other-link">Get my closure checklist →</span></a>
-    </div>
-  </section>
-  <section class="fw-simple-section" aria-labelledby="fw-services-title">
-    <h2 id="fw-services-title">Work with the providers you choose.</h2>
+    <h2 id="fw-other-title">Where are you today?</h2>
     <div class="fw-other-grid fw-service-grid">
-      <a href="/franchise-entity-setup/"><strong>Entity formation</strong><span>Set up your LLC or corporation for $297 plus your state’s filing fee. You see the total before you pay.</span></a>
-      <a href="/franchise-accounting/"><strong>Accounting &amp; payroll</strong><span>Connect your books and keep reports from your payroll provider.</span></a>
-      <a href="/insights/franchise-labor-cost/"><strong>Labor planning</strong><span>Understand staffing and labor cost before your first shift.</span></a>
+      <a href="/franchise-entity-setup/"><strong>Starting a company</strong><span>Set up your LLC or corporation for $297 plus your state’s filing fee. You see the total before you pay.</span><span class="fw-other-link">See how setup works</span></a>
+      <a href="/assess/?journey=operate&amp;source=website"><strong>Running a location</strong><span>Review labor, costs and operating performance.</span><span class="fw-other-link">Get my operating check</span></a>
+      <a href="/assess/?journey=exit&amp;source=website"><strong>Closing or transferring</strong><span>Plan obligations, records and the next steps before winding down.</span><span class="fw-other-link">Get my closure checklist</span></a>
     </div>
-    <a class="fw-quiet-link" href="/franchise-services/">Explore provider options →</a>
   </section>
   <section class="land-section light" id="land-pricing">
     <h2 class="ls-h2">Wallet pricing</h2>
@@ -2307,7 +2303,7 @@ body.demo-active .main{padding-top:104px}
 
   <section class="land-section light" id="land-perks">
     <h2 class="ls-h2">Useful before you connect anything.</h2>
-    <p class="ls-sub">Nine free operator skills and templates. Start with a task you need to finish this week.</p>
+    <p class="ls-sub">Nine free checklists and templates. Start with a task you need to finish this week.</p>
     <div class="land-perks-grid">
       <a class="land-perk" href="/skills"><div class="lpk-name">Weekly cash position</div><div class="lpk-val">Know what is available</div></a>
       <a class="land-perk" href="/skills"><div class="lpk-name">Read your P&amp;L</div><div class="lpk-val">Understand the numbers</div></a>
@@ -7553,7 +7549,7 @@ document.addEventListener('DOMContentLoaded',()=>{ setTimeout(startScarcityTicke
 
 <script src="fran-experience.js"></script>
 <script src="fran-public.js?v=20270101-light-1"></script>
-<link rel="stylesheet" href="fran-landing.css?v=20261004-l2"><script src="fran-landing.js?v=20270101-light-1"></script>
+<link rel="stylesheet" href="fran-landing.css?v=20261004-l2"><script src="fran-landing.js?v=20270101-light-2"></script>
 <link rel="stylesheet" href="fran-showcase.css?v=20261004-s1"><script src="fran-showcase.js?v=20261004-s1"></script>
 </body>
 </html>

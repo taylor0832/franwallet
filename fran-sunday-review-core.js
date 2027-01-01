@@ -31,8 +31,27 @@
   const WHY = [[/three full weeks of saved sales/, "Franwallet needs three full weeks of saved sales to plan this store. Sales load every morning, so check back tomorrow."], [/labor cost or labor goal/, "This store has no labor goal or labor cost saved. An owner can add them under Set up."],
     [/schedule for this week has not been read/, "Published shifts are not in yet. The When I Work schedule is read about four weeks ahead, so they fill in by themselves."], [/schedule was last read/, "The When I Work schedule has not been read lately, so shifts may have changed. Choose Refresh to check again."], [/marked closed/, "Every day of this week is marked closed, so there is nothing to plan."]];
   /** The drafting rules measure a week against a limit: what its sales pay for, minimum crew or the saved maximum. Screens name that limit. */
-  const draftOf = (s, choice) => { const d = D.draftWeek(s, choice), limit = { minimum: "minimum crew", maximum: "this store’s maximum" }[d.guide?.rule] || "what its sales pay for", say = (t) => t.replace(/the guide\b/g, limit);
-    return { ...d, reasons: (d.reasons || []).map(say), ...(d.options ? { options: d.options.map((o) => ({ ...o, label: say(o.label) })) } : {}) }; };
+  const named = (d) => { const limit = { minimum: "minimum crew", maximum: "this store’s maximum" }[d.guide?.rule] || "what its sales pay for", say = (t) => t.replace(/the guide\b/g, limit), seen = {};
+    // The rules can offer two choices under one key. Each gets its own here, so a press always means the button that was pressed.
+    return { ...d, reasons: (d.reasons || []).map(say), ...(d.options ? { options: d.options.map((o) => { const n = (seen[o.key] = (seen[o.key] || 0) + 1); return { ...o, key: n > 1 ? o.key + "_" + n : o.key, label: say(o.label) }; }) } : {}) }; };
+  const draftOf = (s, choice) => {
+    const d = named(D.draftWeek(s, choice)), o = d.options?.find((x) => x.key === choice?.option); if (!o) return d;
+    if (choice.days || d.group !== "judgment" || (d.picked && String(d.picked.days) === String(o.days))) return { ...d, picked: d.picked && o };
+    return { ...d, picked: o, edited: false, days: o.days, hours: o.hours, percent: o.percent, budget: Math.max(s.this_week.minimum_hours, Math.round(o.hours * 10) / 10), light: d.recent !== null && o.hours < d.recent * (1 - D.LIMITS.light / 100) - 1e-9 };
+  };
+  const meets = (s, o) => o.percent !== null && o.percent <= s.goal_percent + 0.05;
+  /** How a store's choices sit against its labor goal, when the buttons alone do not say it. */
+  function advice(s, d) {
+    const all = d.options.filter((o) => o.percent !== null), goal = hours(s.goal_percent) + "% goal", top = d.options[0], hit = all.find((o) => meets(s, o)); if (!all.length) return "";
+    if (!hit) return "No choice reaches the " + goal + (d.guide.rule === "minimum" ? ", because minimum crew costs more than these sales pay for." : ".");
+    return top.key === "move" && !meets(s, top) && hit.hours < top.hours ? "Moving hours comes first because it keeps the total already published. Reaching the " + goal + " takes " + hours(top.hours - hit.hours) + " more hours off the schedule." : "";
+  }
+  /** What sets one choice apart: it meets the goal when others do not, or the day that differs most from a choice with the same hours. */
+  function optionNote(s, d, o) {
+    const all = d.options.filter((x) => x.percent !== null), twin = d.options.find((x) => x !== o && !x.closed && !o.closed && Math.abs(x.hours - o.hours) < 0.05);
+    if (twin) { const gap = o.days.map((h, i) => Math.abs(h - twin.days[i])), i = gap.indexOf(Math.max(...gap)); return s.this_week.days[i].day + " gets " + hours(o.days[i]); }
+    return meets(s, o) && all.some((x) => !meets(s, x)) ? "meets the " + hours(s.goal_percent) + "% goal" : "";
+  }
   const explain = (reasons) => WHY[0][0].test(reasons.join(" ")) && WHY[2][0].test(reasons.join(" ")) ? "This week is too far ahead to plan. It fills in by itself about three weeks before it starts." : reasons.map((r) => (WHY.find(([re]) => re.test(r)) || [0, r])[1]).join(" ");
   const statusOf = (d) => d.group === "approved" ? "Approved" : d.group === "missing" ? explain(d.reasons) : d.group === "waiting" ? "Waiting on your answer" : d.group === "judgment" && !d.picked && !d.edited ? "Your choice: " + [...new Set(d.options.map((o) => hours(o.hours)))].join(" or ") : "Ready to approve";
   /** One sentence on where a store's week stands. */
@@ -166,5 +185,5 @@
     if (!was || search || /error_code=/.test(hash) || !/^\d{4}-\d{2}-\d{2}$/.test(was.week || "") || !(now - was.at >= 0 && now - was.at <= 36e5)) return null;
     return "?view=payroll&labor=1&week=" + was.week + "&review=1";
   }
-  globalThis.FranSundayReviewCore = { draftOf, afterSignIn, grouped, figures, weekRows, explain, storeLine, blank, byNeed, choices, clear, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
+  globalThis.FranSundayReviewCore = { draftOf, advice, optionNote, afterSignIn, grouped, figures, weekRows, explain, storeLine, blank, byNeed, choices, clear, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
 })();

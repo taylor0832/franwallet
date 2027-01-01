@@ -62,3 +62,6 @@ test('the balance is shown as the bank gave it, with later money named apart', a
   const api = demo(today), { host, press } = await page({ ...api, check: async (s) => { const a = await api.check(s);return s === 's1' ? { ...a, check: { ...a.check, saved_balance: 5600, since_balance: { deposits: 600, payments: 0 } } } : s === 's2' ? { ...a, check: { ...a.check, not_from_today: true } } : a; } });
   press('draft', { id: 'c1' });assert.match(host.innerHTML, /Bank balance \$5,600, read today\. Since then the bank shows \$600 in\./);assert.match(host.innerHTML, /from Dec 30, not today/);
 });
+test('a store closed for good is not asked for a cash floor', async () => {
+  const api = demo(today), { host, press } = await page({ ...api, check: async (s) => s === 's2' ? { closed: true } : api.check(s) });press('setup', { id: 'c1' });assert.match(host.innerHTML, /name="floor-s1"/);assert.ok(!/Northside/.test(host.innerHTML));
+});

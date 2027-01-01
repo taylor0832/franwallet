@@ -42,8 +42,10 @@ function byDay(parts, until) {
   for (const p of parts) { let left = p.cents;for (const b of p.need?.by || []) { const c = Math.min(left, b.cents);add(b.date, c);left -= c; }add(p.need?.by?.at(-1)?.date || until, left); }
   return [...days].sort(([a], [b]) => a < b ? -1 : 1).map(([date, c]) => ({ date, cents: c }));
 }
+/** A company's stores without the ones closed for good. */
+const running = (co, x) => co.stores.filter((s) => !x.checks[s.id]?.closed);
 function plan(co, x, amounts = {}) {
-  const until = plus(x.today, x.days), rows = co.stores.filter((s) => !x.checks[s.id]?.closed).map((s) => { const got = x.checks[s.id], check = got?.check, n = got?.error ? { unknown: true } : need({ check, floor: s.floor_cents ?? 0, bills: x.bills.filter((b) => b.wallet_id === s.id), until, onTheWay: check ? coming(co.calls, s.id, check.as_of || x.today) : 0 });return { ...s, waiting: !got, need: n, cents: amounts[s.id] ?? n.short ?? 0 }; });
+  const until = plus(x.today, x.days), rows = running(co, x).map((s) => { const got = x.checks[s.id], check = got?.check, n = got?.error ? { unknown: true } : need({ check, floor: s.floor_cents ?? 0, bills: x.bills.filter((b) => b.wallet_id === s.id), until, onTheWay: check ? coming(co.calls, s.id, check.as_of || x.today) : 0 });return { ...s, waiting: !got, need: n, cents: amounts[s.id] ?? n.short ?? 0 }; });
   const asked = rows.filter((r) => r.cents > 0), total = sum(asked, (r) => r.cents);
   return { until, rows, asked, total, days: byDay(asked, until), shares: whole(co.owners) && total ? split(total, co.owners) : [], unknown: rows.filter((r) => !r.waiting && r.need.unknown), waiting: rows.some((r) => r.waiting), ready: whole(co.owners) && rows.every((r) => known(r.floor_cents)) };
 }
@@ -88,9 +90,9 @@ function draftHtml(co, x, ui) {
     ${apart.length ? `<section><h2>Not in these amounts</h2><p class="fcc-quiet">No reliable date or amount yet. Add money above if one is coming.</p>${lines(apart.map((r) => [short(r.name), '', r.need.apart.join(', ')]))}</section>` : ''}
     ${oops(ui)}<div class="fcc-acts"><button class="fcc-btn go" ${p.total ? '' : 'disabled'}>Save this call</button><span class="fcc-quiet">Nobody gets a message.</span></div></form>`);
 }
-function setupHtml(co, ui) {
+function setupHtml(co, x, ui) {
   const f = ui.form, total = sum(f.owners, (o) => Number(o.percent) || 0);
-  return wrap(`${back()}<h1 tabindex="-1">${E(short(co.name))}</h1><form data-c-form="setup"><section><h2>Lowest cash each store should have</h2><ul class="fcc-stores">${co.stores.map((s) => `<li><label><span><b>${E(short(s.name))}</b></span><input inputmode="decimal" name="floor-${E(s.id)}" aria-label="Cash floor for ${E(short(s.name))}" value="${E(f.floors[s.id] ?? '')}" placeholder="Amount"></label></li>`).join('')}</ul></section>
+  return wrap(`${back()}<h1 tabindex="-1">${E(short(co.name))}</h1><form data-c-form="setup"><section><h2>Lowest cash each store should have</h2><ul class="fcc-stores">${running(co, x).map((s) => `<li><label><span><b>${E(short(s.name))}</b></span><input inputmode="decimal" name="floor-${E(s.id)}" aria-label="Cash floor for ${E(short(s.name))}" value="${E(f.floors[s.id] ?? '')}" placeholder="Amount"></label></li>`).join('')}</ul></section>
     <section><h2>Owners and their shares</h2>${f.owners.map((o, i) => `<div class="fcc-owner"><label>Name<input name="name-${i}" maxlength="80" autocomplete="off" value="${E(o.name)}"></label><label>Percent<input name="percent-${i}" inputmode="decimal" autocomplete="off" value="${E(o.percent)}"></label></div>`).join('')}<div class="fcc-acts">${B('owner', 'Add another owner')}<span data-sum>${sumText(total)}</span></div></section>
     <section><h2>Where the shares come from</h2><label class="fcc-one">The signed document, or who confirmed it<input name="source" maxlength="200" autocomplete="off" value="${E(f.source)}"></label></section>${oops(ui)}<div class="fcc-acts"><button class="fcc-btn go">Save</button></div></form>`);
 }
@@ -113,7 +115,7 @@ const plainError = (e) => { const code = Object.keys(SAY).find((k) => String(e?.
 function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID() }) {
   const x = { today: today(), days: DAYS, demo, companies: [], bills: [], checks: {} }, ui = { at: 'list', amounts: {}, typing: {}, problem: '' };let scope = null, ticket = 0, busy = false, loaded = 0;
   const co = () => x.companies.find((c) => c.id === ui.id || c.calls.some((k) => k.id === ui.id)), call = () => co()?.calls.find((k) => k.id === ui.id), share = () => call()?.shares.find((s) => s.id === ui.share);
-  const html = () => { const c = co();return ui.at === 'draft' && c ? draftHtml(c, x, ui) : ui.at === 'setup' && c ? setupHtml(c, ui) : ui.at === 'receive' && share() ? receiveHtml(share(), x, ui) : ui.at === 'call' && call() ? callHtml(c, call(), x, ui) : listHtml(x, ui); };
+  const html = () => { const c = co();return ui.at === 'draft' && c ? draftHtml(c, x, ui) : ui.at === 'setup' && c ? setupHtml(c, x, ui) : ui.at === 'receive' && share() ? receiveHtml(share(), x, ui) : ui.at === 'call' && call() ? callHtml(c, call(), x, ui) : listHtml(x, ui); };
   const paint = (move) => { host.innerHTML = html();if (move) { window.scrollTo?.(0, 0);host.querySelector('h1')?.focus({ preventScroll: true }); } };
   const show = (at, o = {}) => { Object.assign(ui, { at, problem: '', copied: '', copyText: '', keep: null }, o);paint(true); };
   const take = (v) => { x.companies = (v.companies || []).filter((c) => c.stores.length && (!scope || c.id === scope || c.stores.some((s) => s.id === scope)));x.bills = v.bills || []; };
@@ -124,7 +126,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
     } catch (e) { if (mine !== ticket) return;loaded = 0;host.innerHTML = wrap(`<h1 tabindex="-1">Capital calls</h1><p class="fcc-late" role="alert">${E(plainError(e).message)}</p><div class="fcc-acts">${B('again', 'Try again')}</div>`); }
   };
   const save = async (name, args, then) => { if (busy) return;busy = true;host.querySelectorAll('button').forEach((b) => { b.disabled = true; });ui.problem = '';try { take(await api.save(name, args));busy = false;then(); } catch (e) { busy = false;ui.problem = plainError(e).message;paint(); } };
-  const keepForm = () => { const f = host.querySelector('[data-c-form=setup]');if (f) { const d = Object.fromEntries(new FormData(f));for (const s of co().stores) ui.form.floors[s.id] = d['floor-' + s.id];ui.form.owners = ui.form.owners.map((_, i) => ({ name: d['name-' + i], percent: d['percent-' + i] }));ui.form.source = d.source; } };
+  const keepForm = () => { const f = host.querySelector('[data-c-form=setup]');if (f) { const d = Object.fromEntries(new FormData(f));for (const s of running(co(), x)) ui.form.floors[s.id] = d['floor-' + s.id];ui.form.owners = ui.form.owners.map((_, i) => ({ name: d['name-' + i], percent: d['percent-' + i] }));ui.form.source = d.source; } };
   const wrong = (e) => { ui.problem = e.message;paint(); };
   const acts = {
     again: refresh, list: () => show('list'), back: () => show('call'), days: (b) => { x.days = +b.dataset.n;paint(); }, call: (b) => show('call', { id: b.dataset.id }), receive: (b) => show('receive', { share: b.dataset.id, key: uuid() }),
@@ -136,7 +138,7 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   };
   const forms = {
     setup: () => { keepForm();const f = ui.form, own = f.owners.filter((o) => String(o.name).trim() || String(o.percent).trim());let floors;
-      try { floors = co().stores.map((s) => { const c = typed(f.floors[s.id], 'the cash floor');if (c === null) throw Error(`Enter the lowest cash for ${short(s.name)}. Use 0 if it has none.`);return { wallet_id: s.id, floor_cents: c }; });if (own.some((o) => !String(o.name).trim() || !/^\d{1,3}(\.\d{1,4})?$/.test(String(o.percent).trim()) || !(Number(o.percent) > 0))) throw Error(SAY.OWNER_INVALID);if (!whole(own)) throw Error(SAY.NOT_100);if (!f.source.trim()) throw Error(SAY.SOURCE_NEEDED); } catch (e) { return wrong(e); }
+      try { floors = running(co(), x).map((s) => { const c = typed(f.floors[s.id], 'the cash floor');if (c === null) throw Error(`Enter the lowest cash for ${short(s.name)}. Use 0 if it has none.`);return { wallet_id: s.id, floor_cents: c }; });if (own.some((o) => !String(o.name).trim() || !/^\d{1,3}(\.\d{1,4})?$/.test(String(o.percent).trim()) || !(Number(o.percent) > 0))) throw Error(SAY.OWNER_INVALID);if (!whole(own)) throw Error(SAY.NOT_100);if (!f.source.trim()) throw Error(SAY.SOURCE_NEEDED); } catch (e) { return wrong(e); }
       save('capital_save_setup', { p_company: co().id, p_floors: floors, p_owners: own.map((o) => ({ name: o.name.trim(), percent: String(o.percent).trim() })), p_source: f.source.trim() }, () => show('list')); },
     start: (f) => { const c = co();try { readAmounts(f); } catch (e) { return wrong(e); }const p = plan(c, x, ui.amounts);if (!p.total) return wrong(Error('Enter an amount for at least one store.'));
       save('capital_start_call', { p_id: ui.key, p_company: c.id, p_stores: p.asked.map((r) => ({ wallet_id: r.id, amount_cents: r.cents, needed_by: r.need.by?.[0]?.date || p.until, basis: r.need.unknown ? {} : { balance_cents: r.need.balance, as_of: r.need.as_of, floor_cents: r.floor_cents, lowest_cents: r.need.low.left, lowest_on: r.need.low.date, items: r.need.items } })), p_shares: p.shares.map((s) => ({ name: s.name, amount_cents: s.amount_cents })), p_bills: p.asked.flatMap((r) => r.need.bills || []) }, () => show('call', { id: ui.key })); },

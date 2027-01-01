@@ -90,7 +90,7 @@
         },
         {
           "heading": "Questions before you start?",
-          "html": "<p><a href=\"/franchise-entity-setup/questions/\">Read the answers on one page</a>: LLC or corporation, what is not included, the EIN, registered agents and what to decide with your advisors first.</p>"
+          "html": "<p><a href=\"/franchise-entity-setup/questions/\">Read the answers on one page</a>: LLC or corporation, what is not included, the EIN, registered agents and what to decide first.</p>"
         }
       ],
       "related": [
@@ -114,7 +114,8 @@
         "href": "/wallet?intent=new&start=company",
         "label": "Start company setup"
       },
-      "widget": "price"
+      "widget": "price",
+      "lede": "$297 plus your state’s filing fee. Pick your state to see your total."
     },
     {
       "slug": "franchise-entity-setup/questions",
@@ -123,20 +124,20 @@
       "description": "Plain answers before you form an LLC or corporation for your franchise: which structure, what the $297 covers, what is not included, the EIN and registered agents.",
       "sections": [
         {
-          "heading": "Start with the decisions that affect the paperwork",
-          "html": "<ol><li>Confirm the proposed owners, operating state and legal entity type with your advisors.</li><li>Check how your franchisor, landlord and lender need the entity to appear on their documents.</li><li>Keep proposed names separate from a name approved by the state.</li><li>Review the filing provider, registered-agent arrangement, fees and ongoing obligations.</li><li>After formation, retain the official approval before moving to the applicable EIN, banking and registration tasks.</li></ol>"
+          "heading": "What should I decide before I start?",
+          "html": "<ol><li>Who the owners are, which state you will operate in, and whether you want an LLC or a corporation. Ask your attorney or accountant if you are unsure.</li><li>The exact company name your franchisor, landlord and lender expect to see on their paperwork.</li><li>A name is only yours once the state approves it, so hold off on signs and bank forms until then.</li><li>Who your registered agent will be, and what it costs each year.</li><li>Once the state approves your company, save the approval. You need it to get your EIN and open your bank account.</li></ol>"
         },
         {
-          "heading": "LLC formation and incorporation are different choices",
-          "html": "<p>An LLC and a corporation are state-law entity structures. Incorporation ordinarily refers to creating a corporation; forming an LLC is a different filing. A federal tax election is another decision. FranWallet helps organize the information, while your attorney or tax advisor helps you choose the structure for your circumstances.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare incorporation and LLC formation</a> before you choose.</p>"
+          "heading": "Is an LLC the same as a corporation?",
+          "html": "<p>No. They are two different kinds of company, and each has its own state filing. How the company is taxed is a separate choice you make later. FranWallet keeps your details in order. Your attorney or accountant helps you pick what fits you.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare an LLC and a corporation</a> before you choose.</p>"
         },
         {
           "heading": "What is not included?",
-          "html": "<ul><li>An EIN, which the IRS issues</li><li>Tax elections, such as S corporation treatment</li><li>Licenses, permits and DBA registration</li><li>A business mailing address</li></ul><p>Your wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
+          "html": "<ul><li>An EIN. It is free from the IRS, and you apply yourself</li><li>Tax choices, such as being taxed as an S corporation</li><li>Licenses, permits and a DBA</li><li>A business mailing address</li></ul><p>Your Wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
         },
         {
-          "heading": "Keep the setup record useful after opening",
-          "html": "<p>Save the approved legal name and state documents with your business records. Keep the EIN confirmation, governing documents, bank information and professional contacts available to the people you authorize. As you add another location, check its entity and account arrangements rather than copying the first store without review.</p>"
+          "heading": "What should I keep after the state approves my company?",
+          "html": "<p>Save the approved company name and the state’s documents in your Wallet. Keep your EIN letter, operating agreement or bylaws, bank details and your advisors’ contacts where the people you trust can find them. Opening a second location? Check whether it needs its own company and accounts before you copy the first.</p>"
         }
       ],
       "related": [
@@ -181,8 +182,8 @@
           "Yes. You can name your own agent during setup. The price is the same, and there is no yearly registered agent renewal from FranWallet."
         ],
         [
-          "Is the EIN the same as incorporation?",
-          "No. An EIN is a federal tax identification number. State formation and federal tax identification are separate steps."
+          "Is an EIN the same as forming a company?",
+          "No. An EIN is a tax ID number from the IRS. You form the company with your state first, then apply for the EIN."
         ]
       ],
       "image": null,

@@ -5,7 +5,7 @@ if(box){const row=box.querySelector('.fw-price-states'),out=box.querySelector('.
   const money=v=>/^\$[\d.,]+$/.test(v||'');
   for(const [name,p] of Object.entries(d.states)){const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed','false');
    b.onclick=()=>{row.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-    out.replaceChildren();const big=document.createElement('strong');big.textContent=(money(p.llc)?p.llc:'Not open yet')+' in total';out.append(big,document.createTextNode(' for an LLC in '+name+', state fee included. '+(money(p.corporation)?'A corporation is '+p.corporation+'.':'Corporation checkout is not open here yet.')+' Prices as of '+d.as_of+'.'));
+    out.replaceChildren();const big=document.createElement('strong');big.textContent=(money(p.llc)?p.llc:'Not open yet')+' in total';out.append(big,document.createTextNode(' for an LLC in '+name+', state fee included. '+(money(p.corporation)?'A corporation is '+p.corporation+'.':'We can only do LLCs in '+name+' today.')+' Prices as of '+d.as_of+'.'));
     go.textContent='Start your '+name+' company'};
    row.append(b)}
   const other=document.createElement('button');other.type='button';other.textContent='Another state';other.setAttribute('aria-pressed','false');

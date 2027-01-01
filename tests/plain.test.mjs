@@ -35,3 +35,10 @@ test('the wallet loads the pass after the page scripts it tidies up', () => {
   assert.match(page, /fran-plain\.css\?v=[\w-]+"><script src="fran-plain\.js\?v=[\w-]+"/);
   assert.ok(page.indexOf('fran-plain.js') > page.indexOf('fran-open.js'));
 });
+
+test('our own “snapshot” and “evidence” wording is said plainly; other uses are left alone', () => {
+  const w = box.FranPlain.words;
+  assert.equal(w('3 of 8 evidence areas current'), '3 of 8 records up to date');assert.equal(w('Evidence readiness'), 'Records ready');
+  assert.equal(w('3 deposit accounts · saved snapshot'), '3 deposit accounts · saved balance');assert.equal(w('What evidence is missing for a lender?'), 'What records are missing for a lender?');
+  for (const t of ['Evidence of insurance.pdf', 'Snapshot of the patio', 'records from Monday']) assert.equal(w(t), t);
+});

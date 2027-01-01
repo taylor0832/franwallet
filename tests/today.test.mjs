@@ -194,3 +194,21 @@ test('the newest email comes first, then the answer, then what came before', asy
   const out = page({ mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } });
   const at = ['data-act="m_reply"', 'NEWEST', 'data-form="mail"', 'Earlier in this conversation', 'OLDEST'].map((x) => out.indexOf(x));assert.ok(at.every((n, i) => n > 0 && (!i || n > at[i - 1])), at.join());
 });
+
+test('each waiting task offers what it needs next, not only Done', async () => {
+  const v = await demo()({ action: 'view' }), base = { ...v.first[0], due_on: null, reply: null, source_url: null, source_label: null }, first = { ...base, id: 'a', title: 'First' };
+  const page = html({ ...v, first: [first, { ...base, id: 'b', title: 'Answer Ben', reply: { provider: 'slack', to: 'x', label: 'Ben', text: 'Yes' } }, { ...base, id: 'c', title: 'Read it', source_url: 'https://example.com/m' }], more: [{ ...base, id: 'd', title: 'Plain' }], later: [] }, ui()), then = page.slice(page.indexOf('>Then<')), of = (id) => then.slice(then.indexOf(`data-task="${id}"`)).split('</li>')[0];
+  assert.match(of('b'), /data-act="reply"/);assert.match(of('c'), /href="https:\/\/example.com\/m"[^>]*>Open message/);assert.match(of('d'), /data-act="done"/);
+});
+
+test('a task about getting in touch opens with a message written from the task alone', () => {
+  const { starter, pickDay } = window.FranDesk.core, of = (title, x) => starter({ title, ...x });
+  const a = of('Call the insurance broker about the general liability renewal');assert.match(a.text, /the general liability renewal/);assert.match(a.text, /renewal documents/);
+  assert.match(of('Pick a repair quote').text, /\[which one\]/);assert.equal(of('Pick a repair quote').pick, true);
+  assert.match(of('Call Sam about the freezer').text, /following up on the freezer/);
+  for (const t of ['Post the schedule', 'Callback list', '', 'Asked for it']) assert.equal(of(t), null, t);assert.equal(of('Call Sam', { reply: {} }), null);
+});
+test('a due date is buttons, and a date of its own shows as one', () => {
+  const { pickDay } = window.FranDesk.core, out = pickDay('2026-12-29', '2027-01-06');assert.match(out, /data-when="2026-12-30"[^>]*>Tomorrow/);assert.match(out, /data-when="2027-01-04"[^>]*>Next Monday/);assert.match(out, /data-when="2027-01-06" aria-pressed="true">Wed, Jan 6/);assert.match(out, /value="2027-01-06" hidden/);
+  assert.ok(!pickDay('2027-01-03').includes('Next Monday'));assert.equal((pickDay('2026-12-29').match(/aria-pressed="true"/g) || []).length, 1);
+});

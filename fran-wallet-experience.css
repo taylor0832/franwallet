@@ -917,3 +917,7 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .wallet-records-list>div.wallet-freshness{padding:16px 18px}.wallet-records-list>div.wallet-freshness>.wallet-badge{margin:0 0 8px}
 .wallet-records-list>div.wallet-freshness{display:block}
 #page-payroll .wallet-records-list>div.wallet-freshness{padding:16px 18px}#page-payroll .wallet-records-list>div.wallet-freshness>*{margin-left:0;margin-right:0}.wallet-records-list>div.wallet-freshness h4 small{margin-left:0}#page-payroll>details[hidden]{display:none}
+
+/* The dashboard is for the figures; what needs doing is one line that opens Home. */
+#wallet-home .sx-to-home{display:flex;gap:16px;align-items:center;justify-content:space-between}#wallet-home .sx-to-home p{font-size:15px;color:#33504a}#wallet-home .sx-layout+.fj-home{margin-top:24px}
+@media(max-width:600px){#wallet-home .sx-to-home{display:grid}#wallet-home .wallet-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}#wallet-home .wallet-heading .fran-page-guide>button{width:44px;height:44px;padding:0 0 0 12px;overflow:hidden;white-space:nowrap;text-align:left;border-radius:22px}#wallet-home .wallet-heading .fran-page-guide>button span{margin-right:30px}}

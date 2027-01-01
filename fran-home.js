@@ -306,7 +306,9 @@ function attach() {
   /** The way back: shown on whichever page a piece of work led to, until the person is home again or closes it. */
   const crumb = () => { bar.hidden = !trail || at === 'home';if (!bar.hidden) bar.innerHTML = `<button type="button" class="fhm-btn plain" data-back>‹ Back to: ${E(trail.label)}</button><button type="button" class="fhm-btn plain" data-end aria-label="Close this bar">Close</button>`; };
   bar.onclick = (e) => { if (e.target.closest('[data-end]')) { trail = null;return crumb(); }if (!e.target.closest('[data-back]')) return;const t = trail;if (t.from && t.from !== wallet() && !isDemo) setActiveWallet(t.from);switchOn('home');if (t.at) view.open(t.at, t.kept); };
-  const old = window.switchTab;window.switchTab = function (route, ...a) { if (route === 'home' && !theirs()) route = 'dashboard';at = route;old(route, ...a);button.classList.toggle('active', route === 'home');button.setAttribute('aria-current', route === 'home' ? 'page' : 'false');crumb();if (route === 'home') { view.paint();readLedger(); } };
+  /** Home can be ready before the wallet has finished opening. The wallet's own first page, the dashboard, must not replace it then. */
+  let early = false;const starting = () => !!document.getElementById('view-wallet')?.classList.contains('hidden');
+  const old = window.switchTab;window.switchTab = function (route, ...a) { if (early && route === 'dashboard' && at === 'home') route = 'home';if (!starting()) early = false;if (route === 'home' && !theirs()) route = 'dashboard';at = route;old(route, ...a);button.classList.toggle('active', route === 'home');button.setAttribute('aria-current', route === 'home' ? 'page' : 'false');crumb();if (route === 'home') { view.paint();readLedger(); } };
   button.onclick = () => { trail = null;view.home();switchOn('home'); };
   /** The example can open on one job, so Today's example leads to the same place. */
   let want = isDemo ? asked.get('job') : null;
@@ -319,7 +321,7 @@ function attach() {
       const mineToSee = theirs();nav.prepend(button);button.hidden = !mineToSee;if (mineToSee) nav.hidden = false;window.FranDesk?.place?.();const label = nav.querySelector('[data-page=dashboard] span');if (label) label.textContent = mineToSee ? 'Dashboard' : 'Home';
       if (!mineToSee && at === 'home') switchOn('dashboard');desk();
       // Signing in opens Home once. A link that asked for another page keeps it, and so does the person's own choice afterwards.
-      if (mineToSee && landed !== person()) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);return switchOn('home'); } }soon();
+      if (mineToSee && landed !== person()) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);early = starting();return switchOn('home'); } }soon();
     });
   });
   window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });for (const e of ['fran:portfolio', 'fran:store-labor']) window.addEventListener(e, soon);window.addEventListener('fran:ledger', (e) => { ledger = e.detail;soon(); });window.addEventListener('fran:team', (e) => { if (team && e.detail?.items) { team = e.detail;soon(); } });window.addEventListener('fran:formation-status', soon);

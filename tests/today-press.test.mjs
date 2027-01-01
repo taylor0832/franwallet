@@ -42,7 +42,7 @@ async function signedIn(query = 'view=today') {
   });
   await page.goto(`${origin}/wallet.html?${query}`);
   const on = () => page.evaluate(() => ({ page: document.querySelector('.page.active')?.id, wallet: WALLET_ID, text: document.querySelector('.page.active')?.innerText || '' }));
-  return { page, sent, on, close: () => context.close(), today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
+  return { page, sent, on, close: () => context.close(), today: async () => { await page.waitForFunction(() => window.FranDesk && document.getElementById('page-today') && !document.getElementById('view-wallet').classList.contains('hidden'));await page.evaluate(() => window.switchTab('today'));await page.waitForSelector('#page-today.active [data-job]', { timeout: 15000 }); } };
 }
 const reach = (page, id) => page.waitForSelector(`#${id}.active`, { timeout: 8000 }).catch(async () => assert.fail(`${id} didn’t open: ${await page.evaluate(() => [...document.querySelectorAll('.page.active')].map((p) => p.id + ': ' + p.innerText.slice(0, 200)).join(' | '))}`));
 
@@ -77,6 +77,13 @@ test('Today and Home give the same count, and the first press still lands after 
     await s.page.evaluate(() => { for (const e of ['fran:portfolio', 'fran:home']) window.dispatchEvent(new Event(e)); });await s.page.waitForTimeout(150);
     await s.page.click('#page-today .fdk-lead [data-act="top"]');await reach(s.page, 'page-invoices');
   } finally { await s.close(); }
+});
+test('a link straight to Today lists every store’s jobs, and keeps them when the wallet reads its stores again', { skip }, async () => {
+  const s = await signedIn('today=1');try { await s.page.waitForSelector('#page-today.active [data-job="bank"]', { timeout: 15000 });assert.match(await s.page.textContent('#page-today .fdk-lead'), /1,234\.50/);assert.equal((await s.on()).page, 'page-today');
+    await s.page.evaluate(() => window.refreshLocation(true));await s.page.waitForTimeout(1200);assert.equal(await s.page.locator('#page-today [data-job="bank"]').count(), 1, 'still listed'); } finally { await s.close(); }
+});
+test('signing in lands on Home and stays there, however slowly the wallet opens', { skip }, async () => {
+  const s = await signedIn('');try { await s.page.waitForSelector('#page-home.active h1', { timeout: 15000 });await s.page.waitForTimeout(1200);assert.equal((await s.on()).page, 'page-home'); } finally { await s.close(); }
 });
 test('the made-up Today opens the same bill and the same job', { skip }, async () => {
   const s = await signedIn('today=demo');try {

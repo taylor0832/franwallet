@@ -23,6 +23,8 @@ function storeStarts(rows, today) {
   const line = (r, note, route, late) => ({ wallet: r.wallet.id, name: short(r.wallet), note, route, late });
   const bank = on.filter((r) => r.summary.bankAction).map((r) => line(r, `${r.summary.bankStatus || 'Needs a new sign-in'}${isDay(r.summary.bankDate) ? '. Last balance ' + nice(r.summary.bankDate) : ''}`, 'banking', true));
   add('bank', 90, bank, { title: `Reconnect the bank at ${at(bank.length)}`, why: 'Balances have stopped updating', late: true, say: 'These bank connections need someone to sign in again. Until then, the cash figure for these stores is old. Open one and follow the bank’s sign-in.', act: 'Reconnect', ask: ask('Which of my stores have a bank connection that needs attention, and how old is each balance?') });
+  const low = on.map((r) => ({ r, w: weekOfPay(r.summary.pay?.months) })).filter(({ r, w }) => tight(r.summary.cash, r.summary.bankDate, w, today)).sort((a, b) => a.r.summary.cash - b.r.summary.cash);
+  if (low.length) out.push({ ...SHORT, list: low.map(({ r, w }) => ({ ...line(r, `${money(Number(r.summary.cash))} in the bank. A week of payroll is about ${money(w.cost)}`, 'capital', true), here: true })), read: `Checked ${count(on.length, 'store')}`, title: `${low.length === 1 ? short(low[0].r.wallet) + ' has' : at(low.length)[0].toUpperCase() + at(low.length).slice(1) + ' have'} less than a week of payroll in the bank`, why: low.length === 1 ? `${money(Number(low[0].r.summary.cash))} on ${nice(low[0].r.summary.bankDate)}` : `${short(low[0].r.wallet)} has the least, ${money(Number(low[0].r.summary.cash))}`, say: 'Capital calls works out how much each store needs, by which day, and writes the message to the owners for you to send.', ask: ask('Which stores have less cash than their next payroll and the bills due this week, and how much does each one need? Don’t send anything.') });
   const payEnd = (s) => (s.pay?.months || []).map((m) => m.end).filter(isDay).sort().at(-1), pay = on.filter((r) => payEnd(r.summary) && -gap(payEnd(r.summary), today) > 10).map((r) => line(r, `On file through ${nice(payEnd(r.summary))}`, 'payroll'));
   add('payroll', 80, pay, { title: `Bring payroll up to date at ${at(pay.length)}`, why: 'Nothing on file for the last 10 days', say: 'The newest payroll on file for these stores is more than 10 days old, so labor cost for this month is short. Open one to add the latest report.', act: 'Open payroll', ask: ask('Which stores are missing recent payroll, and what is the last pay date on file for each?') });
   const plan = scheduleGaps(on, today);
@@ -45,10 +47,22 @@ function scheduleGaps(rows, today) {
   const start = move(weekStart(today), 7), end = move(start, 6);if (gap(start, today) > 3) return { start, list: [] }; // from Wednesday on
   return { start, list: rows.filter((r) => shifts(r, move(today, -14), move(today, -1)).hours > 0).map((r) => ({ r, w: shifts(r, start, end) })).filter(({ w }) => w.hours - w.posted > .5 || !w.hours).map(({ r, w }) => ({ wallet: r.wallet.id, name: short(r.wallet), note: w.hours ? `${Math.round(w.hours - w.posted)} of ${Math.round(w.hours)} hours not posted` : 'No shifts yet', route: 'payroll', late: false })) };
 }
+/** A week of payroll at the pace of the newest month on file, so a bank balance can be held against something real. */
+function weekOfPay(months) {
+  const m = (months || []).filter((q) => !q.partial && num(q.cost) !== null && isDay(q.start) && isDay(q.end) && -gap(q.start, q.end) >= 13).sort((a, b) => a.end.localeCompare(b.end)).at(-1);
+  return m ? { cost: Number(m.cost) / (1 - gap(m.start, m.end)) * 7, end: m.end } : null;
+}
+/** Only said when both figures exist and the balance is from the last few days: a missing balance is never a low one. */
+const tight = (cash, asOf, pay, today) => num(cash) !== null && pay && pay.cost > 0 && isDay(asOf) && -gap(asOf, today) <= 4 && -gap(pay.end, today) <= 75 && Number(cash) < pay.cost;
+const SHORT = { id: 'short', rank: 97, late: true, act: 'See what’s needed', route: 'capital', more: ['This compares the bank balance with the newest payroll on file. It doesn’t count money on its way in.'] };
 /** One store: the wallet model's own priorities, with where each came from. */
 const GOES = { finance: 'books', debt: 'debt', task: 'entity', payroll: 'payroll', insurance: 'insurance' }, OPEN = { books: 'Open accounting', debt: 'Open the debt schedule', entity: 'Open deadlines', payroll: 'Open payroll', insurance: 'Open insurance' };
 const plain = (t) => String(t ?? '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => `${nice(d)}, ${d.slice(0, 4)}`);
 const oneStarts = (name, list) => list.map((q) => ({ ...q, title: plain(q.title), finding: plain(q.finding), uncertainty: plain(q.uncertainty) })).map((p) => { const route = GOES[p.action] || 'dashboard';return { id: p.id, rank: p.rank, title: p.title, why: p.finding, late: p.rank >= 95, read: `Read ${p.source}`, say: p.finding, more: [p.uncertainty, p.outcome && 'Finished when you have: ' + p.outcome.charAt(0).toLowerCase() + p.outcome.slice(1)].filter(Boolean), route, act: OPEN[route] || 'Open', ask: ask(`For ${name}: ${p.title}. ${p.finding} Look at the records, tell me what they show and what is missing, and suggest the next step.`) }; });
+function oneShort(M, state, today) {
+  const cash = M.cash(state), dates = M.accounts(state).map((a) => a.synced).filter(isDay).map(day10).sort(), y = +today.slice(0, 4), pay = weekOfPay([y - 1, y].flatMap((n) => M.payroll(state, String(n)).months)), name = short(state.wallet);
+  return ['management', 'holding'].includes(state.wallet.wallet_type) || !tight(cash, dates[0], pay, today) ? [] : [{ ...SHORT, title: 'Less than a week of payroll in the bank', why: `${money(cash)} on ${nice(dates[0])}`, read: 'Read the bank balance and payroll', say: `There was ${money(cash)} in the bank on ${nice(dates[0])}. A week of payroll here is about ${money(pay.cost)}. Capital calls works out how much is needed, by which day, and writes the message to the owners for you to send.`, ask: ask(`For ${name}: is there enough cash for the next payroll and the bills due this week, and if not, how much is needed? Don’t send anything.`) }];
+}
 /** Business email and the person's own list. Email held back as private never shows here. */
 function deskStarts(box, mine, today) {
   // A lead sees what nobody has yet. Anyone else has only their own work here, so all of it counts.
@@ -59,7 +73,7 @@ function deskStarts(box, mine, today) {
 }
 /** Someone who runs stores gets their own work and the schedule. Banks, books and policies are other people's jobs, so they never show as something to do. */
 const RUNS = ['schedule'];
-const starts = (x) => [...(x.rows ? storeStarts(x.rows, x.today).filter((s) => !x.runs || RUNS.includes(s.id)) : []), ...(x.one ? oneStarts(x.one.name, x.one.list) : []), ...(x.setup || []), ...(x.desk || [])].sort((a, b) => b.rank - a.rank);
+const starts = (x) => [...(x.rows ? storeStarts(x.rows, x.today).filter((s) => !x.runs || RUNS.includes(s.id)) : []), ...(x.one ? [...oneStarts(x.one.name, x.one.list), ...(x.one.short || [])] : []), ...(x.setup || []), ...(x.desk || [])].sort((a, b) => b.rank - a.rank);
 
 // ---------- what stands out: a figure, what it means, and the page it came from ----------
 /** Every line names its period and how many stores it covers. A comparison uses only stores that finished both months. */
@@ -111,14 +125,19 @@ const about = (q, pages) => ABOUT.filter(([r, , re]) => re.test(q) && (r !== 'em
 
 // ---------- the page ----------
 const B = (act, label, cls = '', extra = '') => `<button type="button" class="fhm-btn ${cls}" data-h="${act}" ${extra}>${label}</button>`;
+/** The first thing, open on Home: what was found and the button that does it. With several stores, the button takes the one that needs it most. */
+function firstHtml(s) {
+  const l = s.list?.[0], more = (s.list?.length || 0) - 1;
+  return `<div class="fhm-first"><h3>${E(s.title)}</h3><p class="${s.late ? 'late' : ''}">${E(s.why)}</p>${s.say && s.say !== s.why ? `<p>${E(s.say)}</p>` : ''}<div class="fhm-acts">${B('go', E(l && !l.here ? `${s.act}: ${l.name}` : s.act), 'fhm-go', `data-id="${E(s.id)}"${l ? ' data-i="0"' : ''}`)}${B('start', more > 0 ? `See all ${s.list.length} stores` : 'More about this', 'plain', `data-id="${E(s.id)}"`)}</div></div>`;
+}
 function homeHtml(x, ui) {
-  const all = starts(x), now = all.filter((s) => !ui.off[s.id]), done = all.filter((s) => ui.off[s.id]?.to), see = sources(x), six = now.slice(0, 5), rest = now.length - six.length, notes = insights(x);
+  const all = starts(x), now = all.filter((s) => !ui.off[s.id]), done = all.filter((s) => ui.off[s.id]?.to), see = sources(x), first = now[0], six = now.slice(1, 5), rest = now.length - six.length - (first ? 1 : 0), notes = insights(x);
   const wait = x.loading ? `<li class="fhm-quiet" role="status">Reading your stores${x.total ? `, ${(x.rows || []).length} of ${x.total}` : ''}…</li>` : '';
   return `<div class="fhm ph-no-capture"><div class="fhm-top">${x.demo ? '<p class="fhm-quiet">Made-up stores. Nothing here is real.</p>' : ''}${x.preview ? `<p class="fhm-quiet">${E(x.preview)}</p>` : ''}<h1 tabindex="-1">What should we get started on today?</h1>
-    <form class="fhm-box" data-h-form="ask"><textarea name="q" rows="2" required maxlength="1500" aria-label="Ask a question" placeholder="Ask about ${x.here ? E(x.here.name) : 'a store'}, or say what you want done">${E(ui.q)}</textarea><div><span>Opens in your own Claude</span><button class="fhm-btn fhm-go">Ask</button></div></form></div>
-    <div class="fhm-two"><section aria-labelledby="fhm-ready"><h2 id="fhm-ready">Ready to start</h2><ul class="fhm-list">${six.map((s) => `<li><button type="button" data-h="start" data-id="${E(s.id)}"><b>${E(s.title)}</b><small class="${s.late ? 'late' : ''}">${E(s.why)}</small></button></li>`).join('')}${wait}${!now.length && !x.loading ? '<li class="fhm-quiet">Nothing is waiting in the records we can read.</li>' : ''}${done.map((s) => `<li class="fhm-quiet">${E(s.title)}. ${E(ui.off[s.id].to)} has it. ${B('undo', 'Show it here again', 'plain', `data-id="${E(s.id)}"`)}</li>`).join('')}</ul>
+    <form class="fhm-box" data-h-form="ask"><textarea name="q" rows="2" required maxlength="1500" aria-label="Ask a question" placeholder="Ask about ${x.here ? E(x.here.name) : 'a store'}, or say what you want done">${E(ui.q)}</textarea><div><span>Goes to your own Claude. No Claude? You’ll get the page with the figures.</span><button class="fhm-btn">Ask</button></div></form></div>
+    <div class="fhm-two"><section aria-labelledby="fhm-ready"><h2 id="fhm-ready">${first ? 'Start here' : 'Today'}</h2>${first ? firstHtml(first) : ''}${six.length ? '<h2 class="fhm-then">Then</h2>' : ''}<ul class="fhm-list">${six.map((s) => `<li><button type="button" data-h="start" data-id="${E(s.id)}"><b>${E(s.title)}</b><small class="${s.late ? 'late' : ''}">${E(s.why)}</small></button></li>`).join('')}${wait}${!now.length && !x.loading ? `<li class="fhm-quiet">${see.length ? `Nothing needs you right now. Fran checked your ${E(and(see))}.` : 'Nothing needs you right now.'}</li>` : ''}${done.map((s) => `<li class="fhm-quiet">${E(s.title)}. ${E(ui.off[s.id].to)} has it. ${B('undo', 'Show it here again', 'plain', `data-id="${E(s.id)}"`)}</li>`).join('')}</ul>
       ${rest > 0 || x.left ? `<div class="fhm-acts">${rest > 0 ? B('all', `See all ${now.length}`, 'plain') : ''}${x.left ? B('email', `${count(x.left, 'more email')} to handle`, 'plain') : ''}</div>` : ''}${x.failed ? `<p class="fhm-quiet">${count(x.failed, 'store')} couldn’t be read, so something may be missing.</p>` : ''}</section>
-    ${notes.length || !x.loading ? `<section aria-labelledby="fhm-boards"><h2 id="fhm-boards">What stands out</h2><ul class="fhm-list fhm-boards">${notes.map(([r, v, l, n]) => `<li><button type="button" data-h="board" data-route="${r}"><strong>${E(v)}</strong><b>${E(l)}</b>${n ? `<small>${E(n)}</small>` : ''}</button></li>`).join('') || '<li class="fhm-quiet">Your numbers show here once a bank or QuickBooks is connected.</li>'}</ul>${B('board', 'Open the dashboard', 'plain', 'data-route="dashboard"')}</section>` : ''}</div>${see.length ? `<p class="fhm-sees">Fran is reading your ${E(and(see))}.</p>` : ''}</div>`;
+    ${notes.length || !x.loading ? `<section aria-labelledby="fhm-boards"><h2 id="fhm-boards">What stands out</h2><ul class="fhm-list fhm-boards">${notes.map(([r, v, l, n]) => `<li><button type="button" data-h="board" data-route="${r}"><strong>${E(v)}</strong><b>${E(l)}</b>${n ? `<small>${E(n)}</small>` : ''}</button></li>`).join('') || '<li class="fhm-quiet">Your numbers show here once a bank or QuickBooks is connected.</li>'}</ul>${B('board', 'Open the dashboard', 'plain', 'data-route="dashboard"')}</section>` : ''}</div>${see.length && now.length ? `<p class="fhm-sees">Fran is reading your ${E(and(see))}.</p>` : ''}</div>`;
 }
 const allHtml = (x, ui) => { const now = starts(x).filter((s) => !ui.off[s.id]);return `<div class="fhm ph-no-capture"><div class="fhm-col">${B('home', '‹ Home', 'plain')}<h1 tabindex="-1">${count(now.length, 'thing')} ready to start</h1><ul class="fhm-list">${now.map((s) => `<li><button type="button" data-h="start" data-id="${E(s.id)}"><b>${E(s.title)}</b><small class="${s.late ? 'late' : ''}">${E(s.why)}</small></button></li>`).join('')}</ul></div></div>`; };
 function workHtml(s, x, ui) {
@@ -132,9 +151,9 @@ function workHtml(s, x, ui) {
 }
 const awayHtml = () => `<div class="fhm-result" role="status"><h2>Press send in Claude</h2><p>Your question is typed in for you. Claude needs FranWallet connected under this sign-in, and the answer shows there.</p>${B('copy', 'Claude didn’t open? Copy the question')}</div>`;
 function askedHtml(x, ui) {
-  const near = about(ui.q, { email: !!x.box, all: !!x.rows });
-  return `<div class="fhm ph-no-capture"><div class="fhm-col">${B('home', '‹ Home', 'plain')}<h1 class="fhm-mine" tabindex="-1">${E(ui.q)}</h1><div class="fhm-fran"><p>Your own Claude can answer this from your FranWallet records. It uses your Claude plan.</p><div class="fhm-acts"><a class="fhm-btn fhm-go" data-h="claude" href="${E(claudeLink(asking(x, ui.q)))}">Open it in Claude</a></div>${ui.away ? awayHtml() : ''}
-    ${near.length ? `<div class="fhm-give"><h2>Or look at the figures here</h2><div class="fhm-acts">${near.map(([r, l]) => B('board', l, '', `data-route="${r}"`)).join('')}</div></div>` : ''}${ui.copied ? `<p role="status">${E(ui.copied)}</p>` : ''}</div></div></div>`;
+  const found = about(ui.q, { email: !!x.box, all: !!x.rows }), near = found.length ? found : [['dashboard', 'Dashboard']];
+  return `<div class="fhm ph-no-capture"><div class="fhm-col">${B('home', '‹ Home', 'plain')}<h1 class="fhm-mine" tabindex="-1">${E(ui.q)}</h1><div class="fhm-fran"><p>Your own Claude can answer this from your FranWallet records, on your Claude plan. Without Claude, the figures are on the page below.</p><div class="fhm-acts"><a class="fhm-btn fhm-go" data-h="claude" href="${E(claudeLink(asking(x, ui.q)))}">Open it in Claude</a></div>${ui.away ? awayHtml() : ''}
+    ${near.length ? `<div class="fhm-give"><h2>Or see the figures here</h2><div class="fhm-acts">${near.map(([r, l]) => B('board', l, '', `data-route="${r}"`)).join('')}</div></div>` : ''}${ui.copied ? `<p role="status">${E(ui.copied)}</p>` : ''}</div></div></div>`;
 }
 const pageHtml = (x, ui) => { const s = ui.at && ui.kept;return s ? workHtml(s, x, ui) : ui.asked ? askedHtml(x, ui) : ui.all ? allHtml(x, ui) : homeHtml(x, ui); };
 
@@ -147,7 +166,7 @@ function mount(host, { data, go, give, today, store }) {
   const open = (id, kept) => { const s = starts(data()).find((o) => o.id === id) || kept;if (!s) return home();Object.assign(ui, { at: id, kept: s, asked: false, away: false, copied: '', problem: '' });paint(true); };
   const acts = {
     home, all: () => { ui.all = true;paint(true); }, start: (b) => open(b.dataset.id), email: () => go('email'), board: (b) => go(b.dataset.route, null, ui.asked ? ui.q : null),
-    go: (b) => { const s = ui.kept;if (s.run) return s.run();const  l = s.list?.[+b.dataset.i];return s.mail ? go('email', null, s.title, s.mail) : go(l?.route || s.route, l?.wallet, s.title); },
+    go: (b) => { const s = b.dataset.id ? starts(data()).find((o) => o.id === b.dataset.id) : ui.kept;if (!s) return home();if (s.run) return s.run();const  l = s.list?.[+b.dataset.i];return s.mail ? go('email', null, s.title, s.mail) : go(l?.route || s.route, l?.here ? null : l?.wallet, s.title); },
     later: () => { ui.off[ui.at] = { until: new Date(Date.parse(today()) + DAY).toISOString().slice(0, 10) };keep();paint(true); }, undo: (b) => { const o = ui.off[b.dataset.id];delete ui.off[b.dataset.id];keep();ui.problem = o?.to ? `It’s still on the to-do list for ${o.to}.` : '';paint(true); },
     give: async (b) => { const p = data().people.find((q) => q.id === b.dataset.id), s = ui.kept;if (ui.busy) return;ui.busy = true;ui.problem = '';try { await give(s, p);ui.off[s.id] = { to: p.name, until: new Date(Date.parse(today()) + 4 * DAY).toISOString().slice(0, 10) };keep(); } catch { ui.problem = 'That didn’t go on the list. Try again in a minute.'; }ui.busy = false;if (ui.kept === s) paint(true); },
     claude: () => { setTimeout(() => { ui.away = true;paint(); }, 400); }, copy: async () => { try { await navigator.clipboard.writeText(ui.kept?.ask || asking(data(), ui.q));ui.copied = 'Copied. Paste it into Claude.'; } catch { ui.copied = 'Copying didn’t work. Select your question above instead.'; }if (ui.kept) ui.problem = ui.copied;paint(); },
@@ -195,7 +214,7 @@ function attach() {
     const w = everyone() ? null : list().find((q) => q.id === wallet());if (w) x.here = { name: short(w), parent: ['management', 'holding'].includes(w.wallet_type) };
     if (everyone()) { const p = window.FranPortfolio?.peek?.() || { rows: [], loading: true, total: 0 };return { ...x, rows: p.rows, loading: p.loading, total: p.total, failed: p.loading ? 0 : p.rows.filter((r) => r.error).length }; }
     if (!state) return { ...x, loading: true };
-    const r = state.records || [];x.setup = setup();x.one = { name: short(state.wallet), list: M ? M.priorities(state, life, x.today) : [], insights: M ? oneInsights(M, state, x.today) : [], sources: [(state.banks || []).length && 'bank accounts', (state.books || []).length && 'QuickBooks', r.some((q) => q.kind === 'payroll') && 'payroll', r.some((q) => q.kind === 'document') && 'saved files'].filter(Boolean) };return x;
+    const r = state.records || [];x.setup = setup();x.one = { name: short(state.wallet), list: M ? M.priorities(state, life, x.today) : [], short: M ? oneShort(M, state, x.today) : [], insights: M ? oneInsights(M, state, x.today) : [], sources: [(state.banks || []).length && 'bank accounts', (state.books || []).length && 'QuickBooks', r.some((q) => q.kind === 'payroll') && 'payroll', r.some((q) => q.kind === 'document') && 'saved files'].filter(Boolean) };return x;
   };
   const switchOn = (route) => window.switchTab(route);
   const go = (route, id, label, mail) => { trail = label ? { label, from: wallet(), at: view.ui.at, kept: view.ui.kept } : null;if (id && !isDemo && id !== wallet()) setActiveWallet(id);if (mail && window.FranDesk?.openMail) window.FranDesk.openMail(mail);else switchOn(route); };
@@ -219,5 +238,5 @@ function attach() {
   });
   window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });window.addEventListener('fran:portfolio', soon);window.addEventListener('fran:formation-status', soon);
 }
-window.FranHome = { mount, demo, core: { starts, storeStarts, oneStarts, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
+window.FranHome = { mount, demo, core: { starts, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
 })();

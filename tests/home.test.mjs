@@ -73,3 +73,15 @@ test('a question asked inside one wallet names it; across all stores it does not
   assert.match(sent({ name: 'A & B Management', parent: true }), /This is about A & B Management, which is a company, not a store\./);
   assert.match(pageHtml(x({ here: { name: 'Lakeview' } }), ui()), /placeholder="Ask about Lakeview, or say what you want done"/);
 });
+
+test('the first thing is open on Home, with the button that does it; the rest follow', () => {
+  const html = pageHtml(x(), ui()), first = html.slice(html.indexOf('fhm-first'), html.indexOf('fhm-then'));
+  assert.match(html, /Start here/);assert.match(first, /data-h="go"[^>]*>Reconnect: Northside</);assert.equal(html.split('Reconnect the bank at one store').length, 2, 'said once');assert.equal((html.match(/fhm-go/g) || []).length, 1, 'one main button');
+});
+test('a store with less than a week of payroll in the bank is offered with the work, and never guessed', () => {
+  const rows = demo(today), s = rows[2].summary;s.cash = 480;s.pay = { months: [{ start: '2026-12-01', end: '2026-12-22', cost: 13500 }] };const low = () => storeStarts(rows, today).find((i) => i.id === 'short');
+  assert.equal(low().title, 'Eastgate has less than a week of payroll in the bank');assert.equal(low().route, 'capital');assert.match(low().list[0].note, /\$480 in the bank\. A week of payroll is about \$4,295/);
+  s.cash = null;assert.equal(low(), undefined);s.cash = 480;s.bankDate = '2026-12-10';assert.equal(low(), undefined, 'an old balance says nothing about today');s.bankDate = today;s.pay = { months: [] };assert.equal(low(), undefined);
+  s.pay = { months: [{ start: '2026-12-01', end: '2026-12-22', cost: 13500 }] };assert.ok(!/payroll in the bank/.test(pageHtml(x({ rows, runs: true }), ui())), 'not for someone who only runs stores');
+});
+test('with nothing to do, Home says what was checked', () => { const html = pageHtml({ today, one: { name: 'Lakeview', list: [], insights: [], sources: ['bank accounts', 'QuickBooks'] } }, ui());assert.match(html, /Nothing needs you right now\. Fran checked your bank accounts and QuickBooks\./); });

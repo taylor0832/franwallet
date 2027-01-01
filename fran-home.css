@@ -21,3 +21,5 @@
 .fhm-trail{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#fff;border:1px solid #cbd8d5;border-radius:12px;padding:2px 16px;margin:0 0 18px;position:sticky;top:8px;z-index:5}.fhm-trail[hidden]{display:none}
 @media(max-width:820px){.fhm-two{grid-template-columns:minmax(0,1fr);gap:34px;margin-top:34px}.fhm-stores button{padding:13px 16px}.fhm-trail{top:60px}}
 .fhm p.fhm-sees{margin-top:36px;text-align:center}
+
+.fhm-first{border:1.5px solid #bccbc8;border-radius:18px;background:#fff;padding:20px;display:grid;gap:8px;margin-top:10px}.fhm .fhm-first h3{font:600 19px/1.35 'DM Sans',sans-serif;color:var(--teal);margin:0;overflow-wrap:anywhere}.fhm-first p{font-size:15px}.fhm-first .fhm-acts{margin-top:8px}.fhm .fhm-two h2.fhm-then{margin:26px 0 0}

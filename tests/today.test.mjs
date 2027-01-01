@@ -194,3 +194,9 @@ test('the newest email comes first, then the answer, then what came before', asy
   const out = page({ mail: { id: 'm1', data, body: '', cc: [], to: data.people[0].email } });
   const at = ['data-act="m_reply"', 'NEWEST', 'data-form="mail"', 'Earlier in this conversation', 'OLDEST'].map((x) => out.indexOf(x));assert.ok(at.every((n, i) => n > 0 && (!i || n > at[i - 1])), at.join());
 });
+
+test('each waiting task offers what it needs next, not only Done', async () => {
+  const v = await demo()({ action: 'view' }), base = { ...v.first[0], due_on: null, reply: null, source_url: null, source_label: null }, first = { ...base, id: 'a', title: 'First' };
+  const page = html({ ...v, first: [first, { ...base, id: 'b', title: 'Answer Ben', reply: { provider: 'slack', to: 'x', label: 'Ben', text: 'Yes' } }, { ...base, id: 'c', title: 'Read it', source_url: 'https://example.com/m' }], more: [{ ...base, id: 'd', title: 'Plain' }], later: [] }, ui()), then = page.slice(page.indexOf('>Then<')), of = (id) => then.slice(then.indexOf(`data-task="${id}"`)).split('</li>')[0];
+  assert.match(of('b'), /data-act="reply"/);assert.match(of('c'), /href="https:\/\/example.com\/m"[^>]*>Open message/);assert.match(of('d'), /data-act="done"/);
+});

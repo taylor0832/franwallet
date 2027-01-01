@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
 vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData: class { [Symbol.iterator]() { return Object.entries(globalThis.__form)[Symbol.iterator](); } }, setTimeout }));
-const { mount, demo, core: { split, need, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const { mount, demo, core: { split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
 const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
 const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
 
@@ -109,4 +109,9 @@ test('a bill left out for having no date still shows what the bank last paid', a
 test('card charges still adding up say so, and a store with no rent listed is told to check', () => {
   const go = (lines) => plain(need({ check: check([step('2027-01-04', -100, [{ item: 'BILL card autopay', amount: 300 }])]), floor: 0, lines, until: '2027-01-13' })), bill = { item: 'BILL card autopay', date: '2027-01-04', label: 'Estimate', amount: 300, last_amount: 20, last_date: '2026-12-28', amount_status: 'so far', charges_from: '2026-12-28', charges_to: '2027-01-03', cash_out: true };
   const n = go([bill]);assert.equal(n.detail[0].from, 'Card charges so far, Dec 28 to Jan 3. More can be added');assert.equal(go([{ ...bill, amount_status: 'week not started' }]).detail[0].from, 'That week hasn’t started. Repeats the last payment, Dec 28');assert.ok(n.noRent);assert.ok(!go([bill, { item: 'Rent', date: '2027-01-31' }]).noRent);assert.ok(!go([]).noRent);
+});
+test('a heavy week of food and other spending is shown as extra, never added to the ask', () => {
+  const s = (date, left, other) => ({ ...step(date, left), other_spending_estimate: other }), co = { id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [{ id: 's', name: 'S', floor_cents: 0 }] };
+  const x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [co], checks: { s: { check: check([s('2027-01-04', -100, 200), s('2027-01-05', -400, 300), s('2027-01-13', -500, 100)]), lines: [] } } };
+  assert.equal(heavier([co], x), 25000, 'the first week only');assert.equal(plan(co, x).total, 50000);
 });

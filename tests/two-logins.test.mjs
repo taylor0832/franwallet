@@ -52,7 +52,9 @@ async function tab(people) {
   const ready = async (p) => { await page.waitForFunction((id) => typeof ME !== 'undefined' && ME?.id === id && window.FranPortfolio, p.id, { timeout: 15000 });await page.waitForLoadState('load'); };
   /** Everything the tab holds: the whole page, hidden parts too, the store answers in memory, and its storage. */
   const holds = () => page.evaluate(() => ({ memory: window.FranPortfolio.peek().rows.map((r) => [r.wallet.name, JSON.stringify(r.summary || null)]), page: [...document.body.querySelectorAll('*')].filter((e) => !['SCRIPT', 'STYLE'].includes(e.tagName)).flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim())).filter(Boolean).join(' | '), stored: [...Object.entries({ ...sessionStorage }), ...Object.entries({ ...localStorage })].map(([k, v]) => k + '=' + v) }));
-  return { page, late, ready, holds, as: (p) => { now = p; }, close: async () => { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); } };
+  /** Signed out, and the page has started over (the mark set before is gone). */
+  const signedOut = async () => { await page.waitForFunction(() => !window.beforeSignOut && typeof ME !== 'undefined' && !ME && window.FranPortfolio, null, { timeout: 15000 });await page.waitForLoadState('load');await page.waitForTimeout(300); };
+  return { page, late, ready, holds, signedOut, as: (p) => { now = p; }, close: async () => { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); } };
 }
 const TRACES = (next) => [/7,?654,?321/, /30,?617,?284/, /30\.6M/, ...['Lakeview', 'Northside', 'Eastgate', 'Harbor'].filter((n) => !Object.values(next.names).includes(n)).map((n) => new RegExp(n))];
 function clean(held, next, when) {
@@ -64,7 +66,7 @@ for (const [who, make] of Object.entries(NEXT)) for (const [how, route] of [['af
     await s.page.goto(origin + '/wallet.html');await s.ready(a);await s.page.evaluate((r) => window.switchTab(r), route);
     await s.page.waitForFunction(() => !window.FranPortfolio.peek().loading && window.FranPortfolio.peek().rows.length === 4, null, { timeout: 15000 });await s.page.waitForFunction(() => Object.keys(sessionStorage).some((k) => k.startsWith('fran_pf_keep_aaaaaaaa')), null, { timeout: 8000 });
     assert.match(JSON.stringify((await s.holds()).memory), /7654321/, 'the first owner’s figures were there to begin with');
-    if (/^after/.test(how)) { await s.page.evaluate(() => document.getElementById('signout').click());await s.page.waitForFunction(() => !ME);await s.page.waitForTimeout(300);const out = await s.holds();assert.deepEqual(out.memory, [], 'signed out: memory');assert.deepEqual(out.stored.filter((v) => v.startsWith('fran_pf_keep_')), [], 'signed out: stored'); }
+    if (/^after/.test(how)) { await s.page.evaluate(() => { window.beforeSignOut = true;document.getElementById('signout').click(); });await s.signedOut();const out = await s.holds();assert.deepEqual(out.memory, [], 'signed out: memory');clean(out, b, 'signed out, before anyone else signs in');assert.ok(await s.page.isVisible('#signin-form'), 'the sign-in screen shows'); }
     s.as(b);s.late.ms = 1500;await s.page.evaluate((x) => { sb.auth.setSession({ access_token: x.access_token, refresh_token: 't' }); }, b.session);await s.ready(b);await s.page.waitForTimeout(600);
     clean(await s.holds(), b, 'while the next person’s stores are still being read');
     await s.page.evaluate((r) => window.switchTab(r), route);s.late.ms = 0;
@@ -75,7 +77,7 @@ for (const [who, make] of Object.entries(NEXT)) for (const [how, route] of [['af
 test('a store answer still on its way when the owner signs out is dropped, not given to the next person', { skip }, async () => {
   const a = first(), b = NEXT['another owner'](), s = await tab([a, b]);try {
     s.late.ms = 1500;await s.page.goto(origin + '/wallet.html');await s.ready(a);await s.page.evaluate(() => window.switchTab('home'));await s.page.waitForTimeout(300);
-    await s.page.evaluate(() => document.getElementById('signout').click());await s.page.waitForFunction(() => !ME);s.as(b);await s.page.evaluate((x) => { sb.auth.setSession({ access_token: x.access_token, refresh_token: 't' }); }, b.session);await s.ready(b);
+    await s.page.evaluate(() => { window.beforeSignOut = true;document.getElementById('signout').click(); });await s.signedOut();s.as(b);await s.page.evaluate((x) => { sb.auth.setSession({ access_token: x.access_token, refresh_token: 't' }); }, b.session);await s.ready(b);
     await s.page.waitForFunction(() => !window.FranPortfolio.peek().loading && window.FranPortfolio.peek().rows.length === 2, null, { timeout: 15000 });await s.page.waitForTimeout(3000);clean(await s.holds(), b, 'after the late answers');
   } finally { await s.close(); }
 });

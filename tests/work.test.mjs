@@ -56,3 +56,9 @@ test('outreach goes out a couple a day, comes back for a follow-up, and ends whe
   assert.match(at('2027-01-07', wrote).need[0].title, /^Follow up with a/);
 });
 test('the jobs file holds no address, name or figure from a real store', () => { const s = read('fran-jobs.js');assert.deepEqual([...new Set(s.match(/[\w.]+@[\w.]+/g))], ['sales@landlord.example', 'office@school.example']);assert.doesNotMatch(s, /fetch\(|localStorage|XMLHttp/); });
+test('a monthly report compares with what was sent before, names missing sales days, and covers a quarter', () => {
+  const J = window.FranJobs, one = (o) => J.make({ reports: [{ id: 'q', store: 'Harbor', month: '2026-12', due: '2027-01-20', to: 'Sample Property Group', email: 'sales@landlord.example', net: 1000, past: [{ gross: 1100, net: 1000 }, { gross: 1050, net: 1000 }], ...o }] }, '2027-01-25')[0];
+  const a = one({ last: { month: '2026-11', at: '2026-12-07' } });assert.equal(a.read, 'November’s was marked sent Dec 7.');assert.equal(a.late, true);assert.match(a.fill.hint, /\$1,050 to \$1,100/);
+  const b = one({ firm: false, net: null, missing: 2 });assert.equal(b.late, false);assert.match(b.say, /usually goes out around Jan 20\. .*2 days of sales haven’t loaded yet/);assert.equal(b.fill.hint, '');
+  const c = one({ months: 3, attach: true });assert.match(c.title, /October to December sales/);assert.match(c.draft.subject, /October to December 2026/);
+});

@@ -43,10 +43,12 @@ function checkGross(r, typed) {
   const e = expected(r);if (!e) return { ok: true, value: v, say: known(r.net) ? `Net sales in FranWallet were ${exact(r.net)}.` : '' };
   const near = v >= e.low * .97 && v <= e.high * 1.03;return { ok: true, value: v, odd: !near, say: near ? 'That fits the earlier months.' : `That’s outside what the last ${e.months} months point to (${dollars(e.low)} to ${dollars(e.high)}). Check the month and the store before it goes.` };
 }
-function reportJob(r, today) {
-  const m = month(r.month), y = r.month.slice(0, 4), e = expected(r), typed = !r.attach;
+/** r.months is 3 for a quarter. r.firm false means there is no due date, only the day it usually goes out. r.last is the one sent before. r.missing counts days of sales not loaded yet. */
+function reportJob(r0, today) {
+  const first = new Date(Date.UTC(+r0.month.slice(0, 4), +r0.month.slice(5, 7) - 3, 15)).toISOString().slice(0, 7), r = { ...r0, usual: r0.usual || (r0.firm === false ? `It usually goes out around ${nice(r0.due)}.` : ''), read: r0.last ? `${month(r0.last.month)}’s was marked sent ${nice(r0.last.at)}.` : r0.read };
+  const m = r.months === 3 ? `${month(first)} to ${month(r.month)}` : month(r.month), y = r.month.slice(0, 4), e = expected(r), typed = !r.attach;
   return { id: `report-${r.id || `${r.month}-${r.store}`}`, kind: 'Records', ends: true, title: `Send ${r.store}’s ${m} sales to the landlord`, list: [{ name: r.store }], why: r.usual || `Due ${nice(r.due)}`, due: r.due, around: !!r.usual, late: !r.usual && r.due < today, read: r.read || '',
-    say: `${r.usual || `Due ${nice(r.due)}.`} ${typed ? `The message is written. It needs one number from Crumbl’s own ${m} report: gross sales, not net.` : `The message is written. Attach Crumbl’s ${m} sales report before you send it.`}${r.note ? ' ' + r.note : ''}`,
+    say: `${r.usual || `Due ${nice(r.due)}.`} ${typed ? `The message is written. It needs one number from Crumbl’s own ${m} report: gross sales, not net.` : `The message is written. Attach Crumbl’s ${m} sales report before you send it.`}${r.missing ? ` ${r.missing} day${r.missing === 1 ? '' : 's'} of sales ${r.missing === 1 ? 'hasn’t' : 'haven’t'} loaded yet, so there’s no net figure to compare it with.` : ''}${r.note ? ' ' + r.note : ''}`,
     draft: { to: r.to, email: r.email, cc: r.cc || '', subject: `${r.store} Crumbl gross sales, ${m} ${y}`, text: `Hi,\n\n${typed ? `Here are the gross sales for Crumbl ${r.store}.\n\n${m} ${y}: ${TOKEN}` : `The ${m} ${y} gross sales report for Crumbl ${r.store} is attached.`}\n\nThanks` },
     ...(typed ? { fill: { label: `${m} gross sales, from Crumbl’s report`, hint: e ? `FranWallet’s net sales were ${exact(r.net)}. Earlier months put gross near ${dollars(e.low)} to ${dollars(e.high)}.` : known(r.net) ? `FranWallet’s net sales were ${exact(r.net)}.` : '', check: (v) => checkGross(r, v) } } : { attach: `Attach: Crumbl’s ${m} sales report for ${r.store}${known(r.net) ? `. Its net sales should read ${exact(r.net)}` : ''}.` }) };
 }

@@ -16,3 +16,4 @@
 @media(max-width:560px){.fcc-list button,.fcc-stores li,.fcc-cards li{padding-inline:16px}#view-wallet .fcc .fcc-stores input,.fcc .fcc-stores input{width:112px}}
 .fcc .fcc-check{width:100%;background:#fdf3ee;border-left:4px solid var(--rust);border-radius:10px;padding:12px 16px;font-weight:600}.fcc-lead{display:grid;gap:6px}.fcc .fcc-big{font:500 clamp(23px,2.8vw,30px)/1.25 'Fraunces',Georgia,serif;color:var(--teal)}
 .fcc .fcc-msg{white-space:pre-line;background:var(--mist);border-radius:12px;padding:12px 16px;font-size:15px}
+.fcc .fcc-preview{width:100%;display:grid;gap:10px;background:#e4efed;border-radius:12px;padding:14px 16px}.fcc .fcc-page{width:100%;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);background:#fff;border:1px solid #cbd8d5;border-radius:18px;padding:clamp(18px,4vw,34px)}.fcc .fcc-page h1{font-size:clamp(25px,3vw,33px)}

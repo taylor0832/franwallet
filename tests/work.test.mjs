@@ -25,8 +25,8 @@ test('a bill marked paid is never called checked, and private email never shows'
   assert.equal(l.done.length, 1);assert.equal(l.done[0].step, 3);assert.match(l.done[0].short, /Not matched to the bank/);assert.doesNotMatch(JSON.stringify(l), /Private/);
 });
 test('follow-ups skip the weekend', () => { assert.equal(followUp('2027-01-01'), '2027-01-05');assert.equal(followUp('2027-01-04'), '2027-01-06'); });
-test('no dropdowns or folded parts, nothing sends, and it stays off unless the address asks', () => {
-  assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /send_message|inbox_send|inbox_prepare|prepare_message/);assert.match(src, /if \(!\['1', 'demo'\]\.includes\(mode\)/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
+test('no dropdowns or folded parts, nothing sends, and it stays off until the person opens it', () => {
+  assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /send_message|inbox_send|inbox_prepare|prepare_message/);assert.match(src, /mode === '1' \|\| asked\.get\('view'\) === 'now'/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
 });
 
 // ---------- supplies, landlord reports and local businesses (fran-jobs.js) ----------

@@ -144,3 +144,52 @@ test('dates in the shared view read like dates', () => {
   for (const section of ['overview', 'entity', 'debt', 'banking', 'insurance', 'payroll']) { const html = Presentation.render(p, { section, owner: false }); assert.doesNotMatch(html.replace(/<svg[\s\S]*?<\/svg>/g, ''), /\b20\d{2}-\d{2}/, section); }
   assert.match(Presentation.render(p, { section: 'debt', owner: false }), /Jun 1, 2033/);
 });
+
+const W = (id, name, state, extra = {}) => ({ id, name, state, wallet_type: 'location', ...extra });
+const five = [W('a', 'Ann Arbor', 'MI'), W('b', 'Bloomfield', 'MI'), W('c', 'Chula Vista', 'CA'), W('d', 'Del Mar', 'CA'), W('e', 'Erie', 'PA')];
+test('a group offers only your own open stores, never a closed one, a parent or a store you were lent', () => {
+  const all = [...five, W('x', 'Closed', 'CA'), W('y', 'Holdings', 'MI', { wallet_type: 'holding' }), W('z', 'Lent', 'MI', { access_role: 'payroll' }), W('t', 'Team', 'MI', { team_role: 'admin' })];
+  assert.deepEqual(plain(Bank.openStores(all, { x: 'closed' })).map((s) => s.id), ['a', 'b', 'c', 'd', 'e']);
+});
+test('markets come from the stores, and a market of one is not offered', () => {
+  assert.deepEqual(plain(Bank.markets(five)), [{ id: 'all', label: 'All 5 stores', ids: ['a', 'b', 'c', 'd', 'e'] }, { id: 'CA', label: 'California, 2 stores', ids: ['c', 'd'] }, { id: 'MI', label: 'Michigan, 2 stores', ids: ['a', 'b'] }]);
+  assert.equal(Bank.markets(five.slice(0, 2)).length, 1, 'one market that is every store is just every store');
+});
+test('each store in a group gets its own link, and one failure never hides or repeats the others', async () => {
+  const made = [], stores = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }]; let broken = true;
+  const publish = async (s) => { if (s.id === 'b' && broken) throw Error('Busy.'); made.push(s.id); return { url: 'https://example.test/' + s.id, room_id: 'r' + s.id }; };
+  await Bank.publishAll(stores, publish); assert.deepEqual(made, ['a', 'c']); assert.equal(stores[1].error, 'Busy.'); assert.equal(stores[1].url, undefined);
+  broken = false; await Bank.publishAll(stores, publish); assert.deepEqual(made, ['a', 'c', 'b'], 'stores that already have a link are not shared twice'); assert.equal(stores[1].error, '');
+});
+test('the message for the lender names every store, its link and how to sign in, and leaves out any that failed', () => {
+  const text = Bank.groupMessage([{ name: 'A', url: 'https://example.test/a' }, { name: 'B', error: 'Busy.' }, { name: 'C', url: 'https://example.test/c' }], { emails: ['lender@example.com'], until: 'Jan 8, 2027' });
+  assert.match(text, /A\nhttps:\/\/example\.test\/a/); assert.match(text, /C\nhttps:\/\/example\.test\/c/); assert.doesNotMatch(text, /\bB\b|Busy/); assert.match(text, /2 stores/); assert.match(text, /lender@example\.com/); assert.match(text, /Jan 8, 2027/);
+});
+test('a group can not be shared until every store in it was checked', () => {
+  assert.equal(Bank.groupReady([{ ok: true }, { ok: false }]), false); assert.equal(Bank.groupReady([{ ok: true }, { ok: true }]), true); assert.equal(Bank.groupReady([]), false);
+});
+const month = (key, income, operating, partial = false) => ({ key, label: key, income, operating, partial });
+const gs = (id, points, debts = []) => ({ id, name: id, points, debts });
+test('a group total uses one month every counted store finished, and names the stores left out', () => {
+  const t = plain(Bank.groupTotals([gs('A', [month('2026-10', 5, 1), month('2026-11', 100, 10)]), gs('B', [month('2026-11', 50, -5), month('2026-12', 9, 9, true)]), gs('C', [month('2026-10', 70, 7)]), gs('D', [])]));
+  assert.equal(t.month, '2026-11'); assert.deepEqual([t.income, t.operating], [150, 5]); assert.deepEqual(t.rows.map((r) => r.name), ['A', 'B']);
+  assert.deepEqual(t.out.map((r) => r.name), ['C', 'D']); assert.match(t.out[0].why, /Nov 2026/); assert.match(t.out[1].why, /QuickBooks/);
+});
+test('a store with no profit figure is left out of the total, never counted as zero', () => {
+  const t = plain(Bank.groupTotals([gs('A', [month('2026-11', 100, 10)]), gs('B', [month('2026-11', 50, null)])]));
+  assert.equal(t.income, 100); assert.deepEqual(t.out.map((r) => r.name), ['B']);
+});
+test('a loan saved at two stores counts once, and no loans ticked means no loan total', () => {
+  const same = { lender: 'Example Bank', reference: '77', balance: 900 };
+  const t = plain(Bank.groupTotals([gs('A', [], [same, { lender: 'Other', balance: 50 }]), gs('B', [], [{ ...same }])])); assert.equal(t.loans, 950); assert.equal(t.shared_loans, 1);
+  assert.equal(Bank.groupTotals([gs('A', [], [{ lender: 'X', balance: null }])]).loans, null, 'an unknown balance makes the total unknown');
+  assert.equal(Bank.groupTotals([gs('A', [])]).loans, null);
+});
+test('the shared overview opens on what was shared, without an empty results card', () => {
+  const html = Presentation.render({ name: 'S', points: [], documents: [], debts: [{ lender: 'A', balance: 1 }], banks: [] }, { owner: false }); assert.doesNotMatch(html, /How the business is performing|Not available/);
+});
+test('loans open with the loans, and unconfirmed ownership says what to ask for', () => {
+  const p = { name: 'S', points: [month('2026-11', 1, 1)], documents: [], banks: [], company: { name: 'S LLC' }, debts: [{ lender: 'A', balance: 1 }], book_debt: { status: 'unavailable', note: 'The QuickBooks balance sheet was not included.', accounts: [] } };
+  assert.doesNotMatch(Presentation.render(p, { section: 'debt', owner: false }), /balance sheet/i); assert.match(Presentation.render(p, { section: 'financials', owner: false }), /balance sheet was not included/);
+  assert.match(Presentation.render(p, { section: 'entity', owner: false }), /Ask for the operating agreement/);
+});

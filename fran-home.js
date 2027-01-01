@@ -169,7 +169,7 @@ function demo(today) {
 // ---------- wallet.html ----------
 function attach() {
   const asked = new URLSearchParams(location.search), main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
-  const isDemo = asked.get('home') === 'demo', elsewhere = asked.has('today') || asked.has('email'), today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), person = () => typeof ME === 'undefined' ? null : ME?.id || null;
+  const isDemo = asked.get('home') === 'demo', elsewhere = ['today', 'email', 'invoices'].some((k) => asked.has(k)), today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), person = () => typeof ME === 'undefined' ? null : ME?.id || null;
   let state = null, life = null, box = null, mine = null, team = null, who = null, at = 'dashboard', trail = null, landed = null;
   const page = document.createElement('div'), button = document.createElement('button'), bar = document.createElement('div');page.className = 'page';page.id = 'page-home';main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = 'home';button.innerHTML = '<span>Home</span>';button.hidden = true;bar.className = 'fhm-trail';bar.hidden = true;main.prepend(bar);
   const wallet = () => typeof WALLET_ID === 'undefined' ? null : WALLET_ID, list = () => typeof WALLETS === 'undefined' ? [] : WALLETS, everyone = () => wallet() === 'all', api = window.FranDesk && (isDemo ? window.FranDesk.demo() : window.FranDesk.api), M = window.FranWalletModel;
@@ -191,7 +191,7 @@ function attach() {
       Object.assign(x, { desk: w.out, left: w.left, box: own, people: [], preview: `This is what ${n ? n.name : 'someone who runs stores'} will open to: their own to-dos, hours, labor and sales. No cash, loans or profit.` });
     }
     if (isDemo) return { ...x, rows: demo(x.today) };
-    if (runner()) { const all = limited();if (ran?.who !== person()) { const mark = ran = { who: person(), rows: [], total: all.length };window.FranPortfolio?.readAll?.(all, (r) => { if (ran === mark) { mark.rows.push(r);soon(); } }).catch(() => { if (ran === mark) { mark.total = mark.rows.length;soon(); } }); }return { ...x, rows: ran.rows.slice(), total: ran.total, loading: ran.rows.length < ran.total, failed: ran.rows.length < ran.total ? 0 : ran.rows.filter((r) => r.error).length }; }
+    if (runner()) { const all = limited();if (ran?.who !== person()) { const mark = ran = { who: person(), rows: [], total: all.length };window.FranPortfolio?.readAll?.(all, (r) => { if (ran === mark) { mark.rows.push(r);soon(); } }).catch(() => { if (ran === mark) { mark.total = mark.rows.length;soon(); } }); }return { ...x, rows: ran.rows.filter((r) => !['closed', 'sold'].includes(r.summary?.company?.operating_status)), total: ran.total, loading: ran.rows.length < ran.total, failed: ran.rows.length < ran.total ? 0 : ran.rows.filter((r) => r.error).length }; }
     const w = everyone() ? null : list().find((q) => q.id === wallet());if (w) x.here = { name: short(w), parent: ['management', 'holding'].includes(w.wallet_type) };
     if (everyone()) { const p = window.FranPortfolio?.peek?.() || { rows: [], loading: true, total: 0 };return { ...x, rows: p.rows, loading: p.loading, total: p.total, failed: p.loading ? 0 : p.rows.filter((r) => r.error).length }; }
     if (!state) return { ...x, loading: true };

@@ -21,3 +21,7 @@ test('the wallet loads it last, and the menu and store picker have no folds or m
   const page = read('wallet.html');assert.ok(page.lastIndexOf('fran-open.js') > page.lastIndexOf('fran-desk.js'));
   assert.ok(!/createElement\('details'\);explore/.test(read('fran-service-commerce.js')));assert.ok(!read('fran-portfolio.js').includes('Open a store or parent'));
 });
+test('the wallet box at the top of the menu says that it switches wallets', () => {
+  assert.match(read('wallet.html'), /id="sb-ws"[\s\S]{0,400}<span class="sb-caret" aria-hidden="true">Switch<\/span>/);
+  assert.ok(!/\.sb-ws \.sb-caret\{[^}]*display:none/.test(read('fran-open.css')));
+});

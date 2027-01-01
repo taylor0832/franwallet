@@ -154,9 +154,10 @@ test('a closed store keeps its filings, loans and policies, and is never asked f
   assert.deepEqual([...core.starts(x)].map((s) => s.id).sort(), ['file', 'loan', 'policy']);assert.match(core.pageHtml(x, { at: 'home', off: {}, q: '' }), /Oak has closed,/);
 });
 test('which stores have closed is asked once for a store’s own page, and again only after a failure', async () => {
-  const s = read('fran-portfolio.js'), part = s.slice(s.indexOf('let statusAsked'), s.indexOf('async function load(')), make = new Function('requestStatus', 'sb', `let marks={};const isShut=(id)=>marks[id]==='closed';${part};return closedFor;`), sb = { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } };
-  let n = 0;const ask = make(async () => { n++;if (n === 1) throw Error('down');return { oak: 'closed', elm: 'operating' }; }, sb);
+  const s = read('fran-portfolio.js'), part = s.slice(s.indexOf('let statusAsked'), s.indexOf('async function load(')), make = new Function('requestStatus', 'sb', 'ME', `let marks={};const isShut=(id)=>marks[id]==='closed';${part};return closedFor;`), sb = { auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) } };
+  let n = 0;const ask = make(async () => { n++;if (n === 1) throw Error('down');return { oak: 'closed', elm: 'operating' }; }, sb, { id: 'a' });
   assert.equal(await ask('oak'), null);assert.deepEqual(await Promise.all([ask('oak'), ask('elm')]), [true, false]);assert.equal(await ask('oak'), true);assert.equal(n, 2);
+  const me = { id: 'a' }, late = make(async () => { me.id = 'b';return { oak: 'closed' }; }, sb, me);assert.equal(await late('oak'), null, 'an answer that lands after someone else signed in is dropped');
 });
 test('someone who only runs stores gets one button for a job that covers several, and it opens all of them', () => {
   const rows = demo('2026-12-30'), v = runs({ rows }), job = starts(v).find((s) => s.list?.length > 1), one = (html) => html.match(/<div class="fhm-first">[\s\S]*?<\/div><\/div>/)[0];

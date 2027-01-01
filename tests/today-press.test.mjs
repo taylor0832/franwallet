@@ -148,8 +148,23 @@ test('the made-up Today opens the same bill and the same job', { skip }, async (
     await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
   } finally { await s.close(); }
 });
+
+test('signed in, new email is filed to its store, becomes a store to-do, and both can be undone', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();await s.page.evaluate(() => window.switchTab('email'));const box = s.page.locator('#page-email'), press = (text) => box.locator('button', { hasText: text }).first().click(), sent = (action) => s.sent.filter((b) => b.action === action);
+    await box.locator('.fdk-new h2', { hasText: 'sent a certificate of insurance' }).waitFor();await box.locator('[name=ends]').waitFor();
+    await press('Save to Northside');await box.locator('.fdk-undo', { hasText: 'Saved to Northside' }).waitFor();assert.deepEqual([sent('inbox_file').length, sent('inbox_file')[0].store, sent('inbox_file')[0].kind], [1, 'Northside', 'insurance_certificate']);
+    await box.locator('.fdk-new h2', { hasText: 'says a payment is missing' }).waitFor();await press('Ana');await press('Add to Lakeview');await box.locator('.fdk-undo', { hasText: 'Ana has it' }).waitFor();
+    const todo = sent('inbox_update').at(-1);assert.equal(todo.store, 'Lakeview');assert.equal(todo.placed, true);assert.ok(todo.given_to);
+    // The next email starts from its own words, never the last one's.
+    assert.doesNotMatch(await box.locator('.fdk-new').first().innerText(), /Lakeview Center says/);assert.doesNotMatch(await box.locator('.fdk-new [name=title]').inputValue().catch(() => ''), /Lakeview Center/);
+    await box.locator('.fdk-undo button').click();await box.locator('.fdk-tabs', { hasText: 'New 3' }).waitFor();assert.equal(sent('inbox_update').at(-1).placed, false);
+    await s.page.evaluate(() => window.FranDesk.openEmail('Brand — Northside, CA', 'insurance'));await box.locator('h1', { hasText: 'Northside' }).waitFor();assert.match(await box.innerText(), /Papers saved from email[\s\S]*Certificate of insurance/);
+    assert.equal(s.sent.filter((b) => /send/.test(b.action)).length, 0, 'nothing is sent');
+  } finally { await s.close(); }
+});
 test('the new Today is off without its address, and with it works from the signed-in owner’s own records without sending', { skip }, async () => {
-  const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('#fran-work').count(), 0); } finally { await plain.close(); }
+  const plain = await signedIn();try { await plain.today();assert.equal(await plain.page.locator('.nav-item[data-page=now]').count(), 0);assert.equal(await plain.page.locator('#ux-jump option[value=now]').count(), 0);assert.equal((await plain.on()).page, 'page-today'); } finally { await plain.close(); }
   const s = await signedIn('new=1');try {
     await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
     await s.page.waitForFunction(() => /things need you/.test(document.querySelector('#fran-work h1')?.textContent));
@@ -163,6 +178,20 @@ test('the new Today is off without its address, and with it works from the signe
   } finally { await s.close(); }
 });
 
+test('once opened, the new Today is the wallet’s Today: in the menu, the first page, and still there after a reload', { skip }, async () => {
+  const s = await signedIn('new=1');try {
+    await s.page.setViewportSize({ width: 1280, height: 900 });const menu = (r) => s.page.click(`.sidebar .nav-item[data-page="${r}"]`), card = () => s.page.waitForSelector('#page-now.active #fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
+    await card();assert.ok(await s.page.isVisible('.sidebar .nav-item[data-page="now"].active'), 'the menu stays on the screen');
+    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.sidebar .nav-item')].filter((n) => n.offsetParent && /^Today$/.test(n.textContent.trim())).map((n) => n.dataset.page)), ['now'], 'one Today');
+    await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await menu('today');await reach(s.page, 'page-today');assert.equal(await s.page.isVisible('.fwk-return'), false);
+    if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png' });await menu('today'); }
+    await s.page.goto(origin + '/wallet.html');await card();
+    await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await s.page.reload();await card();
+    await s.page.evaluate(() => setActiveWallet('s2'));await card();await s.page.waitForTimeout(1500);await menu('banking');await s.page.waitForURL(/view=banking/);await s.page.reload();await reach(s.page, 'page-banking');await menu('now');await card();assert.match(s.page.url(), /view=now/, 'one store’s Today has an address');
+    await s.page.goBack();await reach(s.page, 'page-banking');
+    if (process.env.SHOTS) { await s.page.setViewportSize({ width: 390, height: 844 });await s.page.goto(origin + '/wallet.html');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/phone.png' }); }
+  } finally { await s.close(); }
+});
 test('landlord reports and outreach saved for the owner show on the new Today, and a mark is kept in FranWallet, not the browser', { skip }, async () => {
   const day = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 7), base = { store: 'Lakeview', to: 'Sample Landlord', email: 'sales@landlord.example', version: 1, mark: null };
   const work = [{ ...base, id: 'r1', wallet_id: 's1', kind: 'report', month, due: day, attach: true }, { ...base, id: 'g1', wallet_id: 's1', kind: 'grow', title: 'Write to Sample School', subject: 'Cookies', text: 'Hi,\n\nHello.', why: 'Nearby', say: 'Nearby.' }, { ...base, id: 'r2', wallet_id: 's2', store: 'Northside', kind: 'report', month, due: day, net: 1000, past: [] }, { ...base, id: 'r9', wallet_id: 'not-on-this-screen', store: 'Elsewhere', kind: 'report', month, due: day, attach: true }];

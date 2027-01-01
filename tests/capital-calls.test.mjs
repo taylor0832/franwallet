@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
 vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData, setTimeout }));
-const { mount, demo, core: { split, need, byDay, plan, coming, message, typed, whole } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const { mount, demo, core: { split, need, byDay, sendBy, plan, coming, message, typed, whole } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
 const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
 const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
 
@@ -64,4 +64,20 @@ test('the balance is shown as the bank gave it, with later money named apart', a
 });
 test('a store closed for good is not asked for a cash floor', async () => {
   const api = demo(today), { host, press } = await page({ ...api, check: async (s) => s === 's2' ? { closed: true } : api.check(s) });press('setup', { id: 'c1' });assert.match(host.innerHTML, /name="floor-s1"/);assert.ok(!/Northside/.test(host.innerHTML));
+});
+test('a month-end insurance payment carried on as weekly is left out and named, a weekly one is not', () => {
+  const c = check([step('2026-12-30', 1000), step('2027-01-06', 400, [{ item: 'Insurance', amount: 600 }]), step('2027-01-13', -200, [{ item: 'Insurance', amount: 600 }])]), go = (last_date) => plain(need({ check: c, lines: [{ item: 'Insurance', date: '2027-01-06', repeats: 'weekly', label: 'Estimate', last_amount: 600, last_date, cash_out: true }], floor: 100000, until: '2027-01-13' }));
+  const out = go('2026-12-30');assert.equal(out.short, 0);assert.match(out.notes[0], /\$600 on Dec 30, looks like the month-end one/);const kept = go('2026-12-23');assert.equal(kept.short, 120000);assert.deepEqual(kept.notes, []);
+});
+test('a payroll with no sure day stays counted and is named', () => {
+  const n = plain(need({ check: check([step('2027-01-07', -100, [{ item: 'Payroll debit', amount: 2100 }])]), lines: [{ item: 'Payroll debit', label: 'Unknown', date: null }], floor: 0, until: '2027-01-13' }));assert.equal(n.short, 10000);assert.match(n.notes[0], /could leave earlier/);
+});
+test('money is asked for on one or two dates, with the stores named, and still adds up', () => {
+  const r = (name, by) => ({ name, cents: by.reduce((a, b) => a + b[1], 0), need: { by: by.map(([date, cents]) => ({ date, cents })) } }), g = plain(sendBy([r('A', [['2027-01-02', 330000], ['2027-01-07', 84100]]), r('B', [['2027-01-03', 4000], ['2027-01-06', 130000], ['2027-01-10', 250000]])], '2027-01-13'));
+  assert.deepEqual(g, [{ date: '2027-01-02', cents: 334000, stores: [{ name: 'A', cents: 330000 }, { name: 'B', cents: 4000 }] }, { date: '2027-01-06', cents: 464100, stores: [{ name: 'A', cents: 84100 }, { name: 'B', cents: 380000 }] }]);
+});
+test('every screen with an amount, and the message, says these are estimates to check', async () => {
+  const says = /estimates, still being checked against the bank/, { host, press } = await page();assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));
+  press('draft', { id: 'c1' });assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));press('store', { id: 's1' });assert.match(host.innerHTML, says);assert.match(host.innerHTML, /Expected sales deposits/);assert.match(host.innerHTML, /Date from Lease, page 2/);
+  assert.match(message({ name: 'S' }, { total_cents: 100, needed_by: today, stores: [] }, { name: 'A', percent: 100, amount_cents: 100, receipts: [] }), says);
 });

@@ -131,7 +131,7 @@ const inboxPage = async () => { const api = demo(), v = await api({ action: 'vie
 const letter = async (api, id) => { const data = await api({ action: 'inbox_open', thread_id: id });return { id, data, body: '', cc: [], to: data.people[0].email }; };
 test('the work list: the next thing comes first, and every other list is one press away', async () => {
   const { out, box } = await inboxPage(), page = out();
-  assert.match(page, /Four things need you/);assert.equal((page.match(/data-mail=/g) || []).length, 4);assert.equal((page.match(/fdk-now/g) || []).length, 1);
+  assert.match(page, /Five things need you/);assert.equal((page.match(/data-mail=/g) || []).length, 5);assert.equal((page.match(/fdk-now/g) || []).length, 1);
   for (const x of ['Needs you', 'Handed off', 'Waiting on others', 'Projects', 'No action needed', 'Done this week']) assert.ok(page.includes(`>${x}`), x);
   assert.match(out({ tab: 'waiting' }), /install date/);assert.match(out({ tab: 'quiet' }), /newsletter/i);assert.match(out({ tab: 'done' }), /Nothing finished this week/);assert.match(out({ tab: 'projects' }), /Lakeview repairs/);
   box.private = 2;assert.match(out(), /2 emails held back because they look private/);
@@ -211,4 +211,15 @@ test('a task about getting in touch opens with a message written from the task a
 test('a due date is buttons, and a date of its own shows as one', () => {
   const { pickDay } = window.FranDesk.core, out = pickDay('2026-12-29', '2027-01-06');assert.match(out, /data-when="2026-12-30"[^>]*>Tomorrow/);assert.match(out, /data-when="2027-01-04"[^>]*>Next Monday/);assert.match(out, /data-when="2027-01-06" aria-pressed="true">Wed, Jan 6/);assert.match(out, /value="2027-01-06" hidden/);
   assert.ok(!pickDay('2027-01-03').includes('Next Monday'));assert.equal((pickDay('2026-12-29').match(/aria-pressed="true"/g) || []).length, 1);
+});
+test('an agreed bill shows who to pay, how much, the reference and the bill before "Mark paid"', async () => {
+  const { v, team } = await teamPage(), page = (x) => billsHtml(v, ui({ team, ...x })), top = page({}).split('fdk-bar')[0];
+  for (const x of ['Pay to', 'Pipe Co', '$1,234.50', 'A-77', 'No copy linked here', 'Ask how to pay', 'call a number you already have']) assert.ok(top.includes(x), x);assert.ok(top.indexOf('Pay to') < top.indexOf('Mark paid'));assert.equal((top.match(/fdk-main/g) || []).length, 1);
+  team.items.find((i) => i.id === 'b1').source_url = 'https://example.com/bill';const linked = page({}).split('fdk-bar')[0];assert.match(linked, /href="https:\/\/example.com\/bill"/);assert.ok(!linked.includes('Ask how to pay'));
+  assert.ok(!page({ item: 'b2' }).split('fdk-bar')[0].includes('Pay to'), 'not before the amount is agreed');
+});
+test('emails that look like bills are offered once; private ones and ones already listed are not', async () => {
+  const { v, team } = await teamPage(), { maybeBills } = window.FranDesk.core, m = (x) => ({ id: 'e', kind: 'email', held: null, from: 'Clear <b>', email: 'b@example.com', subject: 'Fwd: Invoice 9', title: 'x', ...x }), of = (l) => maybeBills({ open: l, waiting: [] }, team).length;
+  assert.equal(of([m()]), 1);assert.equal(of([m({ held: 'legal' })]), 0);assert.equal(of([m({ subject: 'Lunch' })]), 0);assert.equal(of([m({ subject: 'Statement of Information' })]), 0);team.ended.push({ title: 'Invoice 9' });assert.equal(of([m()]), 0);
+  team.items = [];team.ended = [];team.totals = { agreed: 0, unsettled: 0, no_amount: 0 };const page = billsHtml(v, ui({ team, box: { open: [m()], waiting: [] } }));assert.match(page, /This email may be a bill/);assert.ok(!page.includes('No invoices yet') && !page.includes('Clear <b>'));assert.equal((page.match(/fdk-main/g) || []).length, 1);
 });

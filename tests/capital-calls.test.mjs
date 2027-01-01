@@ -53,7 +53,7 @@ test('from shortfall to paid: the draft shows the split, the call tracks what is
   const p = plan(v.x.companies[0], v.x);assert.equal(p.shares.reduce((a, s) => a + s.amount_cents, 0), p.total);assert.equal(p.days.reduce((a, d) => a + d.cents, 0), p.total);
 });
 test('the message gives one owner their own part only', () => {
-  const co = { name: 'Sample' }, call = { total_cents: 10000, needed_by: '2027-01-04', stores: [{ name: 'Lakeview', amount_cents: 10000 }] }, m = message(co, call, { name: 'Avery', percent: 40, amount_cents: 4000, receipts: [{ amount_cents: 1000 }] });assert.match(m, /Your part is 40%, or \$40\. \$10 is in, so \$30 is left/);assert.ok(!/Jordan/.test(m));
+  const co = { name: 'Sample' }, call = { total_cents: 10000, needed_by: '2027-01-04', stores: [{ name: 'Lakeview', amount_cents: 10000 }] }, m = message(co, call, { name: 'Avery', percent: 40, amount_cents: 4000, receipts: [{ amount_cents: 1000 }] });assert.match(m, /^Hi Avery,\n\nSample has \$10 from you and still needs \$30 from you/);assert.match(m, /Your part is 40%, or \$40/);assert.ok(!/Jordan/.test(m));
 });
 test('no dropdowns or folds, names from records are escaped, and nothing sends', async () => {
   assert.ok(!/<(details|summary|select|datalist)\b/.test(src));const api = demo(today), { host } = await page({ ...api, view: async () => { const v = await api.view();v.companies[0].name = '<img src=x>';return v; } });assert.ok(!host.innerHTML.includes('<img'));assert.ok(!/mailto:|sms:|send_message|functions\/v1\/(?!wallet-finance)/.test(src));
@@ -92,7 +92,7 @@ test('every message and the saved call ask for the same amounts on the same date
   const f = { dataset: { cForm: 'start' } };globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: f });await new Promise((r) => setTimeout(r));
   const k = c().calls[0], days = plain(callDays(k)), dollars = (n) => '$' + (n / 100).toLocaleString('en-US', { minimumFractionDigits: n % 100 ? 2 : 0 });assert.deepEqual(days, p.days.map(({ date, cents }) => ({ date, cents })));
   for (const s of calls.at(-1)[1].p_stores) { assert.equal(s.basis.send.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.ok(days.some((d) => d.date === s.needed_by)); }
-  k.shares.forEach((s, i) => { const own = plain(ownerDays(days, k.shares, i)), m = message(c(), k, s);assert.equal(own.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.match(m, /^[^:]+ from its owners: /);for (const d of [...days, ...own]) assert.ok(m.includes(`${dollars(d.cents)} by `), m); });
+  k.shares.forEach((s, i) => { const own = plain(ownerDays(days, k.shares, i)), m = message(c(), k, s);assert.equal(own.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.match(m, /^Hi \w+,\n\nSample Holdings needs \$[\d,.]+ from you: /);for (const d of [...days, ...own]) assert.ok(m.includes(`${dollars(d.cents)} by `), m); });
   days.forEach((d, n) => assert.equal(k.shares.reduce((a, _, i) => a + ownerDays(days, k.shares, i)[n].cents, 0), d.cents));
   k.shares[0].receipts = [{ id: 'r', amount_cents: ownerDays(days, k.shares, 0)[0].cents, received_on: today }];assert.deepEqual(plain(leftDays(days, k.shares, 0)).map((d) => d.date), [days[1].date], 'money in counts for the first date first');
 });
@@ -102,8 +102,7 @@ test('owner parts add up by date and in total for any split', () => {
 });
 test('an owner’s page shows their part and why, only that company, and no way to pay, send or link', async () => {
   const { host, v, calls, press } = await page(), c = () => v.x.companies[0];press('draft', { id: 'c1' });const p = plan(c(), v.x);globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: { dataset: { cForm: 'start' } } });await new Promise((r) => setTimeout(r));
-  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);assert.match(inside, /Lowest point/);
-  assert.ok(!/Jordan Lee|Riley Chen|Harbor/.test(inside), 'other owners only show when allowed');assert.ok(!/<(a|button|input|form)\b/.test(inside));press('others');assert.match(host.innerHTML, /Jordan Lee[^]*Nothing yet/);assert.equal(calls.length, saves, 'looking saves nothing');
-  for (const s of k.stores) { const b = s.basis;assert.equal(b.balance_cents + b.sales_cents - b.other_cents - b.items.reduce((a, i) => a + i.cents, 0), b.lowest_cents);assert.ok(Math.abs(b.floor_cents - b.lowest_cents - s.amount_cents) < 100); }
+  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);
+  assert.ok(!/Jordan Lee|Riley Chen|Harbor|Lowest point|In the bank|\$6,200/.test(inside), 'no balances and no other owners');assert.match(inside, /Rent<small>Dec 31/);assert.ok(!/<(a|button|input|form)\b/.test(inside));assert.equal(calls.length, saves, 'looking saves nothing');
 });
 test('a bill left out for having no date still shows what the bank last paid', async () => { const { host, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Sales tax \(last paid \$412\.60 on Dec 10\)/); });

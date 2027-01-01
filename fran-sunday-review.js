@@ -21,7 +21,7 @@
   const shift = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   // The operator's own calendar day: Sunday evening in the US is already Monday in UTC.
   const today = () => { const n = new Date(); return [n.getFullYear(), String(n.getMonth() + 1).padStart(2, "0"), String(n.getDate()).padStart(2, "0")].join("-"); };
-  const nextMonday = () => shift(today(), (8 - new Date().getDay()) % 7 || 7), isOver = (start) => shift(start, 6) < today();
+  const nextMonday = () => shift(today(), (8 - new Date().getDay()) % 7 || 7), isOver = (start) => shift(start, 5) < today();
   const agent = () => window.FranLaborAgent, find = (id) => whole.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
   const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
   const draft = (s) => C.draftOf(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(plainly(errors[key])) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -118,10 +118,10 @@
     return open + head + (d.reasons.length ? '<p class="sr-reason">' + E(d.reasons.join(" ")) + "</p>" : "") + options + (d.days ? strip(s, d) : "") + notes.map((n) => '<p class="sr-note">' + E(n) + "</p>").join("") + (actions ? '<div class="sr-actions">' + actions + "</div>" : "") + why + problem(s.wallet_id) + "</section>";
   }
   function hoursStep(groups) {
-    const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0;
+    const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0, lead = groups.find((g) => TEXT[g.key][2] || g.key === "waiting")?.key, look = (g) => '<button class="btn ' + (g.key === lead ? "btn-primary" : "btn-ghost") + '"';
     return step(3, "Hours, day by day", done === total ? "Every store is approved." : done ? done + " of " + total + " stores approved. The change from the published schedule is under each day." : "The change from the published schedule is under each day.", groups.map((g) => {
       const [title, lead, verb] = TEXT[g.key], n = g.stores.length, unpicked = g.key === "judgment" ? g.stores.filter((x) => !x.d.picked && !x.d.edited).length : 0;
-      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + plural(unpicked, "store still needs", "stores still need") + " a pick." + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + off() + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? '<button class="btn btn-primary" data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
+      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + plural(unpicked, "store still needs", "stores still need") + " a pick." + "</p>" : "") + "</div>" + (verb ? look(g) + ' data-sr-group="' + g.key + '"' + off() + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? look(g) + ' data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
     }).join("") + '<p class="sr-note">Shifts and names are set in When I Work. <a class="sr-link" href="https://app.wheniwork.com/" target="_blank" rel="noopener noreferrer">Open When I Work</a></p>', ["4", "Next: messages", groups.every((g) => ["approved", "missing"].includes(g.key))]);
   }
 
@@ -129,7 +129,7 @@
   function messages() {
     const m = notes(), box = (x) => { const e = edits[x.key], text = e && e.base === x.text ? e.text : x.text; return '<div class="sr-message"><label for="msg-' + E(x.key) + '"><b>' + E(x.to || x.stores[0]) + "</b> <span>" + E(x.to ? C.list(x.stores) : "to the manager") + '</span></label><textarea id="msg-' + E(x.key) + '" data-sr-message="' + E(x.key) + '" rows="' + (text.split("\n").length + 3) + '">' + E(text) + '</textarea><button class="btn btn-ghost" data-sr-copy="' + E(x.key) + '">Copy message</button></div>'; };
     const waiting = m.held.map((x) => "<li><b>" + E(x.to || x.stores[0]) + "</b> " + E(x.to ? "waits for " + C.list(x.left) : "waits for your approval") + "</li>").join("");
-    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + (owned().length ? '<p class="sr-note"><button type="button" class="sr-link" data-sr-goto="setup">Change who each message is for</button></p>' : ""));
+    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + (owned().length ? '<p class="sr-note"><button type="button" class="sr-link" data-sr-goto="setup">Change who each message is for</button></p>' : ""), m.held.length && !m.ready.length ? ["3", "Approve hours first", true] : null);
   }
   const owned = () => data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id));
   function settings() {

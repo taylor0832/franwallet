@@ -59,7 +59,7 @@ function draftWeek(s, choice = {}) {
   const settle = (reasons, options) => {
     const first = options[0];if (!isLight(first.hours)) return null;
     const same = have && String(first.days) === String(published), near = Math.abs(first.hours - guide.hours) <= LIMITS.over, goal = guide.rule === 'minimum' ? 'Go to minimum crew, the closest to the goal' : 'Go to the goal', shut = w.days.some((d) => d.usually_open && !d.open);
-    const list = [...(near ? [{...first, label: goal + (same ? ', as published' : '')}] : guide.hours < recent ? [option('goal', goal, trimTo(real, guide.hours))] : []), option('recent', 'Keep recent hours', real), ...(near ? [] : [first]), ...options.slice(1).filter((o) => o.key !== 'usual')];
+    const list = [...(near ? [{...first, label: goal + (same ? ', as published' : '')}] : guide.hours < recent ? [option('goal', goal, trimTo(real, guide.hours))] : []), option('recent', 'Keep recent hours', real), ...(near ? [] : [first.key === 'goal' ? {...first, key: 'drafted'} : first]), ...options.slice(1).filter((o) => o.key !== 'usual')];
     const less = Math.round((1 - first.hours / recent) * 100) + '% less than ', weeks = [...w.recent.weeks].reverse().map((x) => hoursText(x.hours));
     return ask([...reasons, (same ? 'The ' + hoursText(first.hours) + ' published hours are ' : near ? 'At ' + hoursText(first.hours) + ' hours this is ' : 'The ' + hoursText(first.hours) + ' hours drafted are ') + less + (shut ? 'the ' + hoursText(recent) + ' the store has been working on these days.' : 'the store has been working: ' + andList(weeks) + ' hours in its last three full weeks.')], list.filter((o, i) => list.findIndex((x) => !!x.closed === !!o.closed && String(x.days) === String(o.days)) === i).slice(0, 3));
   };

@@ -6,6 +6,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const money = (v) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v);
 const month = (key) => MONTHS[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+const monthName = (k) => MONTHS[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4);
 const day = (d) => MONTHS[Number(d.slice(5, 7)) - 1] + ' ' + Number(d.slice(8, 10)) + ', ' + d.slice(0, 4);
 const isDay = (d) => /^\d{4}-\d{2}-\d{2}/.test(d || '');
 const daysSince = (d, today) => (isDay(d) ? Math.floor((Date.parse(today) - Date.parse(d.slice(0, 10))) / 864e5) : Infinity);
@@ -148,6 +149,36 @@ function likely(location, life, id) {
   const docs = (location?.records || []).filter((r) => r.kind === 'document' && r.data), found = checklist(location, life).items.find((i) => i.id === id)?.files.map((f) => f.id) || [];
   return [...new Set([...found, ...docs.filter((r) => HINTS[id]?.test((r.data.name || '') + ' ' + String(r.data.document_type || '').replace(/_/g, ' '))).map((r) => r.id)])];
 }
-root.FranBankRoom = { checklist, packageFor, readiness, likely, STATES };
+/* ---- Several stores at once. Each store keeps its own package and its own link, so one store's records never sit behind another's. ---- */
+const PLACES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+/** Your own open stores. Left out: closed or sold stores, parent companies, and stores someone else gave you access to. */
+const openStores = (wallets, status = {}) => (wallets || []).filter((w) => !w.access_role && !w.team_role && (!w.wallet_type || w.wallet_type === 'location') && !['closed', 'sold'].includes(status[w.id])).sort((a, b) => a.name.localeCompare(b.name));
+function markets(stores) {
+  const by = new Map();for (const s of stores) if (s.state) by.set(s.state, [...(by.get(s.state) || []), s.id]);
+  const some = [...by].filter(([, ids]) => ids.length > 1 && ids.length < stores.length).map(([id, ids]) => ({ id, label: `${PLACES[id] || id}, ${ids.length} stores`, ids })).sort((a, b) => a.label.localeCompare(b.label));
+  return [{ id: 'all', label: `All ${stores.length} stores`, ids: stores.map((s) => s.id) }, ...some];
+}
+const groupReady = (stores) => stores.length > 0 && stores.every((s) => s.ok);
+/** One store at a time. A store that already has its link is never shared twice, and one failure does not stop the rest. */
+async function publishAll(stores, publish) {
+  for (const s of stores) { if (s.url) continue;try { const r = await publish(s);s.url = r.url;s.error = ''; } catch (e) { s.error = e.message || 'The link was not made.'; } }
+  return stores;
+}
+function groupMessage(stores, { emails = [], until = '' } = {}) {
+  const made = stores.filter((s) => s.url);
+  return `Here are the records for ${several(made.length, 'store')}. Each store has its own link. Sign in with ${emails.join(' or ')}.${until ? ` The links work until ${until}.` : ''}\n\n${made.map((s) => `${s.name}\n${s.url}`).join('\n\n')}`;
+}
+/** One finished month across the group: the one most stores have, newest if tied. A store without it is named, never counted as zero. */
+function groupTotals(stores) {
+  const good = (s) => (s.points || []).filter((p) => !p.partial && Number.isFinite(p.income) && Number.isFinite(p.operating)), count = new Map();
+  for (const s of stores) for (const p of good(s)) count.set(p.key, (count.get(p.key) || 0) + 1);
+  const month = [...count].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] || null, rows = [], out = [];
+  for (const s of stores) { const p = good(s).find((x) => x.key === month);if (p) rows.push({ id: s.id, name: s.name, income: p.income, operating: p.operating });else out.push({ id: s.id, name: s.name, why: good(s).length ? `${monthName(month)} isn’t finished in QuickBooks.` : 'No finished month from QuickBooks.' }); }
+  const seen = new Set();let loans = null, shared_loans = 0, unknown = false;
+  for (const s of stores) for (const d of s.debts || []) { const key = d.reference ? `${String(d.lender).toLowerCase()}|${d.reference}` : null;if (key && seen.has(key)) { shared_loans += 1;continue; }if (key) seen.add(key);if (typeof d.balance !== 'number' || !Number.isFinite(d.balance)) unknown = true;else loans = (loans || 0) + d.balance; }
+  const add = (k) => rows.length ? Math.round(rows.reduce((n, r) => n + r[k], 0) * 100) / 100 : null;
+  return { month, label: month ? monthName(month) : null, rows, out, income: add('income'), operating: add('operating'), loans: unknown ? null : loans, shared_loans };
+}
+root.FranBankRoom = { checklist, packageFor, readiness, likely, groupTotals, openStores, markets, groupReady, publishAll, groupMessage, STATES };
 if (typeof module !== 'undefined') module.exports = root.FranBankRoom;
 })(globalThis);

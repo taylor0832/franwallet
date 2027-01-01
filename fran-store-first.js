@@ -1,4 +1,4 @@
-/* Finance, Budget, Debt, Company and Payroll each open on one figure, what needs attention and one button.
+/* Finance, Budget, Debt, Company and its deadlines, and Payroll each open on one figure, what needs attention and one button.
    Set up, help and message buttons sit at the foot of the page. Reads what the page already loaded; saves nothing. */
 (() => {
 'use strict';
@@ -60,8 +60,8 @@ function payrollCard(now) {
   const label = now.why ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
   if (now.percent === null) return { label, figure: 'Not ready yet', words: true, need: now.why || 'This week is waiting for its sales and hours.', ...plan };
   const note = `${now.period}: ${money(now.sales)} in sales, ${Math.round(now.hours).toLocaleString('en-US')} hours worked`, over = now.goal === null ? 0 : now.percent - now.goal, hours = over > 0.05 && now.rate > 0 ? Math.round((over / 100) * now.sales / now.rate) : 0;
-  const goal = now.goal === null ? 'This store has no labor goal yet, so there is nothing to compare it with.' : over > 0.05 ? `That’s ${one(over)} points over the ${one(now.goal)}% goal${hours ? `, or about ${many(hours, 'crew hour')}` : ''}.` : '', more = now.why || open || late;
-  return { label, figure: one(now.percent) + '%', note, ...(goal || more ? { need: [goal || `That’s within the ${one(now.goal)}% goal.`, more].filter(Boolean).join(' ') } : { calm: `That’s within the ${one(now.goal)}% goal.` }), ...plan };
+  const at = now.goal !== null && Math.abs(over) <= 0.05 ? 'right at' : 'within', goal = now.goal === null ? 'This store has no labor goal yet, so there is nothing to compare it with.' : over > 0.05 ? `That’s ${one(over)} points over the ${one(now.goal)}% goal${hours ? `, or about ${many(hours, 'crew hour')}` : ''}.` : '', more = now.why || open || late;
+  return { label, figure: one(now.percent) + '%', note, ...(goal || more ? { need: [goal || `That’s ${at} the ${one(now.goal)}% goal.`, more].filter(Boolean).join(' ') } : { calm: `That’s ${at} the ${one(now.goal)}% goal.` }), ...plan };
 }
 function cardHtml(c) {
   const g = c.go;
@@ -70,7 +70,7 @@ function cardHtml(c) {
 if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, payrollCard, cardHtml };
 if (typeof document === 'undefined') return;
 
-const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'payroll'];
+const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity', 'payroll'];
 let state = null, life = null, waiting = false;
 const today = () => new Date().toLocaleDateString('en-CA');
 /** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
@@ -79,19 +79,21 @@ const SPOT = {
   plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
   debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
   company: () => (document.querySelector('#page-company>.sx-company') ? document.querySelector('#page-company>.sx-tabs') : null),
-  payroll: () => (document.querySelector('#wallet-payroll') ? document.querySelector('#payroll-tabs') : null),
+  payroll: () => (document.querySelector('#wallet-payroll[data-view=week]') ? document.querySelector('#payroll-tabs') : null),
+  entity: () => { const on = document.querySelector('#fw-entity>[data-workspace-panel=overview]');return on && !on.hidden && !$('page-entity').classList.contains('finc-focus') ? document.querySelector('#compliance-tabs') : null; },
 };
 function cardFor(route) {
   const M = window.FranWalletModel, day = today();if (!M) return null;
   if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
   if (route === 'debt') return debtCard(state, day);
-  if (route === 'company') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
+  if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
   if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor) : null; }
   const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
 }
 function foot(route) {
   const page = $('page-' + route), bits = [...page.querySelectorAll('.main-hdr>.eco-support,.main-hdr>.hub-setup-chip,.main-hdr>.fran-page-guide,.main-hdr>.setup-entry')];
   if (route === 'company') bits.unshift(...page.querySelectorAll('.main-hdr>.wallet-button:not(.setup-entry)'));
+  if (route === 'entity') bits.unshift(...page.querySelectorAll('#wallet-compliance>.wallet-heading>.wallet-button,#wallet-compliance>.wallet-fran-context,.main-hdr>.context-ai'));
   // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
   if (route === 'payroll') {
     if (page.querySelector('.fsf-card')) page.querySelector('.main-hdr>[data-la-open]')?.remove();
@@ -101,6 +103,8 @@ function foot(route) {
   if (!f && !bits.length) return;
   if (!f) { f = document.createElement('section');f.className = 'fsf-foot';f.setAttribute('aria-label', 'Help and setup');f.innerHTML = '<h2>Help and setup</h2><div></div>'; }
   const from = route === 'payroll' && page.querySelector('#wallet-payroll .wallet-sources');if (from) { f.querySelector('.wallet-sources')?.remove();f.append(from); }
+  // These pages redraw their own buttons, so a new one replaces the copy already at the foot.
+  for (const b of bits) for (const o of f.children[1].children) if (o.textContent === b.textContent) { o.remove();break; }
   f.children[1].append(...bits);if (page.lastElementChild !== f) page.append(f);
 }
 function paint() {

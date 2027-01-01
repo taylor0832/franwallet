@@ -64,3 +64,8 @@
 .fdk-when{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fdk-when>span{font:600 14px 'DM Sans',sans-serif;color:#4c625b;margin-right:2px}.fdk-when button{font:600 14px 'DM Sans',sans-serif;min-height:44px;padding:8px 14px;border:1px solid #c9d5cd;border-radius:22px;background:#fff;color:#173b32;cursor:pointer}.fdk-when button[aria-pressed=true]{background:#0a3d3d;border-color:#0a3d3d;color:#fff}
 .fdk .fdk-when input:not([type=checkbox]):not([type=radio]),.fdk-when input{width:170px;min-height:44px}.fdk-when input[hidden]{display:none!important}.fdk-add .fdk-when{grid-column:1/-1}
 .fdk .fdk-add{grid-template-columns:minmax(0,1fr) auto}.fdk-compose textarea,.fhm-letter textarea{overflow:hidden}
+/* Paying a bill */
+.fdk-pay{display:grid;gap:0;margin:12px 0 10px;border:1px solid #dbe4de;border-radius:12px}.fdk-pay div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px}.fdk-pay div+div{border-top:1px solid #e6ece8}.fdk-pay dt{color:#4c625b;font-size:14px}.fdk-pay dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.fdk .fdk-found-bill{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0!important}.fdk-found-bill+.fdk-found-bill{border-top:1px solid #e6ece8}.fdk-found-bill small{display:block;color:#4c625b;font-size:14px}
+
+.fdk .fdk-fill{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}.fdk .fdk-fill p{margin:0;font-size:14px;color:var(--muted)}.fdk .fdk-fill .fdk-seg{display:flex;flex-wrap:wrap;width:auto}.fdk .fdk-lead~.fdk-card .fdk-main{background:#fff;color:var(--ink);border:1px solid var(--line)}.fdk .fdk-fill .fdk-seg button{min-height:40px}

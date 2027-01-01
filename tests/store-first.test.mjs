@@ -50,7 +50,11 @@ test('each card has one button, escapes names and folds nothing', () => {
   const html = cardHtml(debtCard(store({ records: [loan('l1', { lender: '<b>x</b>', as_of: '2026-01-01' })] }), today));
   assert.equal(html.match(/<button/g).length, 1);assert.ok(!html.includes('<b>x'));assert.ok(!/<(details|select|summary)/.test(read('fran-store-first.js')));
 });
-
+test('every page reads the next date from one list, so they can’t disagree', () => {
+  const x = readFileSync(new URL('../fran-wallet-experience.js', import.meta.url), 'utf8'), card = readFileSync(new URL('../fran-store-first.js', import.meta.url), 'utf8');
+  for (const at of ['function operatingPulse(){', 'function compliance(){']) { const body = x.slice(x.indexOf(at), x.indexOf(at) + 1200);assert.match(body, /due=renewals\(\)/, at);assert.ok(!/due=tasks\(\)/.test(body), at); }
+  assert.match(x, /policies=docs\(\)[^;]*;/);assert.match(card, /route === 'entity'\) return life && window\.FranRenewals/);
+});
 test('payroll leads with last week’s labor against its goal, and always offers the plan', () => {
   const week = { wallet: 'w', goal: 27, percent: 27.84, period: 'Dec 21–27', sales: 20110, hours: 215, late: 0, rate: 18, why: '', unpublished: false }, c = payrollCard(week);
   assert.equal(c.figure, '27.8%');assert.match(c.note, /Dec 21–27: \$20,110 in sales, 215 hours/);assert.match(c.need, /0\.8 points over the 27% goal, or about 9 crew hours\./);assert.equal(c.act, 'Plan next week');assert.equal(c.go.attr, 'data-la-open');
@@ -65,4 +69,10 @@ test('payroll says what is missing in a sentence, never as a figure', () => {
   assert.match(payrollCard({ loading: true }).calm, /loading/);assert.match(payrollCard({ percent: null, goal: null }).need, /waiting for its sales and hours/);
   const page = read('fran-wallet-experience.js');for (const old of ['Hours needed', 'Roster needed', 'Sales needed', "const missing='Not in yet'", 'payroll-more']) assert.ok(!page.includes(old), old);
   assert.doesNotMatch(read('fran-partners.js'), /createElement\('details'\)/);
+});
+test('payroll opens on the week, and the months and the books each have a page with a way back', () => {
+  const page = read('fran-wallet-experience.js'), css = read('fran-wallet-experience.css');
+  for (const v of ['week', 'months', 'books']) {assert.match(page, new RegExp('data-pay-view=.{0,2}' + v), v);assert.ok(css.includes('#wallet-payroll[data-view=' + v + ']'), v);}
+  for (const old of ['Tie-out', 'Ties out', 'prorated', '>Provisional<', 'accruals', 'hours guide', 'Hours guide']) assert.ok(!page.includes(old), old);
+  assert.match(payrollCard({ wallet: 'w', goal: 27, percent: 27.04, period: 'Dec 21–27', sales: 20110, hours: 215, rate: 18 }).calm, /right at the 27% goal/);
 });

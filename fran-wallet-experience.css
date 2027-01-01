@@ -921,3 +921,9 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 /* The dashboard is for the figures; what needs doing is one line that opens Home. */
 #wallet-home .sx-to-home{display:flex;gap:16px;align-items:center;justify-content:space-between}#wallet-home .sx-to-home p{font-size:15px;color:#33504a}#wallet-home .sx-layout+.fj-home{margin-top:24px}
 @media(max-width:600px){#wallet-home .sx-to-home{display:grid}#wallet-home .wallet-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}#wallet-home .wallet-heading .fran-page-guide>button{width:44px;height:44px;padding:0 0 0 12px;overflow:hidden;white-space:nowrap;text-align:left;border-radius:22px}#wallet-home .wallet-heading .fran-page-guide>button span{margin-right:30px}}
+
+.wallet-calendar-layout>.sx-renewals{margin:0;min-width:0}.wallet-calendar-layout{align-items:start}
+
+/* Payroll: the week first; months and the books check are pages of their own. */
+#wallet-payroll[data-view=week]>:is(.wallet-history,.wallet-tieout,.wallet-records,.wallet-help),#wallet-payroll[data-view=months]>:is(.wallet-heading,.wallet-labor-progress,.wallet-tieout,.wallet-records,.wallet-help,.pay-more),#wallet-payroll[data-view=books]>:is(.wallet-heading,.wallet-labor-progress,.wallet-history,.pay-more){display:none}
+.pay-more{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}.pay-more button,#wallet-payroll>[data-pay-view]{min-height:44px}#wallet-payroll>[data-pay-view]{margin:16px 0}.wallet-tieout-figures{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important}

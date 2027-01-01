@@ -320,3 +320,24 @@ test('a lease that ends soon is on the dates list even before anyone has checked
   const b = plain(Bank.board([{ id: 'a', name: 'Sweet — Lakeview, OH', state: store([lease, moved]), life: { records: [] } }], { today }));
   assert.deepEqual(b.soon.filter((s) => s.id === 'lease').map((s) => s.date), ['2027-01-31']);
 });
+test('payroll counts the newest pay date from the payroll connection', () => {
+  const old = { id: 'p1', kind: 'payroll', data: { period_end: '2026-10-07' } };
+  assert.equal(item('labor', store([old])).state, 'old');
+  const live = item('labor', store([old], { pay: { through: '2026-12-31' } }));
+  assert.equal(live.state, 'ready'); assert.match(live.detail, /through Dec 31, 2026/);
+  assert.equal(item('labor', store([], { pay: { through: null } })).state, 'missing');
+});
+test('a disclosure document is not the franchise agreement until the owner says the agreement is inside', () => {
+  const fdd = doc('Franchise Agreement.pdf', 'franchise_disclosure_document'), s = store([fdd]), open = item('franchise', s);
+  assert.equal(open.state, 'check'); assert.equal(open.confirm, true); assert.match(open.detail, /disclosure document/); assert.equal(open.files.length, 1);
+  assert.equal(item('franchise', s, confirmed('franchise', [fdd])).state, 'ready');
+  const both = item('franchise', store([fdd, doc('Signed FA.pdf', 'franchise_agreement')]));
+  assert.deepEqual(both.files.map((f) => f.name), ['Signed FA.pdf']);
+});
+test('a saved lease assignment turns the earlier tenant job into opening it', () => {
+  const lease = doc('Store lease.pdf', 'lease', { current_tenancy_status: 'awaiting_assignment_review' }), moved = doc('Lease assignment.pdf', 'lease_document', { expiration: '2030-01-31' });
+  const none = item('lease', store([lease])), some = item('lease', store([lease, moved]));
+  assert.equal(none.needs, 'assignment'); assert.equal(some.state, 'check'); assert.equal(some.needs, undefined);
+  assert.match(some.detail, /an assignment is saved/); assert.equal(some.files[0].name, 'Lease assignment.pdf');
+  assert.equal(item('lease', store([lease, moved]), confirmed('lease', [moved])).state, 'ready');
+});

@@ -86,7 +86,8 @@ const checks = {
     return { state: 'ready', detail: total + ' Balances are your own records, not confirmed by the lender.', fact, until: addDays(oldest, 61) };
   },
   labor(c) {
-    const ends = c.rows.filter((r) => r.kind === 'payroll').map((r) => String(r.data.period_end || r.data.date || '').slice(0, 10)).filter(isDay).sort(), last = ends.at(-1);
+    // Saved payroll records, and the newest pay date from the payroll connection when the store has one.
+    const ends = [...c.rows.filter((r) => r.kind === 'payroll').map((r) => r.data.period_end || r.data.date), c.location.pay?.through].map((d) => String(d || '').slice(0, 10)).filter(isDay).sort(), last = ends.at(-1);
     if (!last) return { state: 'missing', detail: 'No payroll totals are saved.' };
     return daysSince(last, c.today) <= 45 ? { state: 'ready', detail: 'Totals are here through ' + day(last) + '.', fact: 'To ' + day(last), until: addDays(last, 46) } : { state: 'old', detail: 'Totals stop at ' + day(last) + '.', fact: 'To ' + day(last) };
   },
@@ -98,7 +99,9 @@ const checks = {
     return gone.length ? { state: 'missing', label: gone.length === 1 ? 'Incomplete' : undefined, detail: 'Not here yet: ' + listed(gone) + '.', files, parts } : { state: 'ready', detail: 'The formation paper and the ownership agreement are saved.', files, parts };
   },
   franchise(c) {
-    const files = c.find((d, name) => d.document_type === 'franchise_agreement' || /franchise.?agreement/i.test(name));
+    // A disclosure document is what the franchisor hands out before signing. It is not the signed agreement, whatever the file is called.
+    const named = c.find((d, name) => d.document_type === 'franchise_agreement' || /franchise.?agreement/i.test(name)), files = named.filter((r) => !/disclosure|fdd/i.test(r.data.document_type || ''));
+    if (!files.length && named.length) return { state: 'check', detail: 'The file saved here is a disclosure document, not the signed agreement. Open it. If the signed agreement is inside, confirm it. If not, add the agreement.', files: named, confirm: true };
     const ends = files.map((r) => r.data.expiration_date || r.data.expiration).find(isDay);
     if (ends && ends < c.today) return { state: 'old', detail: 'The saved agreement ended ' + day(ends) + '.', files, fact: 'Ended ' + day(ends) };
     return files.length ? { state: 'ready', detail: 'The franchise agreement is saved.' + (ends ? ' It runs to ' + day(ends) + '.' : ''), files, fact: ends ? 'To ' + day(ends) : 'Signed copy', until: ends || null } : { state: 'missing', detail: 'No franchise agreement is saved.' };
@@ -108,7 +111,12 @@ const checks = {
     if (!files.length) return { state: 'missing', detail: 'No lease is saved.' };
     // The end of the term can be printed on the lease, an amendment or an assignment, checked or not. The latest one saved holds.
     const ends = c.docs.filter((r) => /^lease/.test(r.data.document_type || '') || /\blease\b/i.test(r.data.name || '')).flatMap((r) => [r.data.expiration_date, r.data.expiration]).filter(isDay).map((d) => d.slice(0, 10)).sort().at(-1) || null, term = ends ? ' The term ends ' + day(ends) + '.' : '';
-    if (files.some((r) => r.data.current_tenancy_status === 'awaiting_assignment_review')) return { state: 'check', detail: 'The lease names an earlier tenant. Confirm it was moved to your company.' + term, files, needs: 'assignment', ends };
+    if (files.some((r) => r.data.current_tenancy_status === 'awaiting_assignment_review')) {
+      // The paper that moves the lease may be saved and not yet checked. Then the job is to open it, not to ask the landlord for it.
+      const moved = c.docs.filter((r) => /assign/i.test((r.data.document_type || '') + ' ' + (r.data.name || '')) && /lease/i.test((r.data.document_type || '') + ' ' + (r.data.name || '')));
+      if (moved.length) return { state: 'check', detail: 'The lease names an earlier tenant, and an assignment is saved. Open the assignment and confirm it names your company.' + term, files: [...new Set([...moved, ...files])], ends, confirm: true };
+      return { state: 'check', detail: 'The lease names an earlier tenant. Confirm it was moved to your company.' + term, files, needs: 'assignment', ends };
+    }
     if (ends && ends < c.today) return { state: 'old', detail: 'The saved lease ended ' + day(ends) + '.', files, ends };
     return { state: 'ready', detail: ends ? 'The lease is saved. It runs to ' + day(ends) + '.' : 'The lease is saved.', files, fact: ends ? 'To ' + day(ends) : 'Saved', until: ends, ends };
   },

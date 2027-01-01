@@ -56,3 +56,9 @@ test('the button on a limited Home names their stores, not the dashboard they do
   const src = readFileSync(new URL('../fran-home.js', import.meta.url), 'utf8');
   assert.match(src, /x\.runs && !x\.preview \? B\('board', 'Open your stores', 'plain', 'data-route="stores"'\)/);
 });
+test('the new Today is not for a limited login: a saved page or ?view=now opens Home instead', () => {
+  const src = readFileSync(new URL('../fran-work.js', import.meta.url), 'utf8');
+  assert.match(src, /FranStoreTeam\?\.only\(WALLETS\)/);assert.match(src, /if \(!id \|\| team\(\)\) return false;/);
+  const html = readFileSync(new URL('../wallet.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('fran-store-team.js') < html.indexOf('fran-work.js'));assert.ok(html.indexOf('FranStoreTeam.attach()') > html.indexOf('src="fran-home.js'));
+});

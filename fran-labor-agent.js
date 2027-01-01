@@ -35,6 +35,8 @@
   async function openAfterBoot() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { if (params.get("review") === "1" && !landing) keep(); return again(); }
+    // The wallet starts opening once every script is in. Its own landing page comes first, so the plan is opened after it, not under it.
+    if (typeof scriptsReady !== "undefined") { await scriptsReady; await new Promise((done) => setTimeout(done, 0)); }
     if (typeof bootInFlight !== "undefined" && bootInFlight) await bootInFlight;
     later((s) => s.removeItem(LATER));
     if (params.get("review") === "1") await review().openLink(week, leave); else await open(week, params.get("wallet") || here());

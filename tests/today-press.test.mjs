@@ -148,3 +148,18 @@ test('the made-up Today opens the same bill and the same job', { skip }, async (
     await s.page.evaluate(() => window.switchTab('today'));await s.page.click('#page-today [data-job="insurance"] button');await s.page.waitForURL(/home=demo&job=insurance/);await s.page.waitForSelector('#page-home.active [name=letter]');assert.match(await s.page.textContent('#page-home h1'), /Check the insurance at Eastgate/);
   } finally { await s.close(); }
 });
+
+test('signed in, new email is filed to its store, becomes a store to-do, and both can be undone', { skip }, async () => {
+  const s = await signedIn();try {
+    await s.today();await s.page.evaluate(() => window.switchTab('email'));const box = s.page.locator('#page-email'), press = (text) => box.locator('button', { hasText: text }).first().click(), sent = (action) => s.sent.filter((b) => b.action === action);
+    await box.locator('.fdk-new h2', { hasText: 'sent a certificate of insurance' }).waitFor();await box.locator('[name=ends]').waitFor();
+    await press('Save to Northside');await box.locator('.fdk-undo', { hasText: 'Saved to Northside' }).waitFor();assert.deepEqual([sent('inbox_file').length, sent('inbox_file')[0].store, sent('inbox_file')[0].kind], [1, 'Northside', 'insurance_certificate']);
+    await box.locator('.fdk-new h2', { hasText: 'says a payment is missing' }).waitFor();await press('Ana');await press('Add to Lakeview');await box.locator('.fdk-undo', { hasText: 'Ana has it' }).waitFor();
+    const todo = sent('inbox_update').at(-1);assert.equal(todo.store, 'Lakeview');assert.equal(todo.placed, true);assert.ok(todo.given_to);
+    // The next email starts from its own words, never the last one's.
+    assert.doesNotMatch(await box.locator('.fdk-new').first().innerText(), /Lakeview Center says/);assert.doesNotMatch(await box.locator('.fdk-new [name=title]').inputValue().catch(() => ''), /Lakeview Center/);
+    await box.locator('.fdk-undo button').click();await box.locator('.fdk-tabs', { hasText: 'New 3' }).waitFor();assert.equal(sent('inbox_update').at(-1).placed, false);
+    await s.page.evaluate(() => window.FranDesk.openEmail('Northside'));await box.locator('h1', { hasText: 'Northside' }).waitFor();assert.match(await box.innerText(), /Papers saved from email[\s\S]*Certificate of insurance/);
+    assert.equal(s.sent.filter((b) => /send/.test(b.action)).length, 0, 'nothing is sent');
+  } finally { await s.close(); }
+});

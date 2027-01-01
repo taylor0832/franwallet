@@ -2631,31 +2631,34 @@ $('tour-skip').addEventListener('click', ()=>tourEnd(false));
 // carrier, kept only to seed the first wallet's name.
 // Records are stored under a wallet's owner, so a team member or co-admin reads them by the owner's id.
 const walletDataOwners = ()=>window.FranCoAdmins.owners(WALLETS,activeWallet(),ME.id);
+// The list and the chosen store are set together at the end: in between, other pages would take it for all stores and open Home.
 async function loadWallets(){
+  let list = [];
   try{
     const { data, error } = await sb.from('wallets').select('*').eq('member_id', ME.id).order('created_at',{ascending:true});
     if(error) throw error;
     WALLETS_LIVE = true;
-    WALLETS = data || [];
+    list = data || [];
   // Explicit payroll grants add only the named locations; backend permissions remain payroll-only.
   try{
     const {data:{session}}=await sb.auth.getSession();
     if(session){const response=await fetch(SUPABASE_URL+'/functions/v1/location',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'list_locations'})});
-      if(response.ok){const granted=await response.json();for(const w of granted.locations||[])if(!WALLETS.some(x=>x.id===w.id))WALLETS.push(w);}}
+      if(response.ok){const granted=await response.json();for(const w of granted.locations||[])if(!list.some(x=>x.id===w.id))list.push(w);}}
   }catch(_){ /* Own locations remain available during a temporary grant lookup failure. */ }
   const [coAdmins, storeTeam] = await Promise.all([window.FranCoAdmins.mine(), window.FranStoreTeam.mine()]);
-  WALLETS = window.FranCoAdmins.merge(WALLETS, coAdmins);
+  list = window.FranCoAdmins.merge(list, coAdmins);
   // Someone who runs wallets for two owners works in one owner's at a time.
-  WALLETS = window.FranCoAdmins.only(WALLETS, ME.id, localStorage.getItem(walletKey()));
-  WALLETS = window.FranStoreTeam.merge(WALLETS, storeTeam);
+  list = window.FranCoAdmins.only(list, ME.id, localStorage.getItem(walletKey()));
+  list = window.FranStoreTeam.merge(list, storeTeam);
 
     // A new account stays location-less until the owner completes the guided setup.
     // Silently creating "My wallet" skipped the goal, operating status, state and
     // first-source handoff—the exact context that makes the first session useful.
   }catch(_e){
     // Migration hasn't run yet: stay on the old member-wide behaviour rather than break.
-    WALLETS_LIVE = false; WALLETS = [];
+    WALLETS_LIVE = false; list = [];
   }
+  WALLETS = list;
   const saved = localStorage.getItem(walletKey());
   const valid = saved === 'all' ? WALLETS.length > 1 : WALLETS.some(w=>w.id===saved);
   WALLET_ID = openable(valid ? saved : (WALLETS.length === 1 ? WALLETS[0].id : 'all'));

@@ -61,3 +61,9 @@ test('all stores: closed is said of the books, and the radar leads with what is 
   assert.match(src, /first\.length>=5\?first\.slice\(0,5\)/);assert.match(src, /' more '\+\(rest===1\?'renewal':'renewals'\)\+' in the next six months/);
   assert.match(src, /E\(loading\|\|!cache\?'Checking each store…':empty\)/);
 });
+test('opening the wallet sends the four store-list reads together, not one after another', () => {
+  const page = read('wallet.html'), body = page.slice(page.indexOf('async function loadWallets(){'), page.indexOf('const openable ='));
+  assert.match(body, /await Promise\.all\(\[sb\.from\('wallets'\)[^\]]+, grants, window\.FranCoAdmins\.mine\(\), window\.FranStoreTeam\.mine\(\)\]\)/);
+  assert.equal(body.split('await ').length - 1, 4, 'one wait for the list, three inside the grants read');
+  assert.match(body, /catch\(_\)\{ return \[\];/);
+});

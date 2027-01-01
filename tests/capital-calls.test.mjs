@@ -106,3 +106,7 @@ test('an owner’s page shows their part and why, only that company, and no way 
   assert.ok(!/Jordan Lee|Riley Chen|Harbor|Lowest point|In the bank|\$6,200/.test(inside), 'no balances and no other owners');assert.match(inside, /Rent<small>Dec 31/);assert.ok(!/<(a|button|input|form)\b/.test(inside));assert.equal(calls.length, saves, 'looking saves nothing');
 });
 test('a bill left out for having no date still shows what the bank last paid', async () => { const { host, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Sales tax \(last paid \$412\.60 on Dec 10\)/); });
+test('card charges still adding up say so, and a store with no rent listed is told to check', () => {
+  const go = (lines) => plain(need({ check: check([step('2027-01-04', -100, [{ item: 'BILL card autopay', amount: 300 }])]), floor: 0, lines, until: '2027-01-13' })), bill = { item: 'BILL card autopay', date: '2027-01-04', label: 'Estimate', amount: 300, last_amount: 20, last_date: '2026-12-28', amount_status: 'so far', charges_from: '2026-12-28', charges_to: '2027-01-03', cash_out: true };
+  const n = go([bill]);assert.equal(n.detail[0].from, 'Card charges so far, Dec 28 to Jan 3. More can be added');assert.equal(go([{ ...bill, amount_status: 'week not started' }]).detail[0].from, 'That week hasn’t started. Repeats the last payment, Dec 28');assert.ok(n.noRent);assert.ok(!go([bill, { item: 'Rent', date: '2027-01-31' }]).noRent);assert.ok(!go([]).noRent);
+});

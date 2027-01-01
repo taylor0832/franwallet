@@ -81,7 +81,7 @@ test('money is asked for on one or two dates, with the stores named, and still a
 });
 test('every screen with an amount, and the message, says these are estimates to check', async () => {
   const says = /estimates, still being checked against the bank/, { host, press } = await page();assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));
-  press('draft', { id: 'c1' });assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));press('store', { id: 's1' });assert.match(host.innerHTML, says);assert.match(host.innerHTML, /Expected sales deposits/);assert.match(host.innerHTML, /Date from Lease, page 2/);
+  press('draft', { id: 'c1' });assert.ok(host.innerHTML.search(says) < host.innerHTML.search(/\$\d/));press('store', { id: 's1' });assert.match(host.innerHTML, says);assert.match(host.innerHTML, /Expected sales deposits/);assert.match(host.innerHTML, /Confirmed\. Lease, page 2/);
   assert.match(message({ name: 'S' }, { total_cents: 100, needed_by: today, stores: [] }, { name: 'A', percent: 100, amount_cents: 100, receipts: [] }), says);
 });
 test('a wallet with no setup and no cash check is listed apart, not as a missing answer', async () => {
@@ -197,4 +197,24 @@ test('the page with the server’s two-owner answers: both fine, then one failed
   const both = await shown(fine);assert.deepEqual(money(both), ['$1,500', '$3,000']);assert.doesNotMatch(both, /No answer for/);
   const one = await shown(failed);assert.deepEqual(money(one), ['$3,000']);assert.match(one, /Owner X[^]*No answer for X One, so it is not in these totals[^]*Owner Y/);
   assert.deepEqual(plain(eachStore(failed)('x1')), { error: true });assert.equal(eachStore(failed)('y2').check.balance, 2000);
+});
+/* Which bills are known and which are estimates. */
+const mixed = () => ({ c: check([step('2026-12-31', -100, [{ item: 'Payroll debit', amount: 1000 }]), step('2027-01-02', -900, [{ item: 'Food supplies', amount: 800 }])]), lines: [
+  { item: 'Payroll debit', date: '2026-12-31', amount: 1000, last_amount: 950, cash_out: true, status: 'confirmed', reason: 'Gusto has run this payroll', low: 1000, high: 1000 }, { item: 'Food supplies', date: '2027-01-02', last_amount: 800, cash_out: true, label: 'Estimate', status: 'expected', low: 500, high: 1150 }] });
+test('a store’s bills are split into confirmed and estimated, with what it would take if the estimates ran high', () => {
+  const m = mixed(), n = plain(need({ check: m.c, lines: m.lines, floor: 0, until: '2027-01-13' }));
+  assert.deepEqual(n.kinds, { confirmed: 100000, expected: 80000, low: 50000, high: 115000, unranged: 0 });assert.equal(n.short, 90000, 'the ask itself does not change');
+  assert.deepEqual(n.detail.map((d) => d.status), ['confirmed', 'expected']);assert.match(n.detail[0].from, /^Confirmed\. Gusto has run this payroll/);assert.match(n.detail[1].from, /^Estimate, \$500 to \$1,150/);
+});
+test('an older answer with no status makes no claim that a bill is confirmed', () => {
+  const m = mixed(), n = plain(need({ check: m.c, lines: m.lines.map(({ status, low, high, reason, ...l }) => l), floor: 0, until: '2027-01-13' }));assert.equal(n.kinds, null);assert.ok(n.detail.every((d) => !/^Confirmed/.test(d.from)));
+});
+test('the amounts screen and the store screen both say which bills are estimates', async () => {
+  const api = demo(today), base = mixed(), { host, press } = await page({ ...api, check: async (s) => s === 's1' ? { check: base.c, lines: base.lines, closed: false } : api.check(s) });press('draft', { id: 'c1' });
+  assert.match(host.innerHTML, /Confirmed bills \$1,840\.50\. Estimated bills about \$800, \$500 to \$1,150/);assert.match(host.innerHTML, /\$350 more if every estimate comes in at its highest/);
+  press('store', { id: 's1' });assert.match(host.innerHTML, /Food supplies, estimate/);assert.match(host.innerHTML, /about −\$800/);assert.doesNotMatch(host.innerHTML, /Payroll, estimate/);
+});
+test('the status on the day’s own bill wins over a line that only shares its name and date', () => {
+  const m = mixed(), c = { ...m.c, steps: m.c.steps.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, status: 'expected' })) })) }, n = plain(need({ check: c, lines: m.lines, floor: 0, until: '2027-01-13' }));
+  assert.equal(n.kinds.confirmed, 0);assert.equal(n.kinds.expected, 180000);
 });

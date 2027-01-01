@@ -113,3 +113,28 @@ test('a bill that varies a lot keeps its last payment in view but sits in its ow
   assert.match(out, /This one varies a lot\. Check the invoice\./);assert.match(out, /Last payments add up to \$1,500/);assert.ok(!out.includes('2,300'));
   assert.deepEqual(keys(out).sort(), ['food', 'insurance']);
 });
+
+/* The forecast says which bills are known and which are worked out. Known ones carry a reason; the rest carry a low and a high. */
+const two_kinds = { lines: [
+  line({ item: 'Payroll debit', bill_key: undefined, last_amount: 2900, amount: 3010.25, status: 'confirmed', reason: 'Gusto has run this payroll', low: 3010.25, high: 3010.25 }),
+  line({ item: 'Food supplies', bill_key: 'food', last_amount: 1500, status: 'expected', low: 900, high: 2100, varies: true, reason: 'Last ten payments' }),
+  line({ item: 'Royalties', bill_key: 'royalties', last_amount: 600, status: 'expected', low: 510, high: 690 })], saved_bills: [] };
+test('a bill the forecast confirmed is in the confirmed total with its reason; an expected one never is', () => {
+  const s = plain(soon(two_kinds, '2027-01-01')), out = draw(two_kinds);
+  assert.deepEqual([s.firm.total, s.firm.lines.map(l => l.item), s.guess.lines.map(l => l.item), s.varies.lines.length], [3010.25, ['Payroll debit'], ['Food supplies', 'Royalties'], 0]);
+  assert.match(out, /<h3>Confirmed<\/h3>/);assert.match(out, /\$3,010\.25/);assert.match(out, /Gusto has run this payroll/);assert.doesNotMatch(out, /You set these amounts/);
+});
+test('when every estimate has a range, the estimates total is a range too', () => {
+  const out = draw(two_kinds);assert.match(out, /Estimates<\/h3><p class="fbl-total">\$1,410 to \$2,790/);assert.match(out, /\$900 to \$2,100/);
+  const some = { ...two_kinds, lines: [...two_kinds.lines, line({ last_amount: 100 })] };assert.match(draw(some), /Estimates<\/h3><p class="fbl-total">About \$2,200/);
+});
+test('an expected bill stays an estimate even when its date was confirmed or its low and high match', () => {
+  const s = plain(soon({ lines: [line({ label: 'Confirmed', status: 'expected', low: 851.08, high: 851.08 })], saved_bills: [] }, '2027-01-01'));assert.deepEqual([s.firm.lines.length, s.guess.lines.length], [0, 1]);
+});
+test('a confirmed bill with no amount is never given last time’s amount', () => {
+  const s = plain(soon({ lines: [line({ status: 'confirmed', amount: null })], saved_bills: [] }, '2027-01-01'));assert.deepEqual([s.firm.lines.length, s.guess.lines.length], [0, 1]);
+});
+test('the forecast gives a confirmed bill’s amount as a low and high that match, with no separate amount', () => {
+  const s = plain(soon({ lines: [line({ item: 'Rent', bill_key: 'rent', status: 'confirmed', last_amount: 4000, low: 4321.09, high: 4321.09 }), line({ status: 'confirmed', low: 800, high: 900 })], saved_bills: [] }, '2027-01-01'));
+  assert.deepEqual([s.firm.total, s.firm.lines.length, s.guess.lines.length], [4321.09, 1, 1], 'a spread is never confirmed');
+});

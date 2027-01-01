@@ -85,7 +85,7 @@
     };
     const priced = all.filter((x) => x.d.sales), t = C.weekRows(priced.map((x) => x.s), choice).total;
     const total = '<tr class="sr-total"><th scope="row">All ' + priced.length + "</th><td>" + E(money(t.sales)) + '</td><td class="sr-wide"></td><td>' + E(big(t.guide)) + "</td><td>" + known(t.hours, big) + "</td><td>" + known(t.percent, (x) => x + "%") + "</td></tr>";
-    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. Change any of them and the hours follow.", dayQuestions() + paceQuestions() +
+    return step(2, "Sales you expect, " + C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), "These are starting numbers. About half the time, one store’s ordinary week lands 15% or more away from its number, so change any you know better. The hours follow.", dayQuestions() + paceQuestions() +
       (priced.length ? '<table class="sr-table"><thead><tr><th scope="col">Store</th><th scope="col">Expected sales</th><th scope="col" class="sr-wide">Its two estimates</th><th scope="col">Goal hours</th><th scope="col">Recommended</th><th scope="col">Labor</th></tr></thead><tbody>' + priced.map(row).join("") + (priced.length > 1 ? total : "") + "</tbody></table>" : "") +
       (left.length ? '<p class="sr-note">No starting number for ' + E(C.list(left.map((s) => s.name))) + ". The plan says what is missing.</p>" : "") + (unsaved ? '<p class="sr-note">These answers last only while this page is open.</p>' : ""), ["3", "Next: hours", !(data.shared_closed || []).some((q) => q.stores.length)]);
   }

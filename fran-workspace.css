@@ -11,3 +11,4 @@
 .fw-picks input:checked+span{border-color:#164f43;box-shadow:inset 0 0 0 1px #164f43;background:#e3ece5;font-weight:650}.fw-picks input:focus-visible+span{outline:3px solid #a94425;outline-offset:2px}
 #view-wallet label.fw-file{position:relative;display:flex;width:max-content;max-width:100%;min-height:44px;align-items:center;margin:12px 0 0;padding:9px 16px;border:1px solid #b9cbc3;border-radius:10px;background:#fff;color:#173b32;font-size:15px;font-weight:600;cursor:pointer;box-sizing:border-box}
 #view-wallet label.fw-file:hover{background:#f1f6f2}#view-wallet label.fw-file:focus-within{outline:3px solid #a94425;outline-offset:2px}#view-wallet label.fw-file input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+@media(max-width:700px){#page-debt #wallet-debt button,#page-debt table button,#page-debt .fw-part a[download]{min-height:44px;display:inline-flex;align-items:center}}

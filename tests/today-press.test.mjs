@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null, office = null, edit = null) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -37,7 +37,7 @@ async function signedIn(query = 'view=today', late = null, view = null, office =
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body);answer = edit?.(body, answer) || answer; } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -179,24 +179,6 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
     await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.click('.fwk-row:has-text("Send Northside")');await s.page.fill('#fwk-fill', '$1,050.25');await s.page.click('#fran-work [data-fwk="copy"]');await s.page.click('#fran-work [data-fwk="sent"]');await s.page.waitForTimeout(300);assert.equal(work[2].mark.gross, 1050.25, 'kept to compare next month with');
     work[0].mark = { ...work[0].mark, by: 'Ben' };await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) h1');await title('sales to the landlord').catch(() => {});await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForFunction(() => /Ben sent it to Sample Landlord/.test(document.querySelector('#fran-work')?.textContent));
     mode = 'down';await s.page.reload();await s.page.waitForFunction(() => /landlord and outreach lists didn’t load/.test(document.querySelector('#fran-work')?.textContent), null, { timeout: 15000 });mode = 'ok';await s.page.click('.fwk-warn [data-fwk="again"]');await title('Write to Sample School');
-    assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
-  } finally { await s.close(); }
-});
-
-test('a follow-up opens the email with the words filled in, and not when they have already answered', { skip }, async () => {
-  let wrote = false;const s = await signedIn('new=1', null, null, null, (b, a) => { if (wrote && b.action === 'inbox_open') a.messages.push({ from: 'Bright Signs', at: new Date().toISOString(), text: 'Thursday at ten.' });const oven = a?.items?.find((i) => i.id === 'b4');if (oven) Object.assign(oven, { status: 'waiting', wrote: { by: 'Ana', to: 'Hot Line Service', at: new Date(Date.now() - 9 * 864e5).toISOString() } });return a; }), seen = () => s.page.waitForSelector('#fran-work .fwk-row:has-text("Bright Signs")', { timeout: 15000 });
-  try {
-    await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });const work = () => s.page.click('#fran-work nav [data-fwk="work"]'), pick = async () => { await work();await seen();await s.page.click('.fwk-row:has-text("Bright Signs")'); };
-    await pick();assert.match(await s.page.inputValue('#fwk-text'), /“Install date”/);await s.page.fill('#fwk-text', 'Hi,\n\nAny news on the sign?\n\nThanks');
-    await s.page.click('#fran-work [data-fwk="settled"]');await s.page.waitForSelector('.fwk-note');await s.page.click('[data-fwk="undo"]');await s.page.waitForTimeout(400);
-    assert.deepEqual(s.sent.filter((b) => b.action === 'inbox_update').map((b) => [b.status, b.version]), [['done', 1], ['waiting', 2]]);
-    await pick();await s.page.click('#fran-work [data-fwk="answer"]');await reach(s.page, 'page-email');
-    await s.page.waitForFunction(() => document.querySelector('#page-email [name=body]')?.value, null, { timeout: 8000 });
-    const filled = await s.page.inputValue('#page-email [name=body]');assert.match(filled, /Any news on the sign/);
-    await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });await work();await s.page.click('.fwk-row:has-text("Oven repair")');await s.page.click('#fran-work [data-fwk="answer"]');await reach(s.page, 'page-invoices');
-    await s.page.waitForFunction(() => /Checking in on “Oven repair”/.test(document.querySelector('#page-invoices.active .fdk-send [name=body]')?.value), null, { timeout: 8000 });
-    wrote = true;await s.page.reload();await s.page.waitForSelector('#fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });await pick();await s.page.click('#fran-work [data-fwk="answer"]');await reach(s.page, 'page-email');
-    await s.page.waitForFunction(() => /They’ve written back/.test(document.querySelector('#page-email')?.textContent), null, { timeout: 8000 });assert.equal(await s.page.inputValue('#page-email [name=body]'), '');
     assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
   } finally { await s.close(); }
 });

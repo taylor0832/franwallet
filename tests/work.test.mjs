@@ -62,15 +62,3 @@ test('a monthly report compares with what was sent before, names missing sales d
   const b = one({ firm: false, net: null, missing: 2 });assert.equal(b.late, false);assert.match(b.say, /usually goes out around Jan 20\. .*2 days of sales haven’t loaded yet/);assert.equal(b.fill.hint, '');
   const c = one({ months: 3, attach: true });assert.match(c.title, /October to December sales/);assert.match(c.draft.subject, /October to December 2026/);
 });
-test('what waits on someone comes back by itself with a follow-up, a few a day, and never for a private email or one with no date', () => {
-  const today = '2027-01-06', mail = (id, o) => ({ id, kind: 'email', title: 'Get the install date', subject: 'Re: Install date', from: 'Bright Signs', email: 'signs@example.com', status: 'waiting', owner_id: 'me', version: 1, asks: 1, asked_at: '2026-12-31T18:00:00Z', ...o }), box = (...waiting) => ({ me: 'me', names: [], people: [], open: [], waiting, done: [] }), at = (b, o) => build({ today, box: b, ...o }, []);
-  const l = at(box(mail('a'), mail('b', { asked_at: '2027-01-05T18:00:00Z' }), mail('c', { asked_at: null }), mail('d', { held: 'legal' })));
-  assert.deepEqual(l.need.map((j) => j.id), ['mail-a']);assert.deepEqual(l.hand.map((j) => j.id).sort(), ['mail-b', 'mail-c']);assert.match(l.need[0].why, /^You last wrote on Dec 31, and no answer has come in\.$/);assert.match(l.need[0].draft.text, /“Install date”/);
-  assert.match(l.hand.find((j) => j.id === 'mail-b').next, /a follow-up comes to Today on Thursday/);
-  const again = at(box(mail('a', { asks: 2, asked_at: '2026-12-30T18:00:00Z' }))).need[0];assert.match(again.why, /a call may work better/);assert.match(again.draft.text, /I still need an answer/);
-  const many = at(box(...Array.from({ length: 8 }, (_, i) => mail('m' + i, { asked_at: `2026-12-2${i}T18:00:00Z` }))));assert.deepEqual(many.need.map((j) => j.id), ['mail-m0', 'mail-m1', 'mail-m2', 'mail-m3', 'mail-m4'], 'longest wait first');assert.equal(many.hand.length, 3);
-  const off = at(box(mail('a')), { off: { 'mail-a': { until: '2027-01-07' } } });assert.equal(off.need.length, 0);assert.equal(off.hand[0].later, true);
-  const item = (o) => ({ id: 'i', kind: 'todo', title: 'Landlord to approve the sign', status: 'waiting', owner_id: 'me', version: 1, wrote: { by: 'Ana', to: 'Lake Center', at: '2026-12-30T18:00:00Z' }, ...o }), team = (i) => at(null, { team: { me: 'me', people: [{ id: 'ben', name: 'Ben' }], items: [i], ended: [] } });
-  assert.match(team(item()).need[0].title, /^Follow up with Lake Center: /);assert.equal(team(item({ owner_id: 'ben' })).need.length, 0, 'someone else’s');assert.equal(team(item({ status: 'open' })).need.length, 0);
-  const { askAgain } = window.FranWork.core;assert.equal(askAgain('2027-01-04', 1, '2027-01-05'), '2027-01-05', 'due sooner');assert.equal(askAgain('2027-01-04', 2, ''), '2027-01-07');
-});

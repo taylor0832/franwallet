@@ -177,3 +177,13 @@ test('with two owners, each store finds its own answer and a failed owner takes 
   assert.deepEqual(plain(of('a').lines), [{ wallet_id: 'a', item: 'Rent a' }]);assert.deepEqual(plain(of('b').lines), [{ wallet_id: 'b', item: 'Rent b' }]);
   assert.deepEqual(plain([of('c'), of('d')]), [{ error: true }, { error: true }]);
 });
+test('two owners on one login are never added together, and an owner with nothing set up does not split the page', () => {
+  const { listHtml } = window.FranCapital.core, co = (id, client, name, floor = 200000) => ({ id, name: id, client_id: client, client_name: name, calls: [], owners: floor == null ? [] : [{ name: 'Pat', percent: 100 }], owners_source: 'Sample', stores: [{ id: 's-' + id, name: 'Store ' + id, floor_cents: floor }] });
+  const view = (companies) => listHtml({ today, days: 14, companies, bills: [], checks: Object.fromEntries(companies.map((c, i) => ['s-' + c.id, { check: check([step(today, 1000 - i * 300)]), lines: [] }])) }, {});
+  const money = (h) => [...h.matchAll(/fcc-big">(\$[\d,]+) needed/g)].map((m) => m[1]);
+  const two = view([co('Alpha', 'u1', 'Your own stores'), co('Canyon', 'u2', 'Second <Owner>')]);
+  assert.deepEqual(money(two), ['$1,000', '$1,300']);assert.match(two, /<h2>Your own stores<\/h2>[^]*<h2>Second &lt;Owner&gt;<\/h2>/);assert.equal(two.match(/fcc-check"/g).length, 1);
+  assert.deepEqual(money(view([co('Alpha', 'u1', 'Your own stores'), co('Canyon', 'u1', 'Your own stores')])), ['$2,300'], 'one owner keeps one total');
+  assert.deepEqual(money(view([co('Alpha'), co('Canyon')])), ['$2,300'], 'an older server says no owner');
+  const old = view([co('Alpha', 'u1', 'Second Owner'), co('Canyon', 'u2', 'Your own stores', null)]);assert.deepEqual(money(old), ['$1,000']);assert.doesNotMatch(old, /<h2>Your own stores/);assert.match(old, /Not set up yet/);
+});

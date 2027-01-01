@@ -3560,13 +3560,12 @@ let bootGeneration = 0;
 let bootSession = null;
 let bootReadyUser = null;
 let analyticsSignedOut = false;
-// Who this page was opened for. Dozens of scripts keep that person's stores in memory and in the page itself, so when someone else signs in on the same tab the page starts over.
+// Who this page was opened for. Dozens of scripts keep that person's stores in memory and in the page itself, so the page starts over when that person signs out or someone else signs in on the same tab.
 let pageFor = null;
 function dropTabNotes(){ try { for(const k of Object.keys(sessionStorage)) if(/^fran/.test(k)) sessionStorage.removeItem(k); } catch(_){} }
 async function boot(session){
-  const nextPerson = session?.user.id || null, someoneElse = !!(pageFor && nextPerson && nextPerson !== pageFor);
-  if(pageFor && nextPerson !== pageFor) dropTabNotes();
-  if(someoneElse){ bootGeneration++; bootSession = null; bootReadyUser = null; WALLET_EPOCH++; ME = null; WALLETS = []; show('signin'); window.dispatchEvent(new CustomEvent('fran:location',{detail:null})); dropTabNotes(); location.reload(); return; }
+  const nextPerson = session?.user.id || null, left = !!pageFor && nextPerson !== pageFor;
+  if(left){ try{ posthog.reset(); }catch(_){} bootGeneration++; bootSession = null; bootReadyUser = null; WALLET_EPOCH++; ME = null; WALLETS = []; CONN = {qbo:[],gusto:[],banks:[]}; show('signin'); window.dispatchEvent(new CustomEvent('fran:location',{detail:null})); dropTabNotes(); location.reload(); return; }
   if(nextPerson) pageFor = nextPerson;
   const previousUser = bootSession?.user.id;
   bootSession = session;

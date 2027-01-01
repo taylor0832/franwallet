@@ -1,0 +1,115 @@
+/* Finance, Budget, Debt and Company each open on one figure, what needs attention and one button.
+   Set up, help and message buttons sit at the foot of the page. Reads what the page already loaded; saves nothing. */
+(() => {
+'use strict';
+const DAY = 864e5, num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const nice = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}/.test(String(d || '')), gap = (a, b) => Math.round((Date.parse(String(b).slice(0, 10)) - Date.parse(String(a).slice(0, 10))) / DAY);
+const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+
+/** Each page gives: label, figure, note, need (what needs attention), calm (nothing does), act and where the button goes. */
+function bankingCard(state, M, today, { short, review } = {}) {
+  const accounts = M.accounts(state).filter((a) => ['depository', 'checking', 'savings', 'cash management', 'money market'].includes(a.type)), cash = M.cash(state), dates = accounts.map((a) => a.synced).filter(isDay).sort(), at = dates[0];
+  if (!accounts.length) return { label: 'Cash in bank', figure: 'Not connected', words: true, need: 'Connect this store’s bank to see its balance. Fran can’t move money or see the login.', act: 'Connect the bank', go: { attr: 'data-wallet-connect-bank' } };
+  if (M.bankReview(state).length) return { label: 'Cash in bank', figure: 'Being held back', words: true, need: 'The same account looks connected twice, so a total would count it twice.', act: 'See both connections', go: { attr: 'data-fin-view="accounts"' } };
+  const base = { label: 'Cash in bank', figure: cash === null ? 'Balance missing' : money(cash), words: cash === null, note: `${many(accounts.length, 'account')}${at ? `, as of ${nice(at)}` : ', date not given'}` };
+  if (cash === null) return { ...base, need: 'At least one account has no available balance, so the total would be wrong.', act: 'See the accounts', go: { attr: 'data-fin-view="accounts"' } };
+  if (at && gap(at, today) > 3) return { ...base, need: `The bank last sent a balance ${many(gap(at, today), 'day')} ago. Don’t pay bills from this figure.`, act: 'Check the connection', go: { attr: 'data-fin-view="accounts"' } };
+  if (short) return { ...base, need: short.say.split('. ').slice(1, 2).join('') + '. The bank has less than that.', act: short.act, go: { tab: short.route } };
+  if (review > 0) return { ...base, need: `${many(review, 'payment')} ${review === 1 ? 'hasn’t' : 'haven’t'} been reviewed yet this month.`, act: 'Review payments', go: { attr: 'data-fin-view="transactions"' } };
+  return { ...base, calm: 'Nothing here needs you right now.', act: 'See balances by account', go: { attr: 'data-wallet-cash' } };
+}
+function debtCard(state, today) {
+  const loans = (state.records || []).filter((r) => r.kind === 'debt');
+  if (!loans.length) return { label: 'Owed on loans', figure: 'No loans on file', words: true, need: 'If this store has a loan, add it. If it has none, tick the box below so lenders can see that.', act: 'Add a loan', go: { attr: 'data-fin-add-loan' } };
+  const blank = loans.filter((r) => num(r.data.balance) === null), pay = loans.map((r) => num(r.data.payment)), name = (r) => r.data.lender || 'A loan';
+  const old = loans.filter((r) => !isDay(r.data.as_of) || gap(r.data.as_of, today) > 45).sort((a, b) => String(a.data.as_of || '').localeCompare(String(b.data.as_of || '')));
+  const noPay = loans.filter((r) => num(r.data.payment) === null), total = loans.reduce((n, r) => n + (num(r.data.balance) || 0), 0), paid = pay.reduce((n, v) => n + (v || 0), 0);
+  const base = { label: `Owed on ${many(loans.length, 'loan')}`, figure: money(total), note: noPay.length === loans.length ? 'No payments on file' : `${money(paid)} a month in payments${noPay.length ? `, with ${noPay.length} missing` : ''}` };
+  const edit = (r) => ({ click: `[data-edit-debt="${r.id}"]` });
+  if (blank.length) return { ...base, note: `Leaves out ${many(blank.length, 'loan')} with no balance`, need: `${name(blank[0])} has no balance on file, so this total is too low.`, act: 'Add the balance', go: edit(blank[0]) };
+  const ended = loans.find((r) => isDay(r.data.maturity) && gap(today, r.data.maturity) <= 180);
+  if (ended) return { ...base, need: `${name(ended)} ${ended.data.maturity < today ? 'was due to be paid off' : 'is due to be paid off'} ${nice(ended.data.maturity)}, with ${money(num(ended.data.balance))} still showing.`, act: 'Check this loan', go: edit(ended) };
+  if (old.length) return { ...base, need: `${old.length === loans.length && loans.length > 1 ? 'Every balance is' : many(old.length, 'balance is', 'balances are')} more than 45 days old. Start with ${name(old[0])}${isDay(old[0].data.as_of) ? `, from ${nice(old[0].data.as_of)}` : ', which has no date'}.`, act: 'Update this balance', go: edit(old[0]) };
+  if (noPay.length) return { ...base, need: `${name(noPay[0])} has no monthly payment on file.`, act: 'Add the payment', go: edit(noPay[0]) };
+  return { ...base, calm: 'Every balance is from the last 45 days.', act: 'Match last month’s payments', go: { scroll: '#fw-reconcile-form' } };
+}
+function companyCard(state, rows, hasEntity) {
+  if (!hasEntity) return { label: 'Legal company', figure: 'Not on file', words: true, need: 'Add the company’s formation papers so leases, loans and filings have a name to sit under.', act: 'Add company records', go: { attr: 'data-wallet-setup="entity"' } };
+  const late = rows.filter((r) => r.days < 0), next = rows.find((r) => r.days >= 0);
+  const open = (r) => ({ attr: r.attrs }), named = (r) => `${r.title}, ${r.days < 0 ? 'due' : 'on'} ${nice(r.date)}`;
+  if (late.length) return { label: late.length === 1 ? 'Date that has passed' : 'Dates that have passed', figure: String(late.length), note: next ? `Next one ahead: ${nice(next.date)}` : '', need: `${named(late[0])}. ${late[0].suggested ? 'This date is suggested, so check it first.' : 'It may already be done. If so, mark it complete.'}`, act: 'Open the oldest one', go: open(late[0]) };
+  if (!next) return { label: 'Next date to meet', figure: 'None on file', words: true, need: 'No dates on file doesn’t mean nothing is due. Annual reports, licenses, permits and insurance all renew.', act: 'Add the dates', go: { attr: 'data-wallet-service="entity" data-note="Please add renewal dates for this location: annual state report, business licenses, DBA, sales tax permit and insurance."' } };
+  return { label: 'Until the next date', figure: next.days === 0 ? 'Today' : many(next.days, 'day'), note: named(next), ...(next.days <= 60 ? { need: next.suggested ? 'This date is suggested. Check it against the state’s notice.' : 'It’s close enough to start on now.' } : { calm: 'Nothing is due in the next 60 days.' }), act: 'Open this date', go: open(next) };
+}
+function planCard(now) {
+  const d = now.data, b = d.budget, costs = b.labor + b.food + b.occupancy + b.other, result = b.revenue - costs, low = now.rows.find((w) => w.below), month = new Date(d.month + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+  if (!b.revenue && !costs) return { label: 'Budget', figure: 'Not started', words: true, need: 'There’s no finished month in the books to start from. Connect QuickBooks and this fills itself in.', act: 'Connect QuickBooks', go: { tab: 'books' } };
+  const lines = [['Sales', b.revenue], ['Labor', b.labor], ['Food and supplies', b.food], ['Rent', b.occupancy], ['Everything else', b.other]].filter(([k, v]) => v || k === 'Sales');
+  const base = { label: result < 0 ? `Planned loss for ${month}` : `Planned profit for ${month}`, figure: money(Math.abs(result)), lines, note: now.hint ? `From your ${now.hint.from} books${now.hint.edited ? ', with your changes' : ''}` : d.confirmed ? 'Saved and reviewed' : 'Saved as a draft' };
+  const cash = low ? `At this pace, cash drops below a ${money(d.reserve)} reserve in week ${low.week} of 13.` : '';
+  if (now.hint) return { ...base, tag: 'Suggestion, not saved', [low ? 'need' : 'calm']: cash || 'Cash stays above the reserve for all 13 weeks.', act: 'Check it and save', go: { scroll: '#plan-form' } };
+  return { ...base, ...(low ? { need: cash } : d.confirmed ? { calm: 'Cash stays above your reserve for all 13 weeks.' } : { need: 'Nobody has marked the assumptions reviewed yet.' }), act: low ? 'See the weeks' : d.confirmed ? 'Update the budget' : 'Review it', go: { scroll: low ? '#plan-outlook' : '#plan-form' } };
+}
+function cardHtml(c) {
+  const g = c.go;
+  return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : 'fsf-calm'}">${E(c.need || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${money(v)}</dd></div>`).join('')}</dl>` : ''}`;
+}
+if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, cardHtml };
+if (typeof document === 'undefined') return;
+
+const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company'];
+let state = null, life = null, waiting = false;
+const today = () => new Date().toLocaleDateString('en-CA');
+/** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
+const SPOT = {
+  banking: () => ($('page-banking')?.dataset.finView === 'home' ? document.querySelector('#wallet-finance-intro>.sx-tabs') : null),
+  plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
+  debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
+  company: () => (document.querySelector('#page-company>.sx-company') ? document.querySelector('#page-company>.sx-tabs') : null),
+};
+function cardFor(route) {
+  const M = window.FranWalletModel, day = today();if (!M) return null;
+  if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
+  if (route === 'debt') return debtCard(state, day);
+  if (route === 'company') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
+  const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
+}
+function foot(route) {
+  const page = $('page-' + route), bits = [...page.querySelectorAll('.main-hdr>.eco-support,.main-hdr>.hub-setup-chip,.main-hdr>.fran-page-guide,.main-hdr>.setup-entry')];
+  if (route === 'company') bits.unshift(...page.querySelectorAll('.main-hdr>.wallet-button:not(.setup-entry)'));
+  let f = page.querySelector(':scope>.fsf-foot');
+  if (!f && !bits.length) return;
+  if (!f) { f = document.createElement('section');f.className = 'fsf-foot';f.setAttribute('aria-label', 'Help and setup');f.innerHTML = '<h2>Help and setup</h2><div></div>'; }
+  f.lastElementChild.append(...bits);if (page.lastElementChild !== f) page.append(f);
+}
+function paint() {
+  waiting = false;
+  for (const route of PAGES) {
+    const page = $('page-' + route);if (!page) continue;
+    const mine = state?.wallet && !state.wallet.access_role && !['management', 'holding'].includes(state.wallet.wallet_type), after = mine && SPOT[route](), c = after && cardFor(route), had = page.querySelector('.fsf-card');
+    page.classList.toggle('fsf-on', !!c);
+    if (!c) { had?.remove(); } else {
+      const html = cardHtml(c);let box = had;
+      if (!box) { box = document.createElement('section');box.className = 'fsf-card';box.setAttribute('aria-label', c.label); }
+      if (box.dataset.html !== html) { box.dataset.html = html;box.innerHTML = html;box.setAttribute('aria-label', c.label); }
+      if (after.nextElementSibling !== box) after.after(box);
+    }
+    if (mine) foot(route);
+  }
+}
+const queue = () => { if (!waiting) { waiting = true;queueMicrotask(paint); } };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('.fsf-go');if (!b) return;const d = b.dataset;
+  if (d.fsfTab) return window.switchTab(d.fsfTab);
+  if (d.fsfClick) return document.querySelector(d.fsfClick)?.click();
+  const to = d.fsfScroll && document.querySelector(d.fsfScroll);if (!to) return;
+  to.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });to.tabIndex = -1;to.focus({ preventScroll: true });
+});
+for (const route of PAGES) { const page = $('page-' + route);if (page) new MutationObserver(queue).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-fin-view'] }); }
+window.addEventListener('fran:location', (e) => { if (state?.wallet?.id !== e.detail?.wallet?.id) life = null;state = e.detail;queue(); });
+window.addEventListener('fran:readiness', (e) => { if (e.detail.location?.wallet?.id === state?.wallet?.id) { life = e.detail.life;queue(); } });
+window.addEventListener('fran:plan-now', queue);
+})();

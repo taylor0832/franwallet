@@ -1,0 +1,52 @@
+// Finance, Budget, Debt and Company: one figure, what needs attention, one button. Made-up stores only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const load = (f) => { const module = { exports: {} };vm.runInNewContext(read(f), { module, Intl, Date, Math, Number, String, Map, Set, console });return module.exports; };
+const M = load('fran-wallet-model.js'), P = load('fran-plan-core.js'), { bankingCard, debtCard, companyCard, planCard, cardHtml } = load('fran-store-first.js'), today = '2027-01-01';
+const months = ['Oct 2026', 'Nov 2026', 'Dec 2026'], acct = (name, v) => ({ kind: 'account', name, depth: 2, values: v }), total = (name, v) => ({ kind: 'summary', name, depth: 1, values: v });
+const books = (o = {}) => [{ snapshot: { month_status: { '2026-12': 'open' }, monthly: { months, income: [90000, 100000, 40000], cogs: [0, 0, 0], expenses: [85000, 92000, 50000], net_operating_income: [5000, 8000, -10000], ...o }, pl_detail: { months, rows: [total('Total 5100 Food Goods', [27000, 30000, 1]), total('Total 5300 Cost of Labor', [25000, 28000, 1]), acct('6100 Rent', [7000, 7000, 7000]), acct('6150 Equipment rent', [300, 300, 300])] } } }];
+const bank = (x = {}) => [{ institution: 'Sample Bank', last_synced: '2027-01-01', accounts: [{ id: 'a', name: 'Checking', mask: '1111', type: 'checking', available: 42000, ...x }] }];
+const loan = (id, d) => ({ id, kind: 'debt', data: { lender: 'Sample Lender', balance: 100000, payment: 1500, as_of: '2026-12-20', maturity: '2033-01-01', ...d } });
+const store = (x = {}) => ({ wallet: { id: 'w', name: 'Lakeview' }, books: books(), banks: bank(), records: [loan('l1')], ...x });
+
+test('budget starts from the newest finished month, and its result equals the books', () => {
+  const s = P.suggest(store(), M, today), b = s.data.budget;
+  assert.equal(s.from, 'November 2026');assert.deepEqual({ ...b }, { revenue: 100000, labor: 28000, food: 30000, occupancy: 7000, other: 27000 });
+  assert.equal(b.revenue - b.labor - b.food - b.occupancy - b.other, 8000);assert.equal(s.data.opening, 42000);assert.equal(s.data.month, '2027-01');assert.equal(s.data.confirmed, false);
+  assert.equal(s.data.weeks[0].other, Math.round((30000 + 7000 + 27000 + 1500) * 7 / 30 * 100) / 100);P.validate(s.data);
+  assert.match(s.data.notes, /Loan payments of \$1,500 a month/);assert.match(s.data.notes, /not marked closed/);
+});
+test('budget names what it doesn’t know, and doesn’t guess without a finished month', () => {
+  const bare = store({ banks: [], records: [loan('l1', { payment: null })] });bare.books[0].snapshot.pl_detail.rows = bare.books[0].snapshot.pl_detail.rows.slice(1);const s = P.suggest(bare, M, today);
+  assert.equal(s.data.budget.food, 0);assert.equal(s.data.budget.other, 57000);assert.match(s.gaps.join(' '), /Food and supplies isn’t split out/);assert.match(s.gaps.join(' '), /opens at \$0/);assert.match(s.gaps.join(' '), /1 loan has no payment/);
+  assert.equal(P.suggest(store({ books: [] }), M, today), null);assert.equal(P.suggest(store({ books: books({ net_operating_income: [null, null, null] }) }), M, today), null);
+});
+test('the budget card says it is a suggestion until someone saves it', () => {
+  const s = P.suggest(store(), M, today), now = (x) => ({ data: s.data, rows: P.forecast(s.data), hint: s, ...x }), c = planCard(now());
+  assert.equal(c.tag, 'Suggestion, not saved');assert.equal(c.figure, '$8,000');assert.match(c.note, /November 2026/);assert.equal(c.act, 'Check it and save');
+  assert.equal(planCard(now({ hint: null })).tag, undefined);assert.match(planCard(now({ hint: null })).need, /reviewed/);
+  const thin = { ...s.data, opening: 0 };assert.match(planCard({ data: thin, rows: P.forecast(thin), hint: s }).need, /below a \$6,533 reserve in week 1 of 13/);
+});
+test('finance never shows a total it can’t stand behind', () => {
+  assert.equal(bankingCard(store(), M, today).figure, '$42,000');assert.match(bankingCard(store({ banks: [] }), M, today).act, /Connect/);
+  assert.match(bankingCard(store({ banks: bank({ available: null }) }), M, today).figure, /missing/);assert.match(bankingCard(store({ banks: [...bank(), ...bank()].map((b, i) => ({ ...b, item_id: 'i' + i })) }), M, today).need, /twice/);
+  const old = bank();old[0].last_synced = '2026-12-20';assert.match(bankingCard(store({ banks: old }), M, today).need, /12 days ago/);
+  assert.match(bankingCard(store(), M, today, { review: 3 }).need, /3 payments haven’t/);
+});
+test('debt leads with the loan that needs something', () => {
+  assert.match(debtCard(store(), today).calm, /last 45 days/);
+  const c = debtCard(store({ records: [loan('l1'), loan('l2', { lender: 'Old Bank', as_of: '2026-08-01' })] }), today);assert.equal(c.figure, '$200,000');assert.match(c.need, /1 balance is more than 45 days old\. Start with Old Bank, from Aug 1, 2026/);assert.equal(c.go.click, '[data-edit-debt="l2"]');
+  assert.match(debtCard(store({ records: [loan('l1', { balance: null })] }), today).need, /too low/);assert.match(debtCard(store({ records: [] }), today).figure, /No loans on file/);
+});
+test('company points at the next date, and never calls an empty list all clear', () => {
+  const row = (days, x) => ({ days, date: days < 0 ? '2026-12-01' : '2027-02-15', title: 'Annual report', attrs: 'data-wallet-task="t1"', ...x });
+  assert.equal(companyCard(store(), [row(45)], true).figure, '45 days');assert.match(companyCard(store(), [row(-31), row(45)], true).need, /may already be done/);
+  assert.match(companyCard(store(), [], true).need, /doesn’t mean nothing is due/);assert.match(companyCard(store(), [], false).figure, /Not on file/);
+});
+test('each card has one button, escapes names and folds nothing', () => {
+  const html = cardHtml(debtCard(store({ records: [loan('l1', { lender: '<b>x</b>', as_of: '2026-01-01' })] }), today));
+  assert.equal(html.match(/<button/g).length, 1);assert.ok(!html.includes('<b>x'));assert.ok(!/<(details|select|summary)/.test(read('fran-store-first.js')));
+});

@@ -203,7 +203,7 @@ function heroes(){for(const [route,key] of Object.entries(HERO)){const page=$('p
 /* A small "Set up" chip beside the page title for an area that already has something in it. */
 function chipFor(page,key,head,on){let c=page.querySelector('.hub-setup-chip');if(!on||!head){c?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.className='hub-setup-chip';c.onclick=()=>openArea(c.dataset.area,'header_chip')}
- c.dataset.area=key;c.innerHTML=icon('spark')+'<span>Set up</span><span class="sr"> '+E(AREAS[key].name)+'</span>';if(c.parentElement!==head)head.append(c)}
+ c.dataset.area=key;c.innerHTML=icon('spark')+'<span>Set up</span><span class="sr"> '+E(AREAS[key].name)+'</span>';if(c.parentElement!==head&&!c.closest('.fsf-foot'))head.append(c)}
 /* Sidebar entry: a quiet progress pill that opens the directory. */
 function sidebarEntry(){const nav=$('release-nav')||document.querySelector('#view-wallet .sidebar nav, #view-wallet .sidebar');if(!nav)return
 let b=$('fran-hub-nav');if(!owned()){b?.remove();return}
@@ -226,7 +226,7 @@ function guideSeenKey(r){return 'fran_page_guide:'+memberId()+':'+r}
 function closeGuides(){document.querySelectorAll('.fran-page-guide[data-open]').forEach(g=>{g.removeAttribute('data-open');g.querySelector('button')?.setAttribute('aria-expanded','false')})}
 function ensureGuide(r){const g=GUIDES[r],page=$('page-'+r);if(!g||!page||!owned())return null
 const head=page.querySelector('.ask-heading')||page.querySelector('.wallet-heading')||page.querySelector('.main-hdr');if(!head)return null
-let box=head.querySelector('.fran-page-guide');if(box)return box
+let box=page.querySelector('.fsf-foot .fran-page-guide')||head.querySelector('.fran-page-guide');if(box)return box
 box=document.createElement('span');box.className='fran-page-guide'
 const id='fran-guide-'+r
 box.innerHTML='<button type="button" aria-expanded="false" aria-controls="'+id+'"><span aria-hidden="true">?</span> How this page works</button><div class="fran-page-guide-pop" id="'+id+'" role="dialog" aria-label="How '+E(g[0])+' works"><strong>'+E(g[0])+'</strong><ol>'+g.slice(1).map(s=>'<li>'+E(s)+'</li>').join('')+'</ol><div><button type="button" data-guide-setup>Set up this area</button><button type="button" data-guide-close>Got it</button></div></div>'

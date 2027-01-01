@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;globalThis.document ??= { addEventListener() {}, getElementById: () => null, querySelector: () => null };
 new Function(read('fran-desk.js')).call(globalThis);
-const { core: { emailHtml }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
+const { core: { emailHtml, storeNamed }, demo } = window.FranDesk, ui = (x) => ({ open: {}, say: '', ...x });
 const plan = (t, x = {}) => ({ id: t.id, do: t.hint?.do || 'do', stores: t.hint?.store ? [t.hint.store] : [], could: t.hint?.stores || [], file: t.hint?.file || null, kind: t.hint?.paper || null, title: t.hint?.title || t.subject, due_on: t.hint?.due_on || '', who: '', ...x });
 const start = async () => { const api = demo(), box = await api({ action: 'inbox' });return { api, box, fresh: box.open.filter((t) => t.hint) }; };
 
@@ -33,3 +33,7 @@ test('before the server knows about stores, the page still shows the earlier to-
   const out = emailHtml(ui({ box }));assert.doesNotMatch(out, /fdk-new/);assert.match(out, /need you/);assert.doesNotMatch(out, />Stores</);
 });
 test('the card, its undo and the store page reach a phone without a sideways scroll rule', () => { const css = read('fran-desk.css');assert.match(css, /\.fdk-new\{[^}]*overflow-wrap:anywhere/);assert.match(css, /@media\(max-width:600px\)\{\.fdk-new/); });
+test('another page can name a store by its full wallet name or its id', () => {
+  const b = { stores: ['Hill', 'Spring Hill', 'Northside'], places: [{ name: 'Northside', wallet_id: 'w1' }] };
+  assert.deepEqual(['Northside', 'Brand — Northside, CA', 'w1', 'Brand — Spring Hill, TN', 'Brand — Elsewhere, CA', null].map((x) => storeNamed(b, x)), ['Northside', 'Northside', 'Northside', 'Spring Hill', null, null]);
+});

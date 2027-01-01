@@ -272,6 +272,8 @@ function planFor(t, b, over = {}) {
   return { id: t.id, do: act, stores: store && b.stores.includes(store) ? [store] : [], why: t.store ? '' : h.why || '', could: t.store ? [] : h.stores || [], picking: false, file: file?.id || null, kind: h.paper || null, kinds: false, ends: h.ends || '', period: '', title: t.title !== t.subject ? t.title : h.title || plainSubject(t.subject), due_on: t.due_on || h.due_on || '', who: t.given_to || null, read: false, reading: false, problem: '', ...over };
 }
 const TINT = { save: 'fdk-t-records', pay: 'fdk-t-money', do: 'fdk-t-vendors', reply: 'fdk-t-people', nothing: 'fdk-t-stores' };
+/** Other pages call a store by its wallet's full name or id, such as "Brand — Northside, CA". The list here says "Northside". Null when it isn't on the list. */
+const storeNamed = (b, x) => { const all = b.stores || [], flat = (v) => ` ${String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;return all.find((n) => n === x) || b.places?.find((p) => p.wallet_id && p.wallet_id === x)?.name || [...all].sort((p, q) => q.length - p.length).find((n) => flat(x).includes(flat(n))) || null; };
 const canSave = (b, store) => b.places.some((p) => p.name === store);
 const savedTo = (b, t, file) => (b.papers || []).filter((p) => p.thread_id === t.id && (!file || p.file === file));
 const storeButtons = (b, p) => `<div class="fdk-acts" role="group" aria-label="Store">${b.stores.map((n) => `<button type="button" class="fdk-btn" data-act="n_store" data-name="${E(n)}" aria-pressed="${p.stores.includes(n)}">${E(n)}</button>`).join('')}</div>`;
@@ -657,7 +659,7 @@ function mount(host, { api = network, isDemo = false, go = (u) => location.assig
   /** Another page asks for one email: show that one, not the next in line. */
   const openLetter = async (id) => { ui.rules = false;ui.letter = id;ui.mail = null;await load();const k = ui.box && boxOf(ui.box, id);if (k) { const t = ui.box[k].find((x) => x.id === id);ui.tab = isNew(ui.box, t) ? 'fresh' : k;await (isNew(ui.box, t) ? startPlan(t) : openMail(t)); } };
   /** Another page asks for one store, and maybe for the paper it is missing. New email that brings that paper opens at once. */
-  const openStore = async (store, want = null) => { Object.assign(ui, { rules: false, tab: 'stores', store, want, letter: null, mail: null, plan: null, back: null });await load();if (!ui.box) return;const t = FILLS[want] && ui.box.open.find((x) => isNew(ui.box, x) && x.hint?.store === store && FILLS[want].includes(x.hint.paper));if (t) return startPlan(t, { from: 'store' });paint(); };
+  const openStore = async (store, want = null) => { Object.assign(ui, { rules: false, tab: 'stores', store, want, letter: null, mail: null, plan: null, back: null });await load();if (!ui.box) return;store = ui.store = storeNamed(ui.box, store);if (!store) return paint();const t = FILLS[want] && ui.box.open.find((x) => isNew(ui.box, x) && x.hint?.store === store && FILLS[want].includes(x.hint.paper));if (t) return startPlan(t, { from: 'store' });paint(); };
   if (v && !bills) paint();return { load, ui, openLetter, openStore, refresh: () => { if (v && !ui.compose && !ui.note && !ui.share && !ui.at && !ui.evening && !ui.settings && !ui.team) paint(); } };
 }
 
@@ -704,5 +706,5 @@ function attach() {
   window.FranDesk.place = () => { if (on) place(); };
   window.addEventListener('fran:location', () => setTimeout(check));
 }
-window.FranDesk = { mount, demo, api: network, core: { html, billsHtml, billGroups, nextBill, maybeBills, readable, emailHtml, claudeLink, draftAsk, due, addDays, wording, teamHead, inboxHead, pickDay, starter, fit, salesFill } };attach();
+window.FranDesk = { mount, demo, api: network, core: { html, billsHtml, billGroups, nextBill, maybeBills, readable, emailHtml, claudeLink, draftAsk, due, addDays, wording, teamHead, inboxHead, pickDay, starter, fit, salesFill, storeNamed } };attach();
 })();

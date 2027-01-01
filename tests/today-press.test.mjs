@@ -159,7 +159,7 @@ test('signed in, new email is filed to its store, becomes a store to-do, and bot
     // The next email starts from its own words, never the last one's.
     assert.doesNotMatch(await box.locator('.fdk-new').first().innerText(), /Lakeview Center says/);assert.doesNotMatch(await box.locator('.fdk-new [name=title]').inputValue().catch(() => ''), /Lakeview Center/);
     await box.locator('.fdk-undo button').click();await box.locator('.fdk-tabs', { hasText: 'New 3' }).waitFor();assert.equal(sent('inbox_update').at(-1).placed, false);
-    await s.page.evaluate(() => window.FranDesk.openEmail('Northside'));await box.locator('h1', { hasText: 'Northside' }).waitFor();assert.match(await box.innerText(), /Papers saved from email[\s\S]*Certificate of insurance/);
+    await s.page.evaluate(() => window.FranDesk.openEmail('Brand — Northside, CA', 'insurance'));await box.locator('h1', { hasText: 'Northside' }).waitFor();assert.match(await box.innerText(), /Papers saved from email[\s\S]*Certificate of insurance/);
     assert.equal(s.sent.filter((b) => /send/.test(b.action)).length, 0, 'nothing is sent');
   } finally { await s.close(); }
 });

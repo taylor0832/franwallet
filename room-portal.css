@@ -5,3 +5,4 @@
 .primary{background:#ad4626;border-color:#ad4626}.primary:hover{background:#923a20}.value-lead{border-top:4px solid #dca578}.portal-tabs button[aria-current=page]{border-bottom-color:#ad4626}.next-step{border:1px solid #f0decc}
 
 .lender-facts article{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.lender-facts article strong{line-height:1.3}.lender-facts article span{display:block;line-height:1.6}.lender-facts article button{margin-top:6px}.room-audience{font-size:14px;color:#50655e;margin:0 0 12px}
+main button{min-height:44px}.portal-tabs button,.room-presentation [data-rp-section]{min-height:44px}.entrance p[role=status]{margin-bottom:18px}

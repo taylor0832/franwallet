@@ -112,3 +112,29 @@ test('the wallet loads the bank room after the screens it replaces', () => {
   const page = read('wallet.html');
   assert.ok(page.indexOf('fran-bank-room-core.js') > page.indexOf('fran-room-builder.js')); assert.ok(page.indexOf('fran-bank-room.js') > page.indexOf('fran-navigation.js'));
 });
+
+test('six statements in a row count, even when the newest month is already here', () => {
+  const late = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  assert.equal(item('bank_statements', store(late.map((m) => statement(m)))).state, 'ready');
+  assert.equal(item('bank_statements', store(late.filter((m) => m !== '2026-09').map((m) => statement(m)))).detail, 'Still needed: Sep 2026.');
+  assert.match(item('bank_statements', store(['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'].map((m) => statement(m)))).detail, /Oct 2026 and Nov 2026/, 'old statements do not move the months back');
+  assert.equal(item('bank_statements', store([...six.map((m) => statement(m)), statement('2099-01')])).state, 'ready', 'a date typed wrong does not move the months');
+});
+test('likely files come first when picking one, and it says when there are none', () => {
+  const tax = doc('2025 Form 1120-S.pdf', 'tax_return', { tax_year: 2025 }), s = statement('2026-10');
+  assert.deepEqual(plain(Bank.likely(store([s, tax]), { records: [] }, 'business_returns')), [tax.id]);
+  assert.deepEqual(plain(Bank.likely(store([s]), { records: [] }, 'business_returns')), []);
+});
+test('the shared view uses plain words and says loans were held back', () => {
+  const p = { name: 'S', points: [{ key: '2026-11', label: 'Nov 2026', income: 10, gross: 5, operating: 2 }], debts: [], documents: [], banks: [] };
+  const all = ['overview', 'financials', 'debt', 'banking'].map((section) => Presentation.render(p, { section, owner: false })).join('');
+  assert.doesNotMatch(all, /NOI|connected snapshot|supporting evidence|EBITDA|supporting records/i);
+  assert.match(all, /Loans were not shared/); assert.doesNotMatch(all, /<span>0<\/span>/);
+});
+
+test('a shared view leaves out pages with nothing in them', () => {
+  const html = Presentation.render({ name: 'S', points: [{ key: '2026-11', label: 'Nov 2026', income: 10, gross: 5, operating: 2 }], documents: [{ id: 'a', name: 'Policy.pdf', section: 'insurance', document_type: 'insurance_policy' }] }, { owner: false });
+  const nav = html.match(/<nav[\s\S]*?<\/nav>/)[0];
+  for (const id of ['overview', 'financials', 'insurance', 'all']) assert.match(nav, new RegExp('data-rp-section="' + id + '"'));
+  for (const id of ['debt', 'payroll', 'banking', 'franchise', 'entity']) assert.doesNotMatch(nav, new RegExp('data-rp-section="' + id + '"'));
+});

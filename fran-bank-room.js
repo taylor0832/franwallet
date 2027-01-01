@@ -4,7 +4,7 @@
 'use strict';
 const Bank = window.FranBankRoom, $ = (id) => document.getElementById(id), E = escapeHtml;
 if (!Bank || !document.getElementById('page-documents')) return;
-const ROUTES = ['documents', 'readiness', 'dataroom', 'value'], WHO = { lender: 'a lender', buyer: 'a buyer', team: 'your team' };
+const ROUTES = ['documents', 'readiness', 'dataroom'], WHO = { lender: 'a lender', buyer: 'a buyer', team: 'your team' };
 const SHOWS = [['include_company', 'Company details', 'Legal name, tax ID (EIN), address and owners'], ['include_financials', 'Monthly sales and profit', 'From QuickBooks, by month'], ['include_debt', 'Loan list', 'Off until you tick it. Check each balance first.'], ['include_payroll', 'Payroll totals', 'No names and no individual pay'], ['include_request', 'What you are asking for', 'Amount, reason and timing'], ['include_balances', 'Bank balances today', 'Account names, last four digits and balances']];
 let state = null, life = null, page = null, ui = fresh(), host = null;
 function fresh() { return { view: 'home', item: null, audience: 'lender', draft: null, query: '', note: '', bad: false, busy: false, link: null, history: {} }; }
@@ -17,7 +17,7 @@ const list = () => Bank.checklist(state, life, { audience: ui.audience === 'buye
 const title = (text) => `<h1 tabindex="-1">${E(text)}</h1>`;
 const note = () => `<p class="bkr-note${ui.bad ? ' bad' : ''}" role="status">${E(ui.note)}</p>`;
 
-function tabs(on) { return `<nav class="bkr-tabs" aria-label="Data room">${[['home', 'Checklist'], ['records', 'All files'], ['sharing', 'Sharing'], ['value', 'Value']].map(([id, label]) => `<button type="button" data-k="tab" data-a="${id}" aria-current="${on === id ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`; }
+function tabs(on) { return `<nav class="bkr-tabs" aria-label="Data room">${[['home', 'Checklist'], ['records', 'All files'], ['sharing', 'Sharing']].map(([id, label]) => `<button type="button" data-k="tab" data-a="${id}" aria-current="${on === id ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`; }
 function home() {
   const l = list(), who = WHO[l.audience], n = l.next;
   return `${title(l.next ? `${l.ready} of ${l.total} records are ready for ${who}` : `Everything ${who} usually asks for is here`)}
@@ -35,15 +35,39 @@ function item() {
     ${i.id === 'insurance' ? '' : i.state === 'skip' ? `<div class="bkr-acts">${B('unskip', 'It does apply after all', 'plain', i.id)}</div>` : `<div class="bkr-acts">${B('skip', 'This doesn’t apply to this store', 'plain', i.id)}</div>`}`;
 }
 function pick() {
-  const i = list().items.find((x) => x.id === ui.item), q = ui.query.toLowerCase(), all = docs().filter((d) => (d.data.name || '').toLowerCase().includes(q)), shown = all.slice(0, 12);
+  const i = list().items.find((x) => x.id === ui.item), q = ui.query.toLowerCase(), best = Bank.likely(state, life, i.id), rest = docs().filter((d) => (d.data.name || '').toLowerCase().includes(q)), all = q ? rest : rest.filter((d) => best.includes(d.id)).concat(rest.filter((d) => !best.includes(d.id))), shown = all.slice(0, 12);
+  const none = !q && !best.length ? `<p class="bkr-state check"><b>No saved file looks like this yet.</b> Add it on the page before, or pick from everything below.</p>` : '';
   return `${B('item', '← Back', 'plain', ui.item)}${title('Which file is it?')}<p>Pick the file that covers “${E(i.title)}”. Open it first if you aren’t sure.</p>
-    <label class="bkr-one">Find a file<input type="search" data-find value="${E(ui.query)}" placeholder="Type part of its name"></label>${note()}
-    <ul class="bkr-list bkr-pair">${shown.map((d) => `<li><span><b>${E(d.data.name || 'Saved file')}</b></span><span>${B('open', 'Open', '', d.id)}${B('use', 'Use this', '', d.id)}</span></li>`).join('') || '<li><span>No file has that name.</span></li>'}</ul>${all.length > shown.length ? `<p class="bkr-quiet">Showing 12 of ${all.length}. Type a name to narrow it down.</p>` : ''}`;
+    <label class="bkr-one">Find a file<input type="search" data-find value="${E(ui.query)}" placeholder="Type part of its name"></label>${none}${note()}
+    <ul class="bkr-list bkr-pair">${shown.map((d) => `<li><span><b>${E(d.data.name || 'Saved file')}</b>${best.includes(d.id) ? '<small>Likely match</small>' : ''}</span><span>${B('open', 'Open', '', d.id)}${B('use', 'Use this', '', d.id)}</span></li>`).join('') || '<li><span>No file has that name.</span></li>'}</ul>${all.length > shown.length ? `<p class="bkr-quiet">Showing 12 of ${all.length}. Type a name to narrow it down.</p>` : ''}`;
 }
 function skip() {
   const i = list().items.find((x) => x.id === ui.item);
   return `${B('item', '← Back', 'plain', ui.item)}${title('Why doesn’t it apply?')}<p>“${E(i.title)}” will leave the count. Say why, so you remember when someone asks.</p><form data-form="skip"><label class="bkr-one">Reason<textarea name="note" required maxlength="600" rows="3"></textarea></label><div class="bkr-acts"><button class="bkr-btn go">Save</button></div></form>${note()}`;
 }
+/* ---- Files: a plain list first. The tables we make from the records have a page each. ---- */
+const MADE = { debt: ['Loan list', 'Debt & lending'], banking: ['Bank and card balances', 'Financial statements'], financials: ['Sales and profit by month', 'Financial statements'], entity: ['Company details', 'Legal & insurance'], payroll: ['Payroll totals', 'Payroll summary'] };
+const reports = () => window.FranRoomIndex.reportRows(state, life), report = (id) => reports().find((r) => r.id === id);
+const SECTION = { financials: 'Books and taxes', banking: 'Bank', entity: 'Company', franchise: 'Lease and franchise', debt: 'Loans', payroll: 'Payroll', insurance: 'Insurance', other: 'Other' };
+function records() {
+  const q = ui.query.toLowerCase(), index = window.FranRoomIndex.build(state, life).rows.filter((r) => r.kind === 'document').sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  const found = index.filter((r) => (r.name + ' ' + (SECTION[r.section] || '')).toLowerCase().includes(q)), shown = ui.all ? found : found.slice(0, 20), made = reports();
+  return `${title(index.length === 1 ? '1 file saved' : `${index.length} files saved`)}
+    <div class="bkr-acts"><label class="bkr-btn go bkr-file">Add a file<input type="file" data-upload="Other" accept=".pdf,.csv,.xlsx,.txt,.png,.jpg,.jpeg"></label>${index.length ? B('manage', 'Sort or remove files', '') : ''}</div>${note()}
+    ${index.length > 8 ? `<label class="bkr-one">Find a file<input type="search" data-find value="${E(ui.query)}" placeholder="Lease, insurance, statement"></label>` : ''}
+    <ul class="bkr-list">${shown.map((r) => row('open', r.id, r.name, `${SECTION[r.section] || 'Other'}${r.date ? ', saved ' + nice(r.date) : ''}${r.needs_review ? '. Check what this is before you share it.' : ''}`, 'Open')).join('') || `<li><span>${q ? 'No file has that name.' : 'Files you add show here. They stay private.'}</span></li>`}</ul>
+    ${found.length > shown.length ? `<div class="bkr-acts">${B('all', `Show all ${found.length}`, '')}</div>` : ''}
+    ${made.length && !q ? `<section><h2>Made from your records</h2><ul class="bkr-list">${made.map((r) => row('table', r.id, MADE[r.id]?.[0] || r.name, '', 'See it')).join('')}</ul></section>` : ''}`;
+}
+function table() {
+  const r = report(ui.table);if (!r) { ui.view = 'records';return records(); }
+  return `${B('tab', '← Back to all files', 'plain', 'records')}${title(MADE[r.id]?.[0] || r.name)}<p>${E(r.note)}</p>
+    <div class="bkr-acts">${B('download', 'Download', 'go', r.id)}${B('savecopy', 'Save as a file here', '', r.id)}</div>${note()}
+    <div class="bkr-table${r.columns.length > 3 ? ' wide' : ''}"><table><thead><tr>${r.columns.map((c) => `<th scope="col">${E(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map((cells) => `<tr>${cells.map((c, i) => i ? `<td data-label="${E(r.columns[i])}">${E(c ?? 'Not recorded')}</td>` : `<th scope="row">${E(c ?? 'Not recorded')}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const csv = (r) => [[MADE[r.id]?.[0] || r.name], [r.note], r.columns, ...r.rows].map((cells) => cells.map((c) => '"' + String(c ?? 'Not recorded').replace(/^[=+@-]/, "'$&").replace(/"/g, '""') + '"').join(',')).join('\r\n');
+function download(r) { const url = URL.createObjectURL(new Blob([csv(r)], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');a.href = url;a.download = `${MADE[r.id]?.[0] || r.name}.csv`;a.click();setTimeout(() => URL.revokeObjectURL(url), 1000); }
+function manage() { return `${B('tab', '← Back to all files', 'plain', 'records')}${title('Sort or remove files')}`; }
 function sharing() {
   const rooms = (state.rooms || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))), live = (r) => !r.revoked && Date.parse(r.expires_at) > Date.now();
   const on = rooms.filter(live), past = rooms.filter((r) => !live(r));
@@ -90,7 +114,7 @@ function who() {
 function done() {
   return `${title('The link is ready')}<p>Copy it now. It is shown only once. Send it yourself when you are ready.</p><label class="bkr-one">Link<input readonly data-link value="${E(ui.link)}"></label><div class="bkr-acts">${B('copy', 'Copy the link', 'go')}${B('tab', 'Done', '', 'sharing')}</div>${note()}`;
 }
-const VIEWS = { home, item, pick, skip, sharing, review, more, preview, who, done }, TAB = { home: 'home', item: 'home', pick: 'home', skip: 'home' };
+const VIEWS = { home, item, pick, skip, records, table, manage, sharing, review, more, preview, who, done }, TAB = { home: 'home', item: 'home', pick: 'home', skip: 'home', records: 'records', table: 'records', manage: 'records' };
 
 /* ---- Placing the screens over the pages they replace. ---- */
 function current() { return ROUTES.find((r) => $('page-' + r)?.classList.contains('active')) || null; }
@@ -99,11 +123,11 @@ function render(focus = false) {
   for (const r of ROUTES) { const p = $('page-' + r);if (p && (p !== $('page-' + on))) p.classList.remove('bkr-on', 'bkr-files'); }
   if (!on) { host?.remove();return; }
   page = $('page-' + on);if (!host) { host = document.createElement('div');host.id = 'bank-room';host.className = 'bkr';host.addEventListener('click', click);host.addEventListener('input', typing);host.addEventListener('change', typing);host.addEventListener('submit', submit); }
-  const legacy = on === 'value' ? 'value' : on === 'documents' && ui.view === 'records' ? 'records' : null;
+  const legacy = on === 'documents' && ui.view === 'manage';
   page.classList.toggle('bkr-on', !legacy);page.classList.toggle('bkr-files', !!legacy);
   if (page.firstElementChild !== host) page.prepend(host);
   const caret = host.contains(document.activeElement) && document.activeElement.matches('[data-find]') ? document.activeElement.selectionStart : null;
-  host.innerHTML = tabs(legacy || TAB[ui.view] || 'sharing') + (legacy ? '' : life ? VIEWS[ui.view]() : '<p class="bkr-quiet" role="status">Opening this store’s records…</p>');
+  host.innerHTML = tabs(TAB[ui.view] || 'sharing') + (legacy ? manage() : life ? VIEWS[ui.view]() : '<p class="bkr-quiet" role="status">Opening this store’s records…</p>');
   if (caret !== null) { const f = host.querySelector('[data-find]');f?.focus();f?.setSelectionRange(caret, caret); }
   if (focus) { host.querySelector('h1')?.focus({ preventScroll: true });window.scrollTo(0, 0); }
 }
@@ -137,7 +161,9 @@ function click(e) {
   if (rp) { if (rp.dataset.rpFile) openFile(rp.dataset.rpFile);else { ui.section = rp.dataset.rpSection;render(); } return; }
   const b = e.target.closest('[data-k]');if (!b) return;const a = b.dataset.a;
   ({
-    tab: () => a === 'value' ? window.switchTab('value') : a === 'records' ? (go('records', 'documents'), window.dispatchEvent(new CustomEvent('fran:room-section', { detail: { section: 'all' } }))) : go(a),
+    tab: () => { ui.all = false;go(a); }, all: () => { ui.all = true;render(); }, table: () => { ui.table = a;go('table'); },
+    download: () => download(report(a)), savecopy: () => { const t = report(a);upload(new File([csv(t)], `${MADE[a]?.[0] || t.name} ${today()}.csv`, { type: 'text/csv' }), MADE[a]?.[1] || 'Other'); },
+    manage: () => { go('manage', 'documents');const hub = $('location-document-hub');if (hub) hub.hidden = false; },
     item: () => { ui.item = a;go('item'); }, pick: () => go('pick'), skip: () => go('skip'), go: () => { if (a === 'preview') ui.section = 'overview';go(a); },
     audience: () => { ui.audience = a;go('home'); }, prepare: () => begin(a), route: () => window.switchTab(a), open: () => openFile(a),
     add: () => { ui.draft.files.add(a);ui.draft.checked = false;go('review'); },
@@ -181,6 +207,6 @@ function submit(e) {
 }
 window.addEventListener('fran:location', (e) => { const next = e.detail;if (next?.wallet?.id !== state?.wallet?.id) { ui = fresh();life = null; }state = next;render(); });
 window.addEventListener('fran:readiness', (e) => { if (e.detail?.location?.wallet?.id !== state?.wallet?.id) return;life = e.detail.life;state = e.detail.location || state;render(); });
-window.addEventListener('fran:room-section', () => { if (mine() && ui.view !== 'records') { ui.view = 'records';render(); } });
+window.addEventListener('fran:room-section', () => { if (mine() && ui.view === 'home') { ui.view = 'records';render(); } });
 window.addEventListener('fran:open-evidence', (e) => { if (mine() && life && list().items.some((i) => i.id === e.detail?.id)) { ui.item = e.detail.id;go('item'); } });
 })();

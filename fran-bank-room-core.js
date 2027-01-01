@@ -53,7 +53,10 @@ const checks = {
   bank_statements(c) {
     const files = c.room.filter((r) => r.section === 'banking').map((r) => c.docs.find((d) => d.id === r.id)).filter(Boolean);
     const period = (r) => r.data.statement_period?.slice(0, 7) || (r.data.name || '').match(/20\d{2}-(?:0[1-9]|1[0-2])/)?.[0];
-    const start = Number(c.today.slice(8, 10)) < 10 ? 2 : 1, want = [5, 4, 3, 2, 1, 0].map((i) => back(c.today, start + i)), have = new Set(files.map(period).filter(Boolean));
+    const have = new Set(files.map(period).filter((m) => m && m <= c.today.slice(0, 7))), newest = [...have].sort().at(-1);
+    // The months end with the newest statement saved, and never earlier than the last one the bank should have posted by now.
+    let start = Number(c.today.slice(8, 10)) < 10 ? 2 : 1;while (start && newest >= back(c.today, start - 1)) start -= 1;
+    const want = [5, 4, 3, 2, 1, 0].map((i) => back(c.today, start + i));
     const dated = files.filter((r) => period(r) >= want[0]), gaps = want.filter((m) => !have.has(m));
     if (!files.length) return { state: 'missing', detail: 'No bank statements are saved.' };
     const masks = new Set(files.map((r) => r.data.account_mask).filter(Boolean));
@@ -139,6 +142,12 @@ function readiness(location, life, options) {
   const score = list.total ? Math.round(list.ready / list.total * 100) : 0, next = list.items.filter((i) => !['ready', 'skip'].includes(i.state)).sort((a, b) => a.first - b.first).slice(0, 3).map((i) => signals.find((s) => s.id === i.id));
   return { score, current: list.ready, total: list.total, signals, next, label: !list.next ? 'Ready to share' : score >= 60 ? 'Nearly there' : 'Getting started', note: 'Counts the records a lender usually asks for. It is not a credit decision.' };
 }
-root.FranBankRoom = { checklist, packageFor, readiness, STATES };
+const HINTS = { funding_plan: /loan|request|use.of.funds/i, current_financials: /profit|loss|p&l|income.statement|balance.?sheet|financial/i, business_returns: /tax|return|1120|1065/i, debt: /loan|note|debt|lender/i, labor: /payroll/i, entity: /article|operating|bylaw|formation|organi[sz]ation|incorporation|\bein\b/i, franchise: /franchise/i, lease: /lease|premises|landlord/i, insurance: /insur|policy|certificate|acord/i };
+/** Saved files that could answer an item, best guesses only. */
+function likely(location, life, id) {
+  const docs = (location?.records || []).filter((r) => r.kind === 'document' && r.data), found = checklist(location, life).items.find((i) => i.id === id)?.files.map((f) => f.id) || [];
+  return [...new Set([...found, ...docs.filter((r) => HINTS[id]?.test((r.data.name || '') + ' ' + String(r.data.document_type || '').replace(/_/g, ' '))).map((r) => r.id)])];
+}
+root.FranBankRoom = { checklist, packageFor, readiness, likely, STATES };
 if (typeof module !== 'undefined') module.exports = root.FranBankRoom;
 })(globalThis);

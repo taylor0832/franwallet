@@ -24,9 +24,36 @@ test('a bill marked paid is never called checked, and private email never shows'
   const l = build(x({ team: { me: 'me', people: [], items: [], ended: [{ id: '1', kind: 'bill', title: 'Sink', status: 'done', paid_on: day, amount_cents: 100 }] }, box: { me: 'me', names: [], people: [], open: [{ id: 'm1', kind: 'email', title: 'Private', from: 'A', held: 'legal' }], waiting: [], done: [{ id: 'm2', title: 'Private too', held: 'legal' }] } }), []);
   assert.equal(l.done.length, 1);assert.equal(l.done[0].step, 3);assert.match(l.done[0].short, /Not matched to the bank/);assert.doesNotMatch(JSON.stringify(l), /Private/);
 });
+test('a message goes straight from Gmail only with one address, nothing to attach and Gmail connected for sending', () => {
+  const { direct } = window.FranWork.core, ui = { mailbox: 'me@example.com' }, d = (draft, s = {}) => direct({ draft: { to: 'Dana', subject: 's', text: 't', ...draft }, s }, ui);
+  assert.equal(d({ email: 'dana@landlord.example' }), true);assert.equal(d({ email: ' dana@landlord.example ' }), true);
+  assert.equal(d({ email: '' }), false, 'no address');assert.equal(d({ email: 'a@x.example, b@x.example' }), false, 'two addresses');assert.equal(d({ email: 'a@x.example', cc: 'b@x.example' }), false, 'a copy line');
+  assert.equal(d({ email: 'a@x.example' }, { attach: 'Attach the report.' }), false);assert.equal(d({ email: 'a@x.example' }, { phone: '(555) 010-0142' }), false);
+  assert.equal(direct({ draft: { email: 'a@x.example' }, s: {} }, { mailbox: '' }), false, 'Gmail isn’t connected');
+});
+test('a message FranWallet sent is proof; a person’s word is not', () => {
+  const sent = { title: 'Send Harbor’s sales', kind: 'Records', to: 'Sample Property Group', at: day, done: true, said: 'Sent to Sample Property Group from your Gmail.' }, said = { ...sent, said: 'You sent it to Sample Property Group.' };
+  const a = build(x(), [job('report-1', { ends: true })], { 'report-1': sent }).done[0], b = build(x(), [job('report-1', { ends: true })], { 'report-1': said }).done[0];
+  assert.equal(a.step, 4);assert.match(a.next, /went out from FranWallet/);assert.equal(b.step, 3);assert.match(b.next, /because you said so/);
+  const wait = build(x(), [job('insurance')], { insurance: { ...asked('insurance').insurance, sent: true } }).hand[0];assert.match(wait.log.at(-1)[1], /^Sent to your insurance broker from your Gmail\.$/);
+});
+test('what was read and raised nothing is listed, and a count is never rounded up', () => {
+  const { checked } = window.FranWork.core, row = (name, summary) => ({ wallet: { id: name, name }, summary });
+  const fine = { bankDate: day, pay: { through: '2026-12-31' }, latest: true, booksDate: day, insurance: [{ expiration: '2027-04-30' }], scheduling: { days: [{ date: '2026-12-28', hours: 40 }] } };
+  const rows = [row('Lakeview', fine), row('Northside', { ...fine, bankAction: true, bankDate: '2026-12-20' }), row('Eastgate', { ...fine, latest: false, booksDate: null }), { wallet: { id: 'x' }, error: true }];
+  const c = Object.fromEntries(checked(x({ rows }), [{ id: 'bank', list: [{ name: 'Northside' }] }]).map((k) => [k.id, k]));
+  assert.equal(c.bank.state, 'you');assert.equal(c.bank.note, 'Northside is on your list');
+  assert.equal(c.payroll.state, 'ok');assert.equal(c.payroll.note, 'On file at all 3 stores, newest payday Dec 31');
+  assert.equal(c.books.state, 'part');assert.equal(c.books.note, 'Updated at 2 of 3 stores, newest today');
+  assert.equal(c.insurance.note, '3 policies on file, none ending within 60 days');assert.equal(c.schedule.state, 'ok', 'Jan 1, 2027 is a Friday');
+  assert.equal(checked(x({ rows, today: '2027-01-05' }), []).find((k) => k.id === 'schedule').note, 'Next week is checked from Wednesday');
+  assert.deepEqual(checked(x({ rows, loading: true }), []), []);assert.equal(checked(x({ rows: [row('Harbor', {})] }), []).find((k) => k.id === 'bank').note, 'No balance to read yet');
+});
 test('follow-ups skip the weekend', () => { assert.equal(followUp('2027-01-01'), '2027-01-05');assert.equal(followUp('2027-01-04'), '2027-01-06'); });
-test('no dropdowns or folded parts, nothing sends, and it stays off until the person opens it', () => {
-  assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /send_message|inbox_send|inbox_prepare|prepare_message/);assert.match(src, /mode === '1' \|\| asked\.get\('view'\) === 'now'/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
+test('no dropdowns or folded parts, a message leaves only from the send press, and it stays off until the person opens it', () => {
+  assert.doesNotMatch(src, /<(details|summary|select)\b/);assert.doesNotMatch(src, /inbox_send|inbox_prepare/);
+  // One place sends, and it is the press on the card's own button.
+  assert.equal(src.split('send_message').length, 2);assert.equal(src.split('prepare_message').length, 2);const press = src.slice(src.indexOf('    send: async (j) =>'), src.indexOf('    sent: (j) =>'));assert.match(press, /prepare_message[\s\S]*send_message/);assert.match(press, /!direct\(j, ui\)\) return/);assert.match(src, /mode === '1' \|\| asked\.get\('view'\) === 'now'/);assert.ok(read('wallet.html').indexOf('fran-work.js') > read('wallet.html').indexOf('fran-home.js'));
 });
 
 // ---------- supplies, landlord reports and local businesses (fran-jobs.js) ----------

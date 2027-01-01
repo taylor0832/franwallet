@@ -206,6 +206,8 @@ test('landing straight on Today’s own address reads the stores, on a first vis
   const s = await signedIn('view=now&new=1');try {
     const stores = async (why) => { await s.page.waitForFunction(() => { const w = document.querySelector('#fran-work'), x = window.FranHome?.known?.();return w && !w.hidden && !/Reading your stores/.test(w.querySelector('h1')?.textContent || '') && (x?.rows || []).filter((r) => r.summary).length === 4 && /Reconnect the bank at Northside/.test(w.textContent); }, null, { timeout: 15000 }).catch(async () => assert.fail(`${why}: ${await s.page.evaluate(() => document.querySelector('#fran-work h1')?.textContent + ' | rows ' + (window.FranHome?.known?.()?.rows || []).length)}`));assert.equal((await s.on()).page, 'page-now'); };
     await stores('first visit');await s.page.goto(origin + '/wallet.html?view=now');await stores('a return to the address');await s.page.reload();await stores('a reload');
+    // Signing in can start the wallet a second time, and that start goes to Dashboard. Until the person presses something, Today comes back by itself.
+    await s.page.evaluate(() => { window.switchTab('dashboard');window.dispatchEvent(new Event('fran:home')); });await stores('after a late start sent it to Dashboard');
     // A change of store or owner is announced to every page. On Today that once emptied the list and never filled it again.
     await s.page.evaluate(() => window.dispatchEvent(new Event('fran:location')));await s.page.waitForTimeout(1500);await stores('after the wallet announces its place again');
     await s.page.evaluate(() => { window.switchTab('dashboard');window.dispatchEvent(new Event('fran:location'));window.switchTab('now'); });await stores('back from another page');

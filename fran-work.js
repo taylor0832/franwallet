@@ -225,8 +225,9 @@ function attach() {
   if (mode === 'demo') return document.body.append(host), demoParts(today()).then(({ records, home, jobs }) => { let view = null;const tell = (j) => { view.ui.note = { text: `In your own wallet, this opens the page for “${j.title}”.` };view.paint(); };Object.assign(home, { begin: (id, j) => tell(j), open: (to, j) => tell(j) });view = mount(host, { records, starts: (x, asked) => mix(C.starts(x), window.FranJobs.make(jobs, x.today, asked)), home, store: { getItem: () => null, setItem() {} }, demo: true });host.hidden = false;document.documentElement.classList.add('fwk-open');view.paint('page');window.FranWork.view = view; });
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav'), wallet = document.getElementById('view-wallet');if (!main || !nav) return;
   const person = () => typeof ME === 'undefined' ? null : ME?.id || null, kept = (id) => { try { return localStorage.getItem(KEPT + id) === '1'; } catch { return false; } }, wanted = mode === '1' || asked.get('view') === 'now';
-  /** The ?new=1 address opens Today, unless the same address names another page. */
-  const first = mode === '1' && ['', 'home', 'now', 'dashboard'].includes(asked.get('view') || '');
+  /** Where the wallet opens. Today's own address, the ?new=1 address unless it names another page, and a plain /wallet for someone who keeps Today all open on Today.
+      The wallet can start twice while it signs in, and its second start goes to Dashboard after everything else has settled, so this page brings itself back until the first press. */
+  const named = asked.get('view') || '', first = mode === '1' && ['', 'home', 'now', 'dashboard'].includes(named), lands = () => first || named === 'now' || (!named && !!person() && kept(person()));
   const on = () => { const id = person();if (!id) return false;if (wanted && !kept(id)) try { localStorage.setItem(KEPT + id, '1'); } catch { /* the address still opens it */ }return wanted || kept(id); };
   /** The labor plan already works out what each store should sell next week. The supply budget reads that same plan, once for each person and week. */
   let plan = null;const supplies = (x) => { const J = window.FranJobs, week = J.orderWeek(x.today), id = `${x.who}:${week}`;if (!window.FranLaborAgent?.api || !window.FranSundayReviewCore) return {};
@@ -247,14 +248,14 @@ function attach() {
   /** Opening the wallet lands here. After the first press, every page is the person's own choice. */
   let at = null, landing = true;for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { landing = false; }, { capture: true, once: true });
   const old = window.switchTab;window.switchTab = function (route, ...a) {
-    if (route === 'now' && !on()) route = 'home';if (landing && (route === 'home' || (first && route === 'dashboard')) && mine()) route = 'now';
+    if (route === 'now' && !on()) route = 'home';if (landing && (route === 'home' || (lands() && route === 'dashboard')) && mine()) route = 'now';
     const same = at === route;at = route;back.hidden = true;old(route, ...a);button.classList.toggle('active', route === 'now');button.setAttribute('aria-current', route === 'now' ? 'page' : 'false');if (route === 'now' && open() && known()) view.paint(same ? null : 'page');
   };
   /** One Today in the menu. The page that was called Today keeps the brief and the mail and calendar connections, under its own name. */
   const names = (mineNow) => { const word = mineNow ? 'My brief and connections' : 'Today';for (const n of [nav.parentElement?.querySelector('.nav-item[data-page=today] span'), document.querySelector('#ux-jump option[value=today]')]) if (n && n.textContent !== word) n.textContent = word; };
   const look = () => { const yes = open() && mine(), jump = document.getElementById('ux-jump');names(yes);button.hidden = !yes;if (!yes) { option.remove();back.hidden = true;if (at === 'now' && open() && person() && !on()) window.switchTab('home');return; }
     if (nav.firstElementChild !== button) nav.prepend(button);if (jump && jump.options[0] !== option) { const value = jump.value;jump.prepend(option);jump.value = at === 'now' ? 'now' : value; }nav.hidden = false;
-    if (landing && (at === 'home' || (first && at === 'dashboard'))) return window.switchTab('now');if (at === 'now') view.paint(host.hidden ? 'page' : null); };
+    if (landing && (at === 'home' || (lands() && (at === 'dashboard' || at === null)))) return window.switchTab('now');if (at === 'now') view.paint(host.hidden ? 'page' : null); };
   let soon = 0;for (const e of ['fran:home', 'fran:location', 'fran:portfolio', 'fran:team']) window.addEventListener(e, () => { clearTimeout(soon);soon = setTimeout(look, 30); });if (wallet) new MutationObserver(look).observe(wallet, { attributes: true, attributeFilter: ['class'] });look();window.FranWork.view = view;
 }
 window.FranWork = { mount, core: { build, followUp, kindOf, nudge, checked, direct, STEPS } };if (document.body) attach();

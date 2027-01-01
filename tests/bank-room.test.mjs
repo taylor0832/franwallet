@@ -233,3 +233,80 @@ test('a file nobody has checked waits out of the package', () => {
   const before = plain(Bank.packageFor(loc, { records: [] }, 'lender', { today })); assert.ok(!before.files.some((f) => f.id === lease.id)); assert.ok(before.gaps.some((g) => g.id === 'lease'));
   assert.ok(plain(Bank.packageFor(loc, confirmed('lease', [lease]), 'lender', { today })).files.some((f) => f.id === lease.id));
 });
+
+/* ---- The papers, the board and the shelves ---- */
+const Demo = await import('../scripts/data-room-demo.mjs');
+vm.runInContext('globalThis.window=globalThis;globalThis.escapeHtml=(v)=>String(v??"").replace(/[&<>"\']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"})[c]);', context);
+vm.runInContext(read('fran-room-views.js'), context);
+const Views = context.FranRoomViews, demo = () => Demo.demoStores().map((s) => ({ id: s.wallet.id, name: Bank.callIt(s.wallet), state: s.location, life: s.life })), at = { today: Demo.DAY };
+
+test('a published month-end packet counts as profit and loss with a balance sheet, until it is too old', () => {
+  const books = Demo.demoStores()[0].location.books, packet = (m) => store([doc(`CoverPanda published ${m} financial packet — Cookies — Sample.pdf`, 'financial_report')], { books });
+  assert.equal(item('current_financials', packet('September 2026')).state, 'ready');
+  assert.equal(item('current_financials', packet('June 2026')).state, 'old');
+});
+test('an insurance certificate counts like a policy, and one with no end date needs a look', () => {
+  const cert = (extra) => [doc('Workers comp certificate.pdf', 'insurance_certificate', extra), doc('General liability certificate.pdf', 'insurance_certificate', extra)];
+  const good = cert({ expiration: '2027-08-01' }), none = cert({});
+  const ready = item('insurance', store(good), confirmed('insurance', good, { next_review: '2027-12-01' }));
+  assert.equal(ready.state, 'ready'); assert.equal(ready.until, '2027-08-01');
+  assert.notEqual(item('insurance', store(none)).state, 'ready');
+});
+test('the board counts exactly what each store counts', () => {
+  const stores = demo(), b = plain(Bank.board(stores, at));
+  for (const r of b.rows) { const s = stores.find((x) => x.id === r.id), l = Bank.checklist(s.state, s.life, at); assert.equal(r.ready, l.ready); assert.equal(r.total, l.total); }
+  assert.equal(b.ready, b.rows.reduce((n, r) => n + r.ready, 0)); assert.equal(b.full, 1);
+});
+test('the job that helps the most stores is first, and what you are asking for is last', () => {
+  const b = plain(Bank.board(demo(), at));
+  assert.equal(b.jobs[0].id, 'bank_statements'); assert.equal(b.jobs[0].stores.length, 5); assert.equal(b.jobs.at(-1).id, 'funding_plan');
+  assert.ok(b.soon.every((s) => s.date >= at.today && s.date <= '2027-04-01')); assert.deepEqual(b.soon.map((s) => s.date), b.soon.map((s) => s.date).sort());
+});
+test('a store that did not open is named, never counted', () => {
+  const [a, ...rest] = demo(), b = plain(Bank.board([{ id: a.id, name: a.name, state: null, error: 'No answer' }, ...rest], at));
+  assert.equal(b.rows.length, 5); assert.deepEqual(b.failed.map((f) => f.name), ['Lakeview']); assert.match(Views.board({ b }), /Not counted:<\/b> Lakeview/);
+});
+test('the plain copy for an assistant holds names and states, never amounts, file names or account numbers', () => {
+  const text = JSON.stringify(Bank.brief(Bank.board(demo(), at), { harbor: { franchise: { at: '2026-12-30', follow: '2027-01-05' } } }));
+  assert.match(text, /"asked":"2026-12-30"/); assert.doesNotMatch(text, /\$|\.pdf|@|ending|Sample Bank/i);
+  for (const s of demo()) for (const a of s.state.banks[0].accounts) assert.ok(!text.includes(a.mask));
+});
+test('a file saved under the wrong store is found by name, and only when it names this store alone', () => {
+  const stores = demo(), harbor = stores.find((s) => s.id === 'harbor');
+  assert.deepEqual(plain(Bank.elsewhere('franchise', harbor, stores)).map((f) => f.store), ['Mill Creek']);
+  assert.equal(Bank.elsewhere('franchise', stores.find((s) => s.id === 'summit'), stores).length, 0);
+});
+test('one message covers every store that needs the paper, and nobody is asked for what you write yourself', () => {
+  const j = Bank.board(demo(), at).jobs.find((x) => x.id === 'business_returns'), r = Bank.request(j.id, j.stores);
+  assert.match(r.subject, /4 stores/); for (const s of j.stores) assert.ok(r.text.includes(s.name));
+  assert.equal(Bank.request('bank_statements', j.stores), null); assert.equal(Bank.request('funding_plan', j.stores), null);
+});
+test('every file sits on one shelf, and a missing statement month shows even at the end', () => {
+  const s = demo().find((x) => x.id === 'harbor'), shelves = plain(Bank.shelves(s.state, s.life, at)), ids = shelves.flatMap((x) => x.files.map((f) => f.id));
+  assert.equal(ids.length, new Set(ids).size); assert.equal(ids.length, s.state.records.filter((r) => r.kind === 'document').length);
+  const bank = shelves.find((x) => x.id === 'bank_statements'), g = plain(Bank.accountGrid(bank.files, bank.through));
+  assert.equal(g.months[0], '2026-11'); assert.equal(g.rows[0].cells[0], null); assert.ok(g.rows[0].cells[1]);
+});
+test('no screen folds anything away or uses a dropdown', () => {
+  const stores = demo(), b = plain(Bank.board(stores, at)), h = stores.find((s) => s.id === 'harbor'), l = plain(Bank.checklist(h.state, h.life, at)), shelves = plain(Bank.shelves(h.state, h.life, at));
+  const html = [Views.board({ b, markets: Bank.markets(Demo.demoStores().map((s) => s.wallet)) }), Views.room({ name: h.name, list: l, asked: {}, group: true }), ...l.items.map((i) => Views.item({ i, store: h.name, here: [], away: [], ask: null })), ...b.jobs.map((j) => Views.job({ j, list: j.stores, ask: Bank.request(j.id, j.stores) })), ...shelves.map((s) => Views.files({ shelves, at: s.id }))].join('');
+  assert.equal(html.match(/.{0,80}(<select|<details|<summary|show more|undefined|\[object|\bnull\b|\bNaN\b).{0,40}/i)?.[0] ?? '', '');
+  assert.equal((html.match(/rmv-board/g) || []).length > 0, true);
+});
+test('store and file names cannot put markup on the page', () => {
+  const [s] = demo(), bad = '<img src=x onerror=1>';s.name = bad;s.state.records[0].data.name = bad;
+  const b = Bank.board([s], at), html = Views.board({ b }) + Views.files({ shelves: Bank.shelves(s.state, s.life, at), at: 'bank_statements' });
+  assert.doesNotMatch(html, /<img/);
+});
+test('the wallet loads the list, then the drawings, then the screens', () => {
+  const page = read('wallet.html'), at = ['fran-bank-room-core.js', 'fran-room-views.js', 'fran-bank-room.js'].map((f) => page.indexOf(`src="${f}`));
+  assert.ok(at.every((n) => n > 0)); assert.deepEqual(at, [...at].sort((a, b) => a - b));
+});
+test('stores are called by their place, and the state comes back only when two share it', () => {
+  const a = { id: 'a', name: 'Sweet — Harbor, OH' }, b = { id: 'b', name: 'Sweet — Harbor, MI' };
+  assert.equal(Bank.callIt(a, [a]), 'Harbor'); assert.equal(Bank.callIt(a, [a, b]), 'Harbor, OH'); assert.equal(Bank.callIt({ id: 'c', name: 'Sample Store' }), 'Sample Store');
+});
+test('a misplaced file is found by the full wallet name too, the way the live wallets are named', () => {
+  const stores = Demo.demoStores().map((s) => ({ id: s.wallet.id, name: s.wallet.name, state: s.location, life: s.life }));
+  assert.equal(Bank.elsewhere('franchise', stores.find((s) => s.id === 'harbor'), stores).length, 1);
+});

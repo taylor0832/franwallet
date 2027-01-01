@@ -34,8 +34,8 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270101-allstores-3');
-  assert.equal(v('fran-portfolio.css'), '20270101-allstores-3');
+  assert.equal(v('fran-portfolio.js'), '20270101-allstores-4');
+  assert.equal(v('fran-portfolio.css'), '20270101-allstores-4');
 });
 test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
   assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);
@@ -54,4 +54,15 @@ test('paid hours are not compared with scheduled hours as if they covered the sa
 test('loans saved on a parent company or a closed store are accounted for under the store table', () => {
   assert.match(code, /is saved on a parent company or a closed store, so it is not in a row above/);
   assert.ok(!code.includes("plural(parents.length,'company')"), 'no "companys"');
+});
+test('a store with no saved goal takes its goal from the Sunday plan, and says so', () => {
+  assert.match(code, /action:'portfolio',week_start:/);
+  assert.match(code, /\(planGoals\|\|\[\]\)\.filter\(g=>!have\.has\(g\.wallet_id\)\)/, 'a saved goal wins over the plan goal');
+  assert.match(code, /g\.plan\?'Sunday plan':'Owner-entered'/);
+  assert.ok(!code.includes("goals=laborMeta?.goals||[]"), 'every goal read goes through goalList');
+});
+test('a store with no QuickBooks says so, never a dash or a zero', () => {
+  assert.match(code, /td\('Not connected','QuickBooks is not connected'\)/);
+  assert.match(code, /Not counted, because QuickBooks is not connected: /);
+  assert.match(code, /nb\?'QuickBooks is not connected':'No closed month with labor'/);
 });

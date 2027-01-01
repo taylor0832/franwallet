@@ -156,7 +156,7 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
     }
   }
   // "portfolio" variant: one owner, five stores and a parent company, opened on the all-stores view. Every figure is invented.
-  let summaries = null, debtSchedule = null, laborMeta = null, ACTIVE = WALLET;
+  let summaries = null, debtSchedule = null, laborMeta = null, planGoals = [], ACTIVE = WALLET;
   if (variant === 'portfolio' || variant === 'portfolio-gaps') {
     const gaps = variant === 'portfolio-gaps', D = (n) => day(n, now), mKey = (o) => { const d = new Date(now); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + o, 1, 12)).toISOString().slice(0, 7); };
     const mEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0, 12)).toISOString().slice(0, 10), today = D(0);
@@ -191,10 +191,13 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
       { lender: 'Example Community Bank', reference: 'Loan 1044', balance: 742980.6, payment: 9875, apr: 6.9, maturity: D(-2500), as_of: asOf, older_than_31_days: true, counted_under: ref(3), saved_on: ref(3), borrowers: [ref(3)] }];
     debtSchedule = { source: 'Loan records saved in the Wallet', read_only: true, total_recorded: { balance: loans.length ? loans.reduce((n, l) => n + l.balance, 0) : null, loans: loans.length, oldest_as_of: loans.length ? asOf : null, partial: false, left_out: [] },
       loans, none_recorded: gaps ? wallets.map((w) => w.name) : [wallets[1].name, wallets[4].name], papers_mention_a_loan: [], closed_stores: [], no_debt_verified: false };
-    laborMeta = { goals: ids.map((wallet_id) => ({ wallet_id, metric: 'booked_labor_percent', target: 27 })), references: [] };
+    // With gaps: one store has its own saved goal, the rest take the goal from their Sunday plan, and one store has no QuickBooks.
+    laborMeta = { goals: ids.filter((_, i) => !gaps || i === 0).map((wallet_id) => ({ wallet_id, metric: 'booked_labor_percent', target: 27 })), references: [] };
+    planGoals = gaps ? ids.map((id) => ({ wallet: { id }, config: { target_labor_percent: 26 } })) : [];
+    if (gaps) summaries[ids[3]] = { ...summaries[ids[3]], latest: null, booksDate: null, financial: [] };
     ACTIVE = 'all';
   }
-  return { MEMBER, WALLET, ACTIVE, member, wallet, wallets, childLocations, bankRows, location, summary, summaries, debtSchedule, laborMeta, lifecycle, billing, ledger, storeLabor };
+  return { MEMBER, WALLET, ACTIVE, member, wallet, wallets, childLocations, bankRows, location, summary, summaries, debtSchedule, laborMeta, planGoals, lifecycle, billing, ledger, storeLabor };
 }
 
 // Answers one request to the backend. Returns a JSON-serialisable body; unknown calls get an empty, harmless answer.
@@ -237,6 +240,7 @@ export function respond(fx, { method, path, query, body }) {
     if (fn === 'wallet-finance' && action === 'get_debt_schedule' && fx.debtSchedule) return fx.debtSchedule;
     if (fn === 'wallet-finance' && action === 'store_status') return { stores: [] };
     if (fn === 'labor-performance' && fx.laborMeta) return fx.laborMeta;
+    if (fn === 'labor-agent' && action === 'portfolio') return { locations: fx.planGoals };
     if (fn === 'labor-agent') return action === 'store_labor' ? fx.storeLabor : sundayReview(body);
     if (fn === 'lifecycle') return action === 'load' ? fx.lifecycle : {};
     if (fn === 'billing') return fx.billing;

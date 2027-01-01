@@ -78,7 +78,7 @@ function peopleHtml(view, ui) {
   if (!view) return `<div class="fhm fst"><h1 tabindex="-1">People</h1>${note || '<p class="fhm-quiet" role="status">Loading…</p>'}</div>`;
   const c = ui.change;
   if (ui.step === 'add') return `<div class="fhm fst">${B('people', '‹ People', 'plain')}<h1 tabindex="-1">Add someone to your stores</h1>${note}<form data-st-form><label class="fst-mail">Their sign-in email<input type="email" name="email" required maxlength="254" autocomplete="off" value="${E(c?.email)}"></label><fieldset><legend>Which stores</legend><label class="fst-check"><input type="checkbox" data-st-all ${c && c.stores.length === view.stores.length ? 'checked' : ''}> All ${view.stores.length}</label>${view.stores.map((s) => `<label class="fst-check"><input type="checkbox" name="store" value="${E(s.id)}" ${c?.stores.some((x) => x.id === s.id) ? 'checked' : ''}> ${E(short(s.name))}</label>`).join('')}</fieldset><fieldset><legend>Pay</legend><label class="fst-check fst-line"><input type="checkbox" name="pay" ${c?.pay ? 'checked' : ''}> Also show what each person is paid: hours, gross pay and tips</label></fieldset><button class="fhm-btn fhm-go">Review</button></form></div>`;
-  if (ui.step === 'check') return `<div class="fhm fst">${B(c.on && !c.set ? 'edit' : 'people', '‹ Back', 'plain')}<h1 tabindex="-1">${c.set ? (c.pay ? `Show pay to ${E(c.email)}?` : `Stop showing pay to ${E(c.email)}?`) : `${c.on ? 'Add' : 'Remove'} ${E(c.email)}?`}</h1><p>${names(c.stores, view.stores.length)}</p>${note}${c.on ? scope(!!c.pay) + (c.set ? '<p class="fhm-quiet">This changes right away, here and in Claude or ChatGPT.</p>' : '<p class="fhm-quiet">No email is sent. Tell them yourself. They sign in at franwallet.com with this exact address.</p>') : '<p>They lose access right away, here and in Claude or ChatGPT.</p>'}${B('yes', c.set ? (c.pay ? 'Show pay' : 'Stop showing pay') : c.on ? 'Give access' : 'Remove access', 'fhm-go', ui.busy ? 'disabled' : '')}</div>`;
+  if (ui.step === 'check') return `<div class="fhm fst">${B(c.on && !c.set ? 'edit' : 'people', '‹ Back', 'plain')}<h1 tabindex="-1">${c.set ? (c.pay ? `Show pay to ${E(c.email)}?` : `Stop showing pay to ${E(c.email)}?`) : `${c.on ? 'Add' : 'Remove'} ${E(c.email)}?`}</h1><p>${names(c.stores, view.stores.length)}</p>${note}${c.on ? scope(!!c.pay) + (c.set ? '<p class="fhm-quiet">This changes right away, here and in Claude or ChatGPT.</p>' : '<p class="fhm-quiet">No email is sent. Tell them yourself. Send them franwallet.com/wallet?team=1. They sign in with this exact address.</p>') : '<p>They lose access right away, here and in Claude or ChatGPT.</p>'}${B('yes', c.set ? (c.pay ? 'Show pay' : 'Stop showing pay') : c.on ? 'Give access' : 'Remove access', 'fhm-go', ui.busy ? 'disabled' : '')}</div>`;
   const now = people(view);
   return `<div class="fhm fst"><h1 tabindex="-1">People</h1>${note}<p>Give someone a login for store work, without bank accounts, loans or profit.</p>${B('add', 'Add someone', 'fhm-go')}
     ${now.length ? `<ul class="fst-people">${now.map((p) => `<li><div><b>${E(p.email)}</b><small>${names(p.stores, view.stores.length)}</small><small>${p.pay.length ? `Sees what each person is paid${p.pay.length < p.stores.length ? ' at ' + names(p.pay, 0) : ''}` : 'Doesn’t see pay'}</small></div><span class="fst-acts">${B('pay', p.pay.length ? 'Stop showing pay' : 'Show pay', '', `data-email="${E(p.email)}"`)}${B('remove', 'Remove', '', `data-email="${E(p.email)}"`)}</span></li>`).join('')}</ul>` : '<p class="fhm-quiet">Nobody has this kind of login yet.</p>'}${scope()}<p>What each person is paid stays hidden unless you turn it on for someone.</p>
@@ -94,7 +94,19 @@ async function api(body) {
 async function mine() { try { return (await api({ action: 'mine' })).wallets || []; } catch { return []; } }
 
 let show = null;
+/** The sign-in page for someone an owner added: franwallet.com/wallet?team=1. Without it, that page talks to new owners about starting a company. */
+function door(doc = document, search = location.search) {
+  const box = doc.getElementById('view-signin');if (!box || new URLSearchParams(search).get('team') !== '1') return false;
+  const say = (q, text) => { const e = box.querySelector(q);if (e) e.textContent = text; };
+  for (const q of ['.live-chip', '.signin-next']) { const e = box.querySelector(q);if (e) e.style.display = 'none'; }
+  const entry = box.querySelector('.signin-entry');if (entry) { entry.style.gridTemplateColumns = '1fr';entry.parentElement.style.maxWidth = '560px'; }
+  say('.signin-main h1', 'Sign in to see your stores.');say('.signin-main .sc-sub', 'Use the email address you were added with. Nothing needs setting up.');
+  const small = box.querySelector('.su-toolkit'), privacy = small?.querySelector('a');if (small) small.replaceChildren('No password needed. We’ll email you a secure link and an 8-digit code. ', ...(privacy ? [privacy, '.'] : []));
+  const sent = box.querySelector('#signin-ok p')?.lastChild;if (sent) sent.textContent = '. The link works once and expires in one hour. Your stores open right after.';
+  say('#signin-verify', 'Open my stores');return true;
+}
 function attach() {
+  door();
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
   const list = () => typeof WALLETS === 'undefined' ? [] : WALLETS, person = () => typeof ME === 'undefined' ? null : ME?.id || null, today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const make = (route, label) => { const page = document.createElement('div'), button = document.createElement('button');page.className = 'page';page.id = 'page-' + route;main.append(page);button.type = 'button';button.className = 'nav-item release-nav';button.dataset.page = route;button.innerHTML = `<span>${label}</span>`;button.hidden = true;button.onclick = () => { if (route === 'stores') x.at = null;else Object.assign(ui, { step: null, note: '', error: '' });window.switchTab(route); };return { page, button }; };
@@ -130,5 +142,5 @@ function attach() {
     if (at === 'people' && team.button.hidden || at === 'stores' && stores.button.hidden) window.switchTab('dashboard');
   }));
 }
-window.FranStoreTeam = { ROLE, merge, mine, only, isStore, attach, request: (wallet_id) => api({ action: 'portfolio_summary', wallet_id }), open: (id) => show?.(id), core: { table, storesHtml, people, peopleHtml, weekStart } };
+window.FranStoreTeam = { ROLE, merge, mine, only, isStore, attach, door, request: (wallet_id) => api({ action: 'portfolio_summary', wallet_id }), open: (id) => show?.(id), core: { table, storesHtml, people, peopleHtml, weekStart } };
 })();

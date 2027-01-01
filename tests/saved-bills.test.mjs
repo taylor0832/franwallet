@@ -34,3 +34,37 @@ test('a bill with no date can be corrected but not confirmed, and text from reco
   const out = html(sort({ lines: [line({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null }), line({ payee: '<img src=x>' })], saved_bills: [] }));
   assert.equal((out.match(/data-act="confirm"/g) || []).length, 1);assert.equal((out.match(/data-act="edit"/g) || []).length, 2);assert.ok(!out.includes('<img'));
 });
+
+/* The total on top: amounts the owner fixed are firm; everything else is an estimate and never mixed in. */
+const { soon } = window.FranBills.core;
+const coming = { lines: [
+  line({ item: 'Rent', bill_key: 'rent', label: 'Confirmed', date: '2027-01-01', last_amount: 5000 }),
+  line({ item: 'Payday', bill_key: undefined, cash_out: false, last_amount: 2000 }),
+  line({ item: 'Payroll debit', bill_key: undefined, last_amount: 2000, date: '2027-01-06', low: 1800, high: 2300 }),
+  line({ item: 'BILL card autopay', bill_key: undefined, date: '2027-01-04', last_amount: 400, amount: 150, amount_status: 'so far' }),
+  line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-13', last_amount: 500 }),
+  line({ item: 'Royalties', bill_key: 'royalties', date: '2027-02-10', last_amount: 500 }),
+  line({ item: 'Loan', bill_key: 'loan', date: null, last_amount: 900, reason: 'None since October' }),
+], saved_bills: [{ bill_key: 'rent', item: 'Rent', status: 'corrected', repeats: 'monthly', amount: 5200, amount_basis: 'fixed' }, { bill_key: 'royalties', item: 'Royalties', status: 'confirmed', repeats: 'weekly', amount: null, amount_basis: 'last_paid' }] };
+test('only an amount the owner fixed is firm; a confirmed date with last time’s amount is still an estimate', () => {
+  const s = plain(soon(coming, '2027-01-01'));
+  assert.deepEqual([s.firm.total, s.firm.lines.map(l => l.item)], [5200, ['Rent']]);
+  assert.deepEqual(s.guess.lines.map(l => l.item), ['BILL card autopay', 'Payroll debit', 'Royalties']);
+  assert.equal(s.guess.total, 2900);assert.deepEqual(s.unknown.map(l => l.item), ['Loan']);
+});
+test('a range shows only where the records give one, and the two totals are never added together', () => {
+  const s = plain(soon(coming, '2027-01-01'));
+  assert.deepEqual(s.guess.lines.map(l => [l.low, l.high]), [[150, null], [1800, 2300], [null, null]]);
+  const out = html(sort(coming), soon(coming, '2027-01-01'));
+  assert.match(out, /\$5,200\.00/);assert.match(out, /About \$2,900/);assert.ok(!out.includes('8,100'));
+  assert.match(out, /\$1,800 to \$2,300/);assert.match(out, /\$150 charged so far/);assert.match(out, /None since October/);
+  assert.ok(out.indexOf('Amounts you confirmed') < out.indexOf('Estimates'));
+});
+test('with nothing confirmed it says so instead of showing a zero as the total', () => {
+  const out = html(sort({ lines: coming.lines, saved_bills: [] }), soon({ lines: coming.lines, saved_bills: [] }, '2027-01-01'));
+  assert.match(out, /No amounts confirmed yet/);assert.ok(!out.includes('$0.00'));
+});
+test('the bills page has no dropdowns and nothing folded away', () => {
+  const src = readFileSync(new URL('../fran-bills.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /<select|<details/);
+});

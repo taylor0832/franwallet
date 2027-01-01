@@ -29,8 +29,16 @@ function doubt(item, lines) {
   if (/^insurance/i.test(item) && l?.repeats === 'weekly' && l.label === 'Estimate' && l.last_date && lastDays(l.last_date)) return { out: true, note: `Insurance isn’t counted. The last payment, ${usd(cents(l.last_amount))} on ${nice(l.last_date)}, looks like the month-end one, not a weekly one` };
   return null;
 }
+/** Days US banks move money: no weekends or Federal Reserve holidays. A holiday on a Saturday isn't moved to Friday; one on a Sunday closes Monday. */
+function bankDay(d) {
+  const t = new Date(d), w = t.getUTCDay(), m = t.getUTCMonth() + 1, n = t.getUTCDate(), nth = Math.ceil(n / 7), fixed = (q) => ['1-1', '6-19', '7-4', '11-11', '12-25'].includes(`${q.getUTCMonth() + 1}-${q.getUTCDate()}`);
+  if (w === 0 || w === 6 || fixed(t) || w === 1 && fixed(new Date(+t - DAY))) return false;
+  return !(w === 1 && (nth === 3 && (m === 1 || m === 2) || m === 5 && n > 24 || m === 9 && nth === 1 || m === 10 && nth === 2) || w === 4 && m === 11 && nth === 4);
+}
+/** The day to ask for money by: the last bank day on or before the day it's needed, or the next one if that has passed. */
+const askDay = (d, from = '') => { let t = d;while (!bankDay(t)) t = plus(t, -1);if (t < from) for (t = from; !bankDay(t);) t = plus(t, 1);return t; };
 /** When the payroll day isn't steady, the cash check counts it the day before payday. Gusto takes it up to 4 business days before payday, so this is the same check with payroll that early. */
-const workBack = (d, n) => { let t = d;while (n) { t = plus(t, -1);if (![0, 6].includes(new Date(t).getUTCDay())) n--; }return t; };
+const workBack = (d, n) => { let t = d;while (n) { t = plus(t, -1);if (bankDay(t)) n--; }return t; };
 function early(check, lines) {
   const l = lines.find((q) => q.item === 'Payroll debit' && q.label === 'Unknown' && !q.date && q.needed_by?.length);if (!l || !check?.steps?.length) return null;
   const steps = check.steps.map((s) => ({ ...s, items: [...(s.items || [])] })), days = [];
@@ -65,7 +73,7 @@ function need({ check, lines: listed = [], floor, bills = [], until, onTheWay = 
 }
 /** The day each part of the money is needed. Follows a typed amount: less money keeps the earliest days, extra goes on the last day. */
 function byDay(parts, until, from = '') {
-  const days = new Map(), add = (on, c) => { const d = on < from ? from : on;if (c > 0) days.set(d, (days.get(d) || 0) + c); };
+  const days = new Map(), add = (on, c) => { const d = askDay(on, from);if (c > 0) days.set(d, (days.get(d) || 0) + c); };
   for (const p of parts) { let left = p.cents;for (const b of p.need?.by || []) { const c = Math.min(left, b.cents);add(b.date, c);left -= c; }add(p.need?.by?.at(-1)?.date || until, left); }
   return [...days].sort(([a], [b]) => a < b ? -1 : 1).map(([date, c]) => ({ date, cents: c }));
 }
@@ -105,6 +113,7 @@ function heavier(list, x) {
   }));
   return sum(list, (co) => Math.max(0, plan(co, { ...x, checks }).total - plan(co, x).total));
 }
+const closed = (today) => bankDay(today) ? '' : `<p>Banks are closed today. ${nice(askDay(today, today))} is the first day money can arrive.</p>`;
 const heavyHtml = (list, x) => { const c = heavier(list, x);return c ? `<p class="fcc-quiet">Not included: if food and other usual spending runs 50% higher for a week, owners would need about ${usd(c)} more.</p>` : ''; };
 const hello = (n) => { const w = String(n).trim().split(/\s+/);return w.length === 2 && !/^(llc|inc\.?|trust|group|holdings|partners|company|co\.?|lp|family)$/i.test(w[1]) ? w[0] : w.join(' '); };
 function message(co, call, s) {
@@ -129,7 +138,7 @@ function listHtml(x, ui) {
   }
   const first = set.map((a) => a.p.days[0].date).sort()[0], total = sum(set, (a) => a.p.total), soon = sum(set, (a) => sum(a.p.days.filter((d) => d.date === first), (d) => d.cents)), start = set.filter((a) => a.p.days[0].date === first).sort((a, b) => b.p.days[0].cents - a.p.days[0].cents)[0], people = new Set(set.flatMap((a) => a.co.owners.map((o) => o.name.trim().toLowerCase()))).size;
   const stores = x.companies.flatMap((c) => c.stores).filter((q) => !x.checks[q.id]?.closed), seen = stores.filter((q) => x.checks[q.id]).length;
-  const lead = busy ? `<p class="fcc-quiet" role="status">Adding up what’s needed. ${seen} of ${count(stores.length, 'store')} checked…</p>` : set.length ? `<div class="fcc-lead"><p class="fcc-big">${usd(total)} needed through ${nice(plus(x.today, x.days))}</p><p>${soon < total ? `${usd(soon)} of it is needed ${on(first, x.today)}` : `All of it is needed ${on(first, x.today)}`}, from ${count(people, 'owner')} in ${set.length === 1 ? '1 company' : set.length + ' companies'}. It keeps every store above its cash floor in a slow week of sales.</p>${heavyHtml(x.companies.filter((c) => all.some((a) => a.co === c && a.p.ready)), x)}<div class="fcc-acts">${B('draft', 'Review and prepare the messages', 'go', id(start.co.id))}${set.length > 1 ? `<span class="fcc-quiet">Starts with ${E(short(start.co.name))}. Nothing is sent.</span>` : '<span class="fcc-quiet">Nothing is sent.</span>'}</div></div>` : '<p>What each company needs from its owners to keep every store above its cash floor.</p>';
+  const lead = busy ? `<p class="fcc-quiet" role="status">Adding up what’s needed. ${seen} of ${count(stores.length, 'store')} checked…</p>` : set.length ? `<div class="fcc-lead"><p class="fcc-big">${usd(total)} needed through ${nice(plus(x.today, x.days))}</p><p>${soon < total ? `${usd(soon)} of it is needed ${on(first, x.today)}` : `All of it is needed ${on(first, x.today)}`}, from ${count(people, 'owner')} in ${set.length === 1 ? '1 company' : set.length + ' companies'}. It keeps every store above its cash floor in a slow week of sales.</p>${closed(x.today)}${heavyHtml(x.companies.filter((c) => all.some((a) => a.co === c && a.p.ready)), x)}<div class="fcc-acts">${B('draft', 'Review and prepare the messages', 'go', id(start.co.id))}${set.length > 1 ? `<span class="fcc-quiet">Starts with ${E(short(start.co.name))}. Nothing is sent.</span>` : '<span class="fcc-quiet">Nothing is sent.</span>'}</div></div>` : '<p>What each company needs from its owners to keep every store above its cash floor.</p>';
   const box = (h, l) => l.length ? `<section><h2>${h}</h2><ul class="fcc-list">${l.join('')}</ul></section>` : '';
   return wrap(`${x.demo ? '<p class="fcc-quiet">Made-up companies. Nothing here is real.</p>' : ''}<h1 tabindex="-1">Capital calls</h1>${set.length || busy ? CHECK : ''}${lead}
     <div class="fcc-acts" role="group" aria-label="How far ahead">${[7, 14].map((n) => `<button type="button" class="fcc-btn" data-c="days" data-n="${n}" aria-pressed="${x.days === n}">Next ${n} days</button>`).join('')}</div>
@@ -154,7 +163,7 @@ const sumUp = (p) => p.total ? `${usd(p.total)} from ${count(p.shares.length, 'o
 function draftHtml(co, x, ui) {
   const p = plan(co, x, ui.amounts), apart = p.rows.filter((r) => r.need.apart?.length);
   const store = (r) => { const n = r.need, f = E(short(r.name));return `<li><label><span><b>${f}</b><small>${n.unknown ? 'No cash estimate for this store' : `Lowest point ${usd(n.low.left)} on ${nice(n.low.date)}. Floor ${usd(r.floor_cents)}`}</small></span><input inputmode="decimal" name="${E(r.id)}" aria-label="Amount for ${f}" value="${E(ui.typing?.[r.id] ?? (r.cents ? (r.cents / 100).toLocaleString('en-US') : ''))}" placeholder="0"></label>${n.unknown ? '' : `<p class="fcc-quiet">${bankText(n)}${n.adds ? ` Plus ${usd(n.sales)} in expected sales` : ''}${n.items.length ? `${n.adds ? ', less' : ' Due by then:'} ${E(and([...n.items.map((i) => `${i.name} ${usd(i.cents)}`), ...(n.adds && n.other ? [`${usd(n.other)} other spending`] : [])]))}` : n.adds && n.other ? `, less ${usd(n.other)} other spending` : ''}${n.adds || n.items.length ? '.' : ''}${n.onTheWay ? ` ${usd(n.onTheWay)} from another call isn’t in that balance yet, and is already taken off.` : ''}</p>${n.notes.map((t) => `<p class="fcc-late">${E(t)}.</p>`).join('')}${n.choice ? pick(r, n.choice) : ''}<div>${B('store', 'Check how this adds up', 'plain', id(r.id))}</div>`}</li>`; };
-  return wrap(`${back()}<h1 tabindex="-1">Money for ${E(short(co.name))}</h1>${CHECK}<form data-c-form="start"><div class="fcc-lead"><p class="fcc-big" data-sumup>${sumUp(p)}</p><div class="fcc-acts"><button class="fcc-btn go" ${p.total ? '' : 'disabled'}>Save and see the messages</button><span class="fcc-quiet">Nothing is sent.</span></div>${oops(ui)}</div>${heavyHtml([co], x)}<p>Change any amount. The parts below follow.</p><ul class="fcc-stores">${p.rows.map(store).join('')}</ul><div data-totals>${totalsHtml(co, x, ui.amounts)}</div>
+  return wrap(`${back()}<h1 tabindex="-1">Money for ${E(short(co.name))}</h1>${CHECK}<form data-c-form="start"><div class="fcc-lead"><p class="fcc-big" data-sumup>${sumUp(p)}</p><div class="fcc-acts"><button class="fcc-btn go" ${p.total ? '' : 'disabled'}>Save and see the messages</button><span class="fcc-quiet">Nothing is sent.</span></div>${oops(ui)}</div>${closed(x.today)}${heavyHtml([co], x)}<p>Change any amount. The parts below follow.</p><ul class="fcc-stores">${p.rows.map(store).join('')}</ul><div data-totals>${totalsHtml(co, x, ui.amounts)}</div>
     ${apart.length ? `<section><h2>Not in these amounts</h2><p class="fcc-quiet">No reliable date or amount yet. Add money above if one is coming.</p>${lines(apart.map((r) => [short(r.name), '', r.need.apart.join(', ')]))}</section>` : ''}
     </form>`);
 }
@@ -281,5 +290,5 @@ function attach() {
     if (isDemo && theirs() && !attach.shown) { attach.shown = true;setTimeout(() => window.switchTab('capital'), 50); }
   }));
 }
-window.FranCapital = { mount, demo, core: { split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, listHtml, callDays, ownerDays, leftDays } };attach();
+window.FranCapital = { mount, demo, core: { bankDay, split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, listHtml, callDays, ownerDays, leftDays } };attach();
 })();

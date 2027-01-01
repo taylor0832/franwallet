@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('fran-capital.js'), window = {};
 vm.runInContext(src, vm.createContext({ window, document: { querySelector: () => null, getElementById: () => null }, location: { search: '' }, URLSearchParams, Date, Math, Intl, FormData: class { [Symbol.iterator]() { return Object.entries(globalThis.__form)[Symbol.iterator](); } }, setTimeout }));
-const { mount, demo, core: { split, need, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
+const { mount, demo, core: { split, need, heavier, byDay, sendBy, plan, coming, message, typed, whole, callDays, ownerDays, leftDays } } = window.FranCapital, plain = (v) => JSON.parse(JSON.stringify(v)), today = '2026-12-30';
 const step = (date, left, items = []) => ({ date, left_cautious: left, items }), check = (steps, x) => ({ balance: 2000, as_of: today, not_from_today: false, steps, not_counted: [], ...x });
 const three = [{ name: 'A', percent: 32.5 }, { name: 'B', percent: 35 }, { name: 'C', percent: 32.5 }];
 
@@ -53,7 +53,7 @@ test('from shortfall to paid: the draft shows the split, the call tracks what is
   const p = plan(v.x.companies[0], v.x);assert.equal(p.shares.reduce((a, s) => a + s.amount_cents, 0), p.total);assert.equal(p.days.reduce((a, d) => a + d.cents, 0), p.total);
 });
 test('the message gives one owner their own part only', () => {
-  const co = { name: 'Sample' }, call = { total_cents: 10000, needed_by: '2027-01-04', stores: [{ name: 'Lakeview', amount_cents: 10000 }] }, m = message(co, call, { name: 'Avery', percent: 40, amount_cents: 4000, receipts: [{ amount_cents: 1000 }] });assert.match(m, /Your part is 40%, or \$40\. \$10 is in, so \$30 is left/);assert.ok(!/Jordan/.test(m));
+  const co = { name: 'Sample' }, call = { total_cents: 10000, needed_by: '2027-01-04', stores: [{ name: 'Lakeview', amount_cents: 10000 }] }, m = message(co, call, { name: 'Avery', percent: 40, amount_cents: 4000, receipts: [{ amount_cents: 1000 }] });assert.match(m, /^Hi Avery,\n\nSample has \$10 from you and still needs \$30 from you/);assert.match(m, /Your part is 40%, or \$40/);assert.ok(!/Jordan/.test(m));
 });
 test('no dropdowns or folds, names from records are escaped, and nothing sends', async () => {
   assert.ok(!/<(details|summary|select|datalist)\b/.test(src));const api = demo(today), { host } = await page({ ...api, view: async () => { const v = await api.view();v.companies[0].name = '<img src=x>';return v; } });assert.ok(!host.innerHTML.includes('<img'));assert.ok(!/mailto:|sms:|send_message|functions\/v1\/(?!wallet-finance)/.test(src));
@@ -92,11 +92,30 @@ test('every message and the saved call ask for the same amounts on the same date
   const f = { dataset: { cForm: 'start' } };globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: f });await new Promise((r) => setTimeout(r));
   const k = c().calls[0], days = plain(callDays(k)), dollars = (n) => '$' + (n / 100).toLocaleString('en-US', { minimumFractionDigits: n % 100 ? 2 : 0 });assert.deepEqual(days, p.days.map(({ date, cents }) => ({ date, cents })));
   for (const s of calls.at(-1)[1].p_stores) { assert.equal(s.basis.send.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.ok(days.some((d) => d.date === s.needed_by)); }
-  k.shares.forEach((s, i) => { const own = plain(ownerDays(days, k.shares, i)), m = message(c(), k, s);assert.equal(own.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.match(m, /^[^:]+ from its owners: /);for (const d of [...days, ...own]) assert.ok(m.includes(`${dollars(d.cents)} by `), m); });
+  k.shares.forEach((s, i) => { const own = plain(ownerDays(days, k.shares, i)), m = message(c(), k, s);assert.equal(own.reduce((a, d) => a + d.cents, 0), s.amount_cents);assert.match(m, /^Hi \w+,\n\nSample Holdings needs \$[\d,.]+ from you: /);for (const d of [...days, ...own]) assert.ok(m.includes(`${dollars(d.cents)} by `), m); });
   days.forEach((d, n) => assert.equal(k.shares.reduce((a, _, i) => a + ownerDays(days, k.shares, i)[n].cents, 0), d.cents));
   k.shares[0].receipts = [{ id: 'r', amount_cents: ownerDays(days, k.shares, 0)[0].cents, received_on: today }];assert.deepEqual(plain(leftDays(days, k.shares, 0)).map((d) => d.date), [days[1].date], 'money in counts for the first date first');
 });
 test('owner parts add up by date and in total for any split', () => {
   for (const total of [10001, 798101, 4574600]) for (const a of [3, 25001, 100000]) { if (a >= total) continue;const days = [{ date: '2027-01-02', cents: a }, { date: '2027-01-06', cents: total - a }], sh = split(total, three).map((s) => ({ ...s, receipts: [] }));const all = sh.map((_, i) => plain(ownerDays(days, sh, i)));
     for (const d of days) assert.equal(all.flat().filter((q) => q.date === d.date).reduce((s, q) => s + q.cents, 0), d.cents);all.forEach((l, i) => assert.equal(l.reduce((s, q) => s + q.cents, 0), sh[i].amount_cents)); }
+});
+test('an owner’s page shows their part and why, only that company, and no way to pay, send or link', async () => {
+  const { host, v, calls, press } = await page(), c = () => v.x.companies[0];press('draft', { id: 'c1' });const p = plan(c(), v.x);globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: { dataset: { cForm: 'start' } } });await new Promise((r) => setTimeout(r));
+  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);
+  assert.ok(!/Jordan Lee|Riley Chen|Harbor|Lowest point|In the bank|\$6,200/.test(inside), 'no balances and no other owners');assert.match(inside, /Rent<small>Dec 31/);assert.ok(!/<(a|button|input|form)\b/.test(inside));assert.equal(calls.length, saves, 'looking saves nothing');
+});
+test('a bill left out for having no date still shows what the bank last paid', async () => { const { host, press } = await page();press('draft', { id: 'c1' });assert.match(host.innerHTML, /Sales tax \(last paid \$412\.60 on Dec 10\)/); });
+test('card charges still adding up say so, and a store with no rent listed is told to check', () => {
+  const go = (lines) => plain(need({ check: check([step('2027-01-04', -100, [{ item: 'BILL card autopay', amount: 300 }])]), floor: 0, lines, until: '2027-01-13' })), bill = { item: 'BILL card autopay', date: '2027-01-04', label: 'Estimate', amount: 300, last_amount: 20, last_date: '2026-12-28', amount_status: 'so far', charges_from: '2026-12-28', charges_to: '2027-01-03', cash_out: true };
+  const n = go([bill]);assert.equal(n.detail[0].from, 'Card charges so far, Dec 28 to Jan 3. More can be added');assert.equal(go([{ ...bill, amount_status: 'week not started' }]).detail[0].from, 'That week hasn’t started. Repeats the last payment, Dec 28');assert.ok(n.noRent);assert.ok(!go([bill, { item: 'Rent', date: '2027-01-31' }]).noRent);assert.ok(!go([]).noRent);
+});
+test('a heavy week of food and other spending is shown as extra, never added to the ask', () => {
+  const s = (date, left, other) => ({ ...step(date, left), other_spending_estimate: other }), co = { id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [{ id: 's', name: 'S', floor_cents: 0 }] };
+  const x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [co], checks: { s: { check: check([s('2027-01-04', -100, 200), s('2027-01-05', -400, 300), s('2027-01-13', -500, 100)]), lines: [] } } };
+  assert.equal(heavier([co], x), 25000, 'the first week only');assert.equal(plan(co, x).total, 50000);
+});
+test('while stores are still being checked the page says how many are done', () => {
+  const store = (id) => ({ id, name: id, floor_cents: 0 }), x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: ['a', 'b', 'd'].map(store) }], checks: { a: { check: check([step('2027-01-04', 100)]), lines: [] }, d: { closed: true } } };
+  assert.match(window.FranCapital.core.listHtml(x, {}), /Adding up what’s needed\. 1 of 2 stores checked/);
 });

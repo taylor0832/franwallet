@@ -44,7 +44,7 @@ test('no screen shows a bare dash, a raw date, a field name or internal wording'
 });
 test('a store waiting on an open-or-closed answer is still filled in, and says what the figures assume', async () => {
   const b = browser();await b.box.FranSundayReview.open(WEEK, 'plan', 'cedar');const f = figures(b.html());for (const [k, v] of Object.entries(f)) assert.match(v, /\d/, k);assert.match(b.html(), /class="sr-days"/);
-  assert.match(text(b.html()), /These figures assume the store is open Friday\./);assert.match(b.html(), /Answer one question/);
+  assert.match(text(b.html()), /These figures assume the store is open Friday\./);assert.match(b.html(), /class="sr-first"/);assert.match(text(b.html()), /closed Friday/);
   b.click({srStore: ''});assert.doesNotMatch(text(b.html().split('sr-total')[1]), /Not known|answer/);assert.match(text(b.html()), /Figures assume stores with an unanswered day are open\./);
   // Answering "open" keeps the figures that were shown.
   b.click({srStore: 'cedar'});b.click({srDay: '2027-03-12', pick: 'open'});await settle();b.click({srGoto: 'plan'});assert.deepEqual(figures(b.html()), f);

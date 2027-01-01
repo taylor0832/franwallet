@@ -22,7 +22,7 @@ test('the weekly plan and every step of the review print the same hours, sales a
 test('a store drafted well under the hours it works is never in a group approval, and says both choices with their labor percent', async () => {
   const b = browser();await b.box.FranSundayReview.open(WEEK, '3');const html = b.html(), judge = html.split('sr-group judgment')[1].split('sr-group ')[0];
   assert.match(text(judge), /Hazel Court, UT/);assert.match(text(judge), /less than the store has been working: \d+, \d+ and \d+ hours in its last three full weeks\./);
-  assert.match(text(judge), /Go to the goal 116 hours, labor near [\d.]+% Keep recent hours 146 hours, labor near [\d.]+% Keep it as published 108 hours/);assert.doesNotMatch(judge, /data-sr-group|data-sr-approve="hazel"|Hazel[^]*Suggested/);
+  assert.match(text(judge), /Go to the goal 116 hours, labor near [\d.]+%, meets the 25% goal Keep recent hours 146 hours, labor near [\d.]+% Keep it as published 108 hours/);assert.doesNotMatch(judge, /data-sr-group|data-sr-approve="hazel"|Hazel[^]*Suggested/);
   const saves = () => b.calls.filter(c => c === 'draft').length;b.click({srGroup: 'judgment'});await tick();assert.equal(saves(), 0);
 });
 test('a review link holds its own page while the check is slow, then opens the review for a listed login', async () => {

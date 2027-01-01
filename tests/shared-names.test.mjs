@@ -9,7 +9,7 @@ const bound = (src) => [...src.matchAll(/document\.querySelectorAll\((['"`])(.*?
 const MEANT = new Set(['fran-concierge.js ready-package', 'fran-workspace.js import']);
 
 test('no page wires up buttons that belong to another page', () => {
-  const clashes = files.flatMap(([f, src]) => [...new Set(bound(src))].filter((n) => !MEANT.has(`${f} ${n}`)).flatMap((n) => files.filter(([g, other]) => g !== f && new RegExp(`data-${n}(=|["'> ])`).test(other)).map(([g]) => `${f} takes [data-${n}] from ${g}`)));
+  const clashes = files.flatMap(([f, src]) => [...new Set(bound(src))].filter((n) => !MEANT.has(`${f} ${n}`)).flatMap((n) => files.filter(([g, other]) => g !== f && new RegExp(`(?<!\\[)data-${n}(=|["'> ])`).test(other)).map(([g]) => `${f} takes [data-${n}] from ${g}`)));
   assert.deepEqual(clashes, []);
 });
 test('Today’s cards keep their own Reply and Done: deadlines only wires its own buttons', () => {

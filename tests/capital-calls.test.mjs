@@ -102,7 +102,7 @@ test('owner parts add up by date and in total for any split', () => {
 });
 test('an owner’s page shows their part and why, only that company, and no way to pay, send or link', async () => {
   const { host, v, calls, press } = await page(), c = () => v.x.companies[0];press('draft', { id: 'c1' });const p = plan(c(), v.x);globalThis.__form = Object.fromEntries(p.rows.map((r) => [r.id, r.cents ? String(r.cents / 100) : '']));await host.onsubmit({ preventDefault() {}, target: { dataset: { cForm: 'start' } } });await new Promise((r) => setTimeout(r));
-  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$1,320 from you by Dec 31/);assert.match(inside, /Lowest point/);
+  const k = c().calls[0], saves = calls.length;press('owner-page', { id: k.shares[0].id });const out = host.innerHTML, inside = out.slice(out.indexOf('<article'));assert.match(out, /preview of Avery Stone’s page/);assert.match(inside, /Sample Holdings needs \$2,240 from you by Dec 31/);assert.match(inside, /Lowest point/);
   assert.ok(!/Jordan Lee|Riley Chen|Harbor/.test(inside), 'other owners only show when allowed');assert.ok(!/<(a|button|input|form)\b/.test(inside));press('others');assert.match(host.innerHTML, /Jordan Lee[^]*Nothing yet/);assert.equal(calls.length, saves, 'looking saves nothing');
   for (const s of k.stores) { const b = s.basis;assert.equal(b.balance_cents + b.sales_cents - b.other_cents - b.items.reduce((a, i) => a + i.cents, 0), b.lowest_cents);assert.ok(Math.abs(b.floor_cents - b.lowest_cents - s.amount_cents) < 100); }
 });

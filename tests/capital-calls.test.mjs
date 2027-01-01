@@ -115,3 +115,7 @@ test('a heavy week of food and other spending is shown as extra, never added to 
   const x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [co], checks: { s: { check: check([s('2027-01-04', -100, 200), s('2027-01-05', -400, 300), s('2027-01-13', -500, 100)]), lines: [] } } };
   assert.equal(heavier([co], x), 25000, 'the first week only');assert.equal(plan(co, x).total, 50000);
 });
+test('while stores are still being checked the page says how many are done', () => {
+  const store = (id) => ({ id, name: id, floor_cents: 0 }), x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: ['a', 'b', 'd'].map(store) }], checks: { a: { check: check([step('2027-01-04', 100)]), lines: [] }, d: { closed: true } } };
+  assert.match(window.FranCapital.core.listHtml(x, {}), /Adding up what’s needed\. 1 of 2 stores checked/);
+});

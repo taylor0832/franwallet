@@ -1,6 +1,7 @@
 /* The new Today and Work (fran-work.js), preview only. One white page, one wallet of cards, one rust button. */
 .fwk{--ink:#12292b;--soft:#4a6062;--line:#e1e7e9;--teal:#0a3d3d;--rust:#a94425;position:fixed;inset:0;z-index:900;overflow:auto;background:#fff;color:var(--ink);font:400 17px/1.45 'DM Sans',system-ui,sans-serif}
 .fwk[hidden],.fwk-return[hidden]{display:none}.fwk-open,.fwk-open body{overflow:hidden}
+.fwk.fwk-in h1{max-width:34ch}.fwk-in{position:static;z-index:auto;overflow:visible;background:none}.fwk-in .fwk-head{padding:0 0 10px}.fwk-in .fwk-main{max-width:none;padding:clamp(18px,2.4vw,32px) 0 64px}
 .fwk *{box-sizing:border-box}.fwk h1,.fwk h2,.fwk p,.fwk ul,.fwk ol,.fwk dl,.fwk dd{margin:0;padding:0}.fwk ul,.fwk ol{list-style:none}.fwk h1,.fwk h2{font-family:inherit;color:inherit}.fwk button,.fwk input,.fwk textarea{font:inherit;color:inherit}.fwk button{cursor:pointer}
 .fwk :is(button,a,input,textarea):focus-visible,.fwk-return:focus-visible{outline:3px solid #2f6fb5;outline-offset:2px}.fwk :is(h1,h2):focus{outline:0!important}
 .fwk-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 36px;padding:14px clamp(18px,4vw,56px);border-bottom:1px solid var(--line)}

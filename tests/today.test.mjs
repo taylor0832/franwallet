@@ -232,5 +232,10 @@ test('a reply that asks for a month of sales comes with the figure, and a store 
 });
 test('Today opens on Home’s first job when it isn’t on the list, and steps aside while someone writes', async () => {
   const v = await demo()({ action: 'view' }), top = { id: 'bank', title: 'Reconnect the <bank>', say: 'Sign in again.' }, page = html(v, ui({ top }));
-  assert.match(page, /<h1[^>]*>Reconnect the &lt;bank&gt;<\/h1>/);assert.ok(page.indexOf('data-act="top"') < page.indexOf('Next, from your own list'));assert.ok(!html(v, ui({ top, at: v.first[0].id })).includes('data-act="top"'));
+  assert.match(page, /<h1[^>]*>Reconnect the &lt;bank&gt;<\/h1>/);assert.ok(page.indexOf('data-act="top"') < page.indexOf('From your own list'));assert.ok(!html(v, ui({ top, at: v.first[0].id })).includes('data-act="top"'));
+});
+test('Today carries Home’s whole list in Home’s order and words, and leaves out only what is on the person’s own card', async () => {
+  const v = await demo()({ action: 'view' }), top = { id: 'bill-b1', title: 'Pay the plumber', why: '2 days late, $1,234.50', say: 'Ready to copy.', act: 'Open the bill', late: true }, jobs = [{ id: 'bank', title: 'Reconnect the bank at Northside', why: 'Balances have stopped updating', late: true }, { id: 'mail-m1', title: 'Tell the plumber which day works', why: 'Due today' }];
+  const page = html(v, ui({ top, jobs })), list = page.slice(page.indexOf('data-job'), page.indexOf('From your own list'));
+  assert.match(page, /data-act="top"[^>]*>Open the bill</);assert.match(list, /Reconnect the bank at Northside/);assert.match(list, /Tell the plumber which day works/);assert.ok(!/Start on this</.test(page));assert.ok(!page.includes('Next for you on the team list'), 'the same bill is not offered twice');
 });

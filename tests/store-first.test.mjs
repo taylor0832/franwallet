@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const load = (f) => { const module = { exports: {} };vm.runInNewContext(read(f), { module, Intl, Date, Math, Number, String, Map, Set, console });return module.exports; };
-const M = load('fran-wallet-model.js'), P = load('fran-plan-core.js'), { bankingCard, debtCard, companyCard, planCard, payrollCard, cardHtml } = load('fran-store-first.js'), today = '2027-01-01';
+const M = load('fran-wallet-model.js'), P = load('fran-plan-core.js'), { bankingCard, debtCard, companyCard, planCard, payrollCard, insuranceCard, cardHtml } = load('fran-store-first.js'), today = '2027-01-01';
 const months = ['Oct 2026', 'Nov 2026', 'Dec 2026'], acct = (name, v) => ({ kind: 'account', name, depth: 2, values: v }), total = (name, v) => ({ kind: 'summary', name, depth: 1, values: v });
 const books = (o = {}) => [{ snapshot: { month_status: { '2026-12': 'open' }, monthly: { months, income: [90000, 100000, 40000], cogs: [0, 0, 0], expenses: [85000, 92000, 50000], net_operating_income: [5000, 8000, -10000], ...o }, pl_detail: { months, rows: [total('Total 5100 Food Goods', [27000, 30000, 1]), total('Total 5300 Cost of Labor', [25000, 28000, 1]), acct('6100 Rent', [7000, 7000, 7000]), acct('6150 Equipment rent', [300, 300, 300])] } } }];
 const bank = (x = {}) => [{ institution: 'Sample Bank', last_synced: '2027-01-01', accounts: [{ id: 'a', name: 'Checking', mask: '1111', type: 'checking', available: 42000, ...x }] }];
@@ -80,4 +80,28 @@ test('a store with no payroll opens on one plain card, never on a made-up dashbo
   const html = cardHtml(payrollCard({connect: true}));
   assert.match(html, /Not connected/);assert.match(html, /data-payroll-connect/);assert.equal((html.match(/<button/g) || []).length, 1);assert.doesNotMatch(html, /\$|%/);
   const code = readFileSync(new URL('../fran-wallet-experience.js', import.meta.url), 'utf8');assert.doesNotMatch(code, /sample data|Sample pay period|24,860/);
+});
+
+test('a cost the books don’t split out is never shown as $0', () => {
+  const bare = store();bare.books[0].snapshot.pl_detail.rows = bare.books[0].snapshot.pl_detail.rows.slice(1);const s = P.suggest(bare, M, today);
+  assert.ok(s.unknown.includes('food'));const c = planCard({ data: s.data, rows: P.forecast(s.data), hint: s }), food = c.lines.find(([k]) => /food/i.test(k));
+  assert.equal(food[1], 'Not split out in your books');assert.match(cardHtml(c), /<dd>Not split out in your books<\/dd>/);
+  const own = P.suggest(store(), M, today);assert.ok(!planCard({ data: own.data, rows: P.forecast(own.data), hint: own }).lines.some(([, v]) => typeof v === 'string'));
+  assert.match(read('fran-plan.js'), /'Not split out in your books':'None entered'/);
+});
+test('insurance opens on the next renewal, with one button', () => {
+  const pol = (coverage_type, expiration, x = {}) => ({ kind: 'document', data: { document_type: 'insurance_policy', coverage_type, carrier: 'Sample Mutual', expiration, ...x } }), on = (...records) => insuranceCard({ records }, today);
+  const soon = on(pol('General liability', '2027-06-15'), pol('Property', '2027-02-15'), pol('Workers comp', null));
+  assert.equal(soon.label, 'Next renewal');assert.match(soon.figure, /Feb 15/);assert.match(soon.note, /in 45 days/);assert.equal(soon.act, 'Ask for the renewal');assert.match(soon.need, /1 other policy has no end date/);
+  const far = on(pol('General liability', '2027-06-15'));assert.equal(far.need, undefined);assert.match(far.calm, /Nothing renews in the next 60 days/);
+  const late = on(pol('Property', '2026-12-01'), pol('General liability', '2027-06-15'));assert.match(late.label, /past its end date/);assert.match(late.figure, /Dec 1/);
+  assert.equal(on(pol('Property', '2026-02-15'), pol('Property', '2027-02-15')).label, 'Next renewal', 'a renewed policy is not overdue');
+  assert.equal(on().figure, 'None on file');assert.equal(on(pol('Property', null)).figure, 'No dates on file');
+  const html = cardHtml(on(pol('<img src=x>"', '2027-02-15')));assert.ok(!html.includes('<img'));assert.equal(html.match(/<button/g).length, 1);assert.doesNotMatch(read('fran-wallet-experience.js'), /Your coverage, clearly/);
+});
+test('debt and financing have nothing folded, no menus and no plain file button', () => {
+  const w = read('fran-workspace.js'), debt = w.slice(w.indexOf('function debts'), w.indexOf('\nfunction', w.indexOf('function debts') + 5)), imp = w.slice(w.indexOf('function importUI'), w.indexOf('\n', w.indexOf('function importUI')));
+  const l = read('fran-lifecycle.js'), at = l.indexOf('id="life-finance"'), fin = l.slice(at, l.indexOf('life-funding-status"', at));assert.ok(at > 0 && fin.length > 500);
+  for (const part of [debt, imp, fin]) assert.doesNotMatch(part, /<details|<summary|<select|\$\{select\(/);
+  assert.match(imp, /class="fw-file"/);assert.match(l, /type="radio"/);assert.match(fin, /documents\.length\?'':'disabled'/);
 });

@@ -47,7 +47,7 @@ function companyCard(state, rows, hasEntity) {
 function planCard(now) {
   const d = now.data, b = d.budget, costs = b.labor + b.food + b.occupancy + b.other, result = b.revenue - costs, low = now.rows.find((w) => w.below), month = new Date(d.month + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
   if (!b.revenue && !costs) return { label: 'Budget', figure: 'Not started', words: true, need: 'There’s no finished month in the books to start from. Connect QuickBooks and this fills itself in.', act: 'Connect QuickBooks', go: { tab: 'books' } };
-  const lines = [['Sales', b.revenue], ['Labor', b.labor], ['Food and supplies', b.food], ['Rent', b.occupancy], ['Everything else', b.other]].filter(([k, v]) => v || k === 'Sales');
+  const lines = [['Sales', b.revenue], ['Labor', b.labor], ['Food and supplies', b.food], ['Rent', b.occupancy], ['Everything else', b.other]].map(([k, v], i) => [k, !v && now.hint?.unknown?.includes(['revenue', 'labor', 'food', 'occupancy'][i]) ? 'Not split out in your books' : v]).filter(([k, v]) => v || k === 'Sales');
   const base = { label: result < 0 ? `Planned loss for ${month}` : `Planned profit for ${month}`, figure: money(Math.abs(result)), lines, note: now.hint ? `From your ${now.hint.from} books${now.hint.edited ? ', with your changes' : ''}` : d.confirmed ? 'Saved and reviewed' : 'Saved as a draft' };
   const cash = low ? `At this pace, cash drops below a ${money(d.reserve)} reserve in week ${low.week} of 13.` : '';
   if (now.hint) return { ...base, tag: 'Suggestion, not saved', [low ? 'need' : 'calm']: cash || 'Cash stays above the reserve for all 13 weeks.', act: 'Check it and save', go: { scroll: '#plan-form' } };
@@ -64,18 +64,30 @@ function payrollCard(now) {
   const at = now.goal !== null && Math.abs(over) <= 0.05 ? 'right at' : 'within', goal = now.goal === null ? 'This store has no labor goal yet, so there is nothing to compare it with.' : over > 0.05 ? `That’s ${one(over)} points over the ${one(now.goal)}% goal${hours ? `, or about ${many(hours, 'crew hour')}` : ''}.` : '', more = now.why || open || late;
   return { label, figure: one(now.percent) + '%', note, ...(goal || more ? { need: [goal || `That’s ${at} the ${one(now.goal)}% goal.`, more].filter(Boolean).join(' ') } : { calm: `That’s ${at} the ${one(now.goal)}% goal.` }), ...plan };
 }
+/** Insurance opens on the next policy to end. A policy that has ended counts only when nothing newer of the same kind is on file. */
+function insuranceCard(state, today) {
+  const all = (state.records || []).filter((r) => r.kind === 'document' && r.data.document_type === 'insurance_policy').map((r) => r.data), ask = (act, note) => ({ act, go: { attr: `data-wallet-service="insurance" data-note="${E(note)}"` } });
+  if (!all.length) return { label: 'Policies', figure: 'None on file', words: true, need: 'Send the policies this store has. Their limits and end dates show here once they are saved.', ...ask('Send my policies', 'I would like to add my current insurance policies to my Wallet. Please tell me the best way to send them.') };
+  const name = (p) => p.coverage_type || 'Policy', end = (p) => String(p.expiration).slice(0, 10), has = all.filter((p) => isDay(p.expiration)).sort((a, b) => end(a).localeCompare(end(b))), live = has.filter((p) => end(p) >= today), over = has.filter((p) => end(p) < today && !live.some((q) => name(q) === name(p))), undated = all.length - has.length;
+  const p = over.at(-1) || live[0], lines = [...live, ...over].map((q) => [name(q), `${end(q) < today ? 'Ended' : 'Ends'} ${nice(q.expiration)}`]), from = (q) => [name(q), q.carrier].filter(Boolean).join(', ');
+  if (!p) return { label: 'Next renewal', figure: 'No dates on file', words: true, note: `${many(all.length, 'policy', 'policies')} on file`, need: 'None of the saved policies has an end date, so nothing can warn you before one runs out.', ...ask('Ask for the dates', 'Please send me the start and end dates for each policy this store has.') };
+  if (over.length) return { label: over.length === 1 ? 'Policy past its end date' : `${over.length} policies past their end date`, figure: nice(p.expiration), words: true, note: from(p), lines, need: 'If it was renewed, save the new policy and this clears. If it wasn’t, call the broker today.', ...ask('Ask about this policy', `Our ${name(p)} policy shows an end date of ${nice(p.expiration)}. Was it renewed? If so, please send the new policy. If not, please tell me today what we need to do.`) };
+  const n = gap(today, p.expiration), rest = undated ? ` ${many(undated, 'other policy has', 'other policies have')} no end date on file.` : '';
+  return { label: 'Next renewal', figure: nice(p.expiration), words: true, note: `${from(p)}, ${n === 0 ? 'today' : `in ${many(n, 'day')}`}`, lines, ...(n <= 60 ? { need: 'It’s close enough to ask for the renewal now.' + rest, ...ask('Ask for the renewal', `Please start the renewal for our ${name(p)} policy. It ends ${nice(p.expiration)}. What do you need from us, and when will the terms be ready?`) } : { calm: 'Nothing renews in the next 60 days.' + rest, ...ask('Request a certificate', 'I need a certificate of insurance. Please help me confirm the holder, address and requirements.') }) };
+}
 function cardHtml(c) {
   const g = c.go;
-  return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : 'fsf-calm'}">${E(c.need || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${money(v)}</dd></div>`).join('')}</dl>` : ''}`;
+  return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : 'fsf-calm'}">${E(c.need || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${typeof v === 'string' ? E(v) : money(v)}</dd></div>`).join('')}</dl>` : ''}`;
 }
-if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, payrollCard, cardHtml };
+if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, payrollCard, insuranceCard, cardHtml };
 if (typeof document === 'undefined') return;
 
-const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity', 'payroll'];
+const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity', 'payroll', 'insurance'];
 let state = null, life = null, waiting = false;
 const today = () => new Date().toLocaleDateString('en-CA');
 /** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
 const SPOT = {
+  insurance: () => document.querySelector('#wallet-insurance>.wallet-heading'),
   banking: () => ($('page-banking')?.dataset.finView === 'home' ? document.querySelector('#wallet-finance-intro>.sx-tabs') : null),
   plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
   debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
@@ -87,6 +99,7 @@ function cardFor(route) {
   const M = window.FranWalletModel, day = today();if (!M) return null;
   if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
   if (route === 'debt') return debtCard(state, day);
+  if (route === 'insurance') return insuranceCard(state, day);
   if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
   if (route === 'payroll' && document.querySelector('#page-payroll .payroll-connect-preview')) return payrollCard({ connect: true });
   if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor) : null; }
@@ -96,6 +109,7 @@ function foot(route) {
   const page = $('page-' + route), bits = [...page.querySelectorAll('.main-hdr>.eco-support,.main-hdr>.hub-setup-chip,.main-hdr>.fran-page-guide,.main-hdr>.setup-entry')];
   if (route === 'company') bits.unshift(...page.querySelectorAll('.main-hdr>.wallet-button:not(.setup-entry)'));
   if (route === 'entity') bits.unshift(...page.querySelectorAll('#wallet-compliance>.wallet-heading>.wallet-button,#wallet-compliance>.wallet-fran-context,.main-hdr>.context-ai'));
+  if (route === 'insurance') bits.unshift(...page.querySelectorAll('#wallet-insurance>.wallet-heading>:is(button,.fran-page-guide),#wallet-insurance>.wallet-fran-context,#wallet-insurance .hub-setup-chip,#wallet-insurance .eco-support,.main-hdr>.context-ai'));
   // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
   if (route === 'payroll') {
     const plan = page.querySelector('.main-hdr>[data-la-open]');

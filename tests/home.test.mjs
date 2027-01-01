@@ -59,7 +59,7 @@ test('missing bank, book and policy answers are left out, not shown as zero or a
   assert.equal(starts(v).map((s) => s.id).join(), 'schedule');assert.ok(!pageHtml(v, ui()).includes('$0'));assert.equal(insights(runs({ rows: rows.map((r) => ({ wallet: r.wallet, summary: {} })) })).length, 0);
 });
 test('next week’s schedule: from Wednesday, only stores that are running, and unposted hours are counted', () => {
-  assert.equal(weekStart('2026-12-30'), '2026-12-26');assert.equal(weekStart('2027-01-02'), '2027-01-02');assert.equal(weekStart('2027-01-01'), '2026-12-26');
+  assert.equal(weekStart('2026-12-30'), '2026-12-28');assert.equal(weekStart('2027-01-03'), '2026-12-28');assert.equal(weekStart('2027-01-04'), '2027-01-04');assert.equal(scheduleGaps(demo('2027-01-01'), '2027-01-01').start, '2027-01-04', 'the same Monday Payroll names');
   const g = (d) => scheduleGaps(demo(d), d).list.map((l) => l.name + ': ' + l.note);assert.equal(g('2026-12-29').length, 0);assert.equal(g('2026-12-30').join('; '), 'Eastgate: No shifts yet; Harbor: 77 of 217 hours not posted');
   const closed = demo('2026-12-30');closed[2].summary.scheduling.days = [];assert.ok(!scheduleGaps(closed, '2026-12-30').list.some((l) => l.name === 'Eastgate'));
 });
@@ -112,3 +112,35 @@ test('a month of sales says which stores it covers, and never counts an unfinish
   rows[0].summary.financial.at(-1).partial = true;assert.equal(core.monthSales(rows, '2027-01-01', 'December').stores, 2);
   rows[3].summary.company = { operating_status: 'closed' };assert.ok(!core.monthSales(rows, '2027-01-01', 'December').out.includes('Harbor'), 'a closed store isn’t missing');
 });
+
+// ---------- one store gets the same checks as all stores, and agrees with its own pages ----------
+vm.runInContext(read('fran-wallet-model.js'), realm);const M1 = realm.FranWalletModel || window.FranWalletModel || vm.runInContext('FranWalletModel', realm), day1 = '2027-01-01';
+const shift = (from, n, hours) => Array.from({ length: n }, (_, i) => ({ date: new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10), hours, published_hours: hours, shifts: 4 }));
+const store1 = (days, labor, laborStatus = 'ready') => ({ wallet: { id: 'a', name: 'Lakeview', wallet_type: 'store' }, banks: [], books: [], laborStatus, labor, records: days ? [{ id: 'd', kind: 'document', updated_at: day1, data: { schedule_summary: { start: days[0].date, end: days.at(-1).date, days, hours: 1, shifts: 1 } } }] : [] });
+const week = (start, published_hours, closed = false) => ({ start, published_hours, closed }), ran = [{ start: '2026-12-21', worked_hours: 215, sales: 20110, labor_percent: 27.8 }], more = (s, o) => core.oneMore(M1, s, day1, o);
+test('one store is told when next week has no posted shifts, for the same Monday Payroll names', () => {
+  const s = more(store1(shift('2026-12-14', 21, 30), { weeks: ran, ahead: [week('2026-12-28', 224), week('2027-01-04', 0)] }))[0];
+  assert.equal(s.id, 'schedule');assert.match(s.why, /The week starts Jan 4/);assert.equal(s.act, 'Plan next week');assert.match(s.draft.text, /Lakeview/);
+  assert.equal(more(store1(null, { weeks: ran, ahead: [week('2026-12-28', 224), week('2027-01-04', 0)] })).length, 1, 'no saved export, but Payroll knows the week is empty');
+  assert.equal(more(store1(shift('2026-12-14', 21, 30), { weeks: ran, ahead: [week('2026-12-28', 224), week('2027-01-04', 210)] })).length, 0, 'Payroll has the shifts');
+  assert.equal(more(store1(shift('2026-12-14', 21, 30), null, 'loading')).length, 0, 'not said while it is still being read');
+  assert.equal(more(store1(shift('2026-12-14', 21, 30), { weeks: ran, ahead: [week('2026-12-28', 0), week('2027-01-04', 0, true)] })).length, 0, 'the store is closed that week');
+  assert.equal(more(store1(null, { weeks: [], ahead: [week('2026-12-28', 0), week('2027-01-04', 0)] })).length, 0, 'a store that isn’t running');
+});
+test('one store lists renewals within 60 days once, and the payments Finance counts', () => {
+  const r = (date, title, kind = 'Insurance') => ({ date, title, kind, source: 'From a policy' }), renewals = [r('2027-02-15', 'Business property renewal'), r('2026-12-20', 'City license', 'Business license'), r('2027-04-01', 'Too far off')];
+  const s = more(store1(null, null, 'none'), { renewals, review: 20 });assert.equal(s.map((i) => i.title).join('; '), 'Start on this: Business property renewal; Check on this: City license; Review 20 payments');
+  assert.match(s[0].why, /Due Feb 15, in 45 days/);assert.ok(s[1].late);assert.match(s[0].draft.text, /business property policy for Lakeview ends Feb 15, 2027/);
+  assert.equal(more(store1(null, null, 'none'), { renewals, list: [{ title: 'Business property renewal', period: '2027-02-15' }] }).length, 1, 'already on the list as a deadline');
+  assert.equal(more(store1(null, null, 'none'), { renewals, review: 20, shut: true }).length, 0, 'a closed store');
+  assert.equal(M1.toReview({ transactions: [{ pending: true }, { reviewed: true }, { accounting_synced: true }, {}] }), 1);assert.equal(M1.toReview(null), 0);
+});
+test('an overdue bill leads, and one that someone else has or that waits on an answer does not show', () => {
+  const bill = (id, o) => ({ id, kind: 'bill', status: 'open', title: 'Pay ' + id, vendor: 'Pipe Co', amount_cents: 123450, amount_state: 'agreed', owner_id: null, due_on: '2026-12-30', ...o });
+  const out = deskStarts(null, null, day1, { me: 'me', items: [bill('a'), bill('b', { owner_id: 'ben' }), bill('c', { status: 'waiting' }), bill('d', { due_on: '2027-01-09' })] }).out;
+  assert.equal(out.map((s) => s.id).join(), 'bill-a');assert.match(out[0].why, /2 days late, \$1,234\.50/);assert.equal(starts(x({ today: day1, desk: out }))[0].id, 'bill-a');
+});
+test('with one store the bank card speaks about one store, and Today gets the same button words', () => {
+  const s = storeStarts(demo(today), today)[0];assert.ok(!/these stores|Open one/.test(s.say), s.say);assert.equal(core.goLabel(s), 'Reconnect: Northside');
+});
+test('a labor figure says where it comes from', () => { assert.match(insights(x()).find((i) => /labor/.test(i[2]))[3], /From QuickBooks\. Payroll uses Gusto/); });

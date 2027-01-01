@@ -1,4 +1,4 @@
-/* Finance, Budget, Debt, Company and its deadlines each open on one figure, what needs attention and one button.
+/* Finance, Budget, Debt, Company and its deadlines, and Payroll each open on one figure, what needs attention and one button.
    Set up, help and message buttons sit at the foot of the page. Reads what the page already loaded; saves nothing. */
 (() => {
 'use strict';
@@ -53,14 +53,25 @@ function planCard(now) {
   if (now.hint) return { ...base, tag: 'Suggestion, not saved', [low ? 'need' : 'calm']: cash || 'Cash stays above the reserve for all 13 weeks.', act: 'Check it and save', go: { scroll: '#plan-form' } };
   return { ...base, ...(low ? { need: cash } : d.confirmed ? { calm: 'Cash stays above your reserve for all 13 weeks.' } : { need: 'Nobody has marked the assumptions reviewed yet.' }), act: low ? 'See the weeks' : d.confirmed ? 'Update the budget' : 'Review it', go: { scroll: low ? '#plan-outlook' : '#plan-form' } };
 }
+/** now is what the Payroll page worked out for the newest finished week. It uses the Sunday plan's own figures. */
+function payrollCard(now) {
+  const plan = { act: 'Plan next week', go: { attr: 'data-la-open' } }, one = (v) => String(Math.round(v * 10) / 10);
+  if (now.connect) return { label: 'Labor and payroll', figure: 'Not connected', words: true, need: 'Connect payroll to see each week’s labor next to its sales. Fran reads payroll. It never runs or changes it.', act: 'Connect payroll', go: { attr: 'data-payroll-connect' } };
+  if (now.loading) return { label: 'Labor last week', figure: 'Reading it now', words: true, calm: 'Sales, hours and payroll are loading.', ...plan };
+  const label = now.why ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
+  if (now.percent === null) return { label, figure: 'Not ready yet', words: true, need: now.why || 'This week is waiting for its sales and hours.', ...plan };
+  const note = `${now.period}: ${money(now.sales)} in sales, ${Math.round(now.hours).toLocaleString('en-US')} hours worked`, over = now.goal === null ? 0 : now.percent - now.goal, hours = over > 0.05 && now.rate > 0 ? Math.round((over / 100) * now.sales / now.rate) : 0;
+  const at = now.goal !== null && Math.abs(over) <= 0.05 ? 'right at' : 'within', goal = now.goal === null ? 'This store has no labor goal yet, so there is nothing to compare it with.' : over > 0.05 ? `That’s ${one(over)} points over the ${one(now.goal)}% goal${hours ? `, or about ${many(hours, 'crew hour')}` : ''}.` : '', more = now.why || open || late;
+  return { label, figure: one(now.percent) + '%', note, ...(goal || more ? { need: [goal || `That’s ${at} the ${one(now.goal)}% goal.`, more].filter(Boolean).join(' ') } : { calm: `That’s ${at} the ${one(now.goal)}% goal.` }), ...plan };
+}
 function cardHtml(c) {
   const g = c.go;
   return `<p class="fsf-label">${E(c.label)}${c.tag ? ` <span>${E(c.tag)}</span>` : ''}</p><p class="fsf-figure${c.words ? ' words' : ''}">${E(c.figure)}</p>${c.note ? `<p class="fsf-note">${E(c.note)}</p>` : ''}<p class="${c.need ? 'fsf-need' : 'fsf-calm'}">${E(c.need || c.calm)}</p><button type="button" class="fsf-go" ${g.attr || `data-fsf-${g.tab ? 'tab' : g.click ? 'click' : 'scroll'}="${E(g.tab || g.click || g.scroll)}"`}>${E(c.act)}</button>${c.lines ? `<dl>${c.lines.map(([k, v]) => `<div><dt>${E(k)}</dt><dd>${money(v)}</dd></div>`).join('')}</dl>` : ''}`;
 }
-if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, cardHtml };
+if (typeof module !== 'undefined') module.exports = { bankingCard, debtCard, companyCard, planCard, payrollCard, cardHtml };
 if (typeof document === 'undefined') return;
 
-const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity'];
+const $ = (id) => document.getElementById(id), PAGES = ['banking', 'plan', 'debt', 'company', 'entity', 'payroll'];
 let state = null, life = null, waiting = false;
 const today = () => new Date().toLocaleDateString('en-CA');
 /** The card goes right under the tabs. Returns the element it follows, or nothing when this view isn't the page's first one. */
@@ -69,6 +80,7 @@ const SPOT = {
   plan: () => ($('plan-form') ? document.querySelector('#page-plan>.sx-fin-frame>.sx-tabs') : null),
   debt: () => document.querySelector('#page-debt>.sx-fin-frame>.sx-tabs'),
   company: () => (document.querySelector('#page-company>.sx-company') ? document.querySelector('#page-company>.sx-tabs') : null),
+  payroll: () => (document.querySelector('#wallet-payroll[data-view=week],#page-payroll .payroll-connect-preview') ? document.querySelector('#payroll-tabs') : null),
   entity: () => { const on = document.querySelector('#fw-entity>[data-workspace-panel=overview]');return on && !on.hidden && !$('page-entity').classList.contains('finc-focus') ? document.querySelector('#compliance-tabs') : null; },
 };
 function cardFor(route) {
@@ -76,18 +88,27 @@ function cardFor(route) {
   if (route === 'banking') { let short = null;try { short = window.FranHome?.core.oneShort(M, state, day)[0]; } catch { /* no payroll on file */ }return bankingCard(state, M, day, { short, review: parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 }); }
   if (route === 'debt') return debtCard(state, day);
   if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
+  if (route === 'payroll' && document.querySelector('#page-payroll .payroll-connect-preview')) return payrollCard({ connect: true });
+  if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor) : null; }
   const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
 }
 function foot(route) {
   const page = $('page-' + route), bits = [...page.querySelectorAll('.main-hdr>.eco-support,.main-hdr>.hub-setup-chip,.main-hdr>.fran-page-guide,.main-hdr>.setup-entry')];
   if (route === 'company') bits.unshift(...page.querySelectorAll('.main-hdr>.wallet-button:not(.setup-entry)'));
   if (route === 'entity') bits.unshift(...page.querySelectorAll('#wallet-compliance>.wallet-heading>.wallet-button,#wallet-compliance>.wallet-fran-context,.main-hdr>.context-ai'));
+  // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
+  if (route === 'payroll') {
+    const plan = page.querySelector('.main-hdr>[data-la-open]');
+    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card')) plan?.remove();
+    bits.push(...page.querySelectorAll('.main-hdr>button:not([data-la-open]):not(.eco-support):not(.hub-setup-chip):not(.setup-entry),#wallet-payroll>.wallet-heading>:is(button,.fran-page-guide)'));
+  }
   let f = page.querySelector(':scope>.fsf-foot');
   if (!f && !bits.length) return;
   if (!f) { f = document.createElement('section');f.className = 'fsf-foot';f.setAttribute('aria-label', 'Help and setup');f.innerHTML = '<h2>Help and setup</h2><div></div>'; }
+  const from = route === 'payroll' && page.querySelector('#wallet-payroll .wallet-sources');if (from) { f.querySelector('.wallet-sources')?.remove();f.append(from); }
   // These pages redraw their own buttons, so a new one replaces the copy already at the foot.
-  for (const b of bits) for (const o of f.lastElementChild.children) if (o.textContent === b.textContent) { o.remove();break; }
-  f.lastElementChild.append(...bits);if (page.lastElementChild !== f) page.append(f);
+  for (const b of bits) for (const o of f.children[1].children) if (o.textContent === b.textContent) { o.remove();break; }
+  f.children[1].append(...bits);if (page.lastElementChild !== f) page.append(f);
 }
 function paint() {
   waiting = false;
@@ -116,4 +137,5 @@ for (const route of PAGES) { const page = $('page-' + route);if (page) new Mutat
 window.addEventListener('fran:location', (e) => { if (state?.wallet?.id !== e.detail?.wallet?.id) life = null;state = e.detail;queue(); });
 window.addEventListener('fran:readiness', (e) => { if (e.detail.location?.wallet?.id === state?.wallet?.id) { life = e.detail.life;queue(); } });
 window.addEventListener('fran:plan-now', queue);
+window.addEventListener('fran:labor-now', queue);
 })();

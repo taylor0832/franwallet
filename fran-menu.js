@@ -7,7 +7,7 @@ const ABOUT = {
   ask: 'Ask a question about one wallet.', books: 'Sales, costs and profit from QuickBooks.', insurance: 'Policies, renewal dates and certificates.',
   company: 'Company details, filings and deadlines.', documents: 'Share records with a bank, partner or buyer.', routines: 'Jobs Fran runs for you on a schedule.',
   services: 'Write to the FranWallet team.', marketplace: 'Bookkeeping, payroll, insurance and other help.', community: 'Other owners and events.',
-  admin: 'For the FranWallet team.', plan: 'Opening costs, sales and the first year.', connectors: 'Banks, QuickBooks, payroll and schedules.' };
+  admin: 'For the FranWallet team.', people: 'Who can see your stores, and what they see.', plan: 'Opening costs, sales and the first year.', connectors: 'Banks, QuickBooks, payroll and schedules.' };
 const nameOf = (b) => ([...b.childNodes].map((n) => n.textContent.trim()).find((t) => /[a-z]{3}/i.test(t)) || b.textContent.trim());
 const keyOf = (b) => b.id === 'fran-hub-nav' ? 'connectors' : b.id === 'bp-nav' ? 'plan' : b.dataset.page || '';
 /** Which items stay. A short menu, such as a limited login's, is left alone. */

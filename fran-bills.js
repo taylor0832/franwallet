@@ -23,17 +23,17 @@ function sort(answer) {
 // Unknown: no date or no amount. The firm total and the guess are never added together.
 function soon(answer, today) {
   const end = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 864e5).toISOString().slice(0, 10), fixed = new Map((answer.saved_bills || []).filter((b) => b.status !== 'stopped' && b.amount_basis === 'fixed' && b.amount > 0).map((b) => [b.bill_key, b]));
-  const firm = [], guess = [], unknown = [];
+  const firm = [], guess = [], varies = [], unknown = [];
   // A bill paid by card leaves the bank with the card payment, so only bank payments count here.
   for (const l of answer.lines || []) {
     if (!l.cash_out || (l.date && l.date > end)) continue;
     const own = l.label === 'Confirmed' && l.bill_key && fixed.get(l.bill_key), soFar = l.amount_status === 'so far' ? l.amount : null;
     if (!l.date) unknown.push(l);
     else if (own) firm.push({ ...l, payee: own.vendor || l.payee, value: Number(own.amount) });
-    else { const value = Math.max(Number(l.last_amount) || 0, Number(soFar) || 0);if (value) guess.push({ ...l, value, low: l.low ?? soFar ?? null, high: l.high ?? null });else unknown.push({ ...l, reason: l.reason || 'No amount on record' }); }
+    else { const value = Math.max(Number(l.last_amount) || 0, Number(soFar) || 0);if (value) (l.varies ? varies : guess).push({ ...l, value, low: l.low ?? soFar ?? null, high: l.high ?? null });else unknown.push({ ...l, reason: l.reason || 'No amount on record' }); }
   }
   const pack = (list) => ({ lines: list.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), total: Math.round(list.reduce((n, l) => n + l.value * 100, 0)) / 100 });
-  return { end, firm: pack(firm), guess: pack(guess), unknown };
+  return { end, firm: pack(firm), guess: pack(guess), varies: pack(varies), unknown };
 }
 function row(wallet_id, bill, status, form) {
   const base = { wallet_id, bill_key: bill.bill_key, item: bill.item, vendor: null, status, repeats: null, next_due: null, amount: null, amount_basis: 'last_paid', paid_by: bill.paid_by || (bill.cash_out === false ? 'card' : 'bank'), autopay: bill.autopay ?? null, source: String(bill.source || '').slice(0, 200) || null };
@@ -85,9 +85,10 @@ function html(s, next, ui = {}) {
   const range = (l) => l.low != null && l.high != null ? whole(l.low) + ' to ' + whole(l.high) : 'About ' + whole(l.value) + '<small>' + (l.low != null ? whole(l.low) + ' charged so far' : 'paid last time') + '</small>';
   const part = (cls, h, total, sub, list) => '<section class="' + cls + '"><h3>' + h + '</h3>' + (total ? '<p class="fbl-total">' + total + '</p>' : '') + '<p class="fbl-sub">' + sub + '</p>' + (list.length ? '<ul>' + list.join('') + '</ul>' : '') + '</section>';
   let top = '';
-  if (next && (next.firm.lines.length || next.guess.lines.length || next.unknown.length)) top = '<section><h3 class="fbl-span">From the bank, through ' + E(day(next.end)) + '</h3><div class="fbl-two">'
+  if (next && (next.firm.lines.length || next.guess.lines.length || next.varies.lines.length || next.unknown.length)) top = '<section><h3 class="fbl-span">From the bank, through ' + E(day(next.end)) + '</h3><div class="fbl-two">'
     + part('fbl-firm', 'Amounts you confirmed', next.firm.lines.length ? usd(next.firm.total) : '', next.firm.lines.length ? 'You set these amounts. Nothing estimated is in this total.' : 'No amounts confirmed yet. Press Looks right on a bill, then say if it is always the same.', next.firm.lines.map((l) => line(l, usd(l.value), when(l))))
     + (next.guess.lines.length ? part('fbl-guess', 'Estimates', 'About ' + whole(next.guess.total), 'Worked out from past payments. The real amounts can be higher or lower. This is not added to your confirmed total.', next.guess.lines.map((l) => line(l, range(l), when(l) + (key(l) && l.source ? '<br><small>' + E(l.source) + '</small>' : '')))) : '') + '</div>'
+    + (next.varies.lines.length ? part('fbl-unknown', 'Amounts that vary a lot', '', 'Last payments add up to ' + whole(next.varies.total) + '. This is not in either total above.', next.varies.lines.map((l) => line(l, whole(l.value) + '<small>paid last time</small>', when(l) + '<br>This one varies a lot. Check the invoice.'))) : '')
     + (next.unknown.length ? part('fbl-unknown', 'Not in either total', '', 'We have no date or no amount for these, so check them yourself.', next.unknown.map((l) => line(l, l.last_amount ? whole(l.last_amount) + '<small>paid last time</small>' : '', (l.date ? when(l) + '. ' : '') + E(l.reason || 'No date on record')))) : '') + '</section>';
   const rest = [...ask, ...s.saved].filter((b) => !placed.has(b.bill_key)).map((b) => { const l = b.next || b, card = l.cash_out === false || b.paid_by === 'card';return li(b.bill_key, title(b), (l.date ? due(l) : asks.has(b.bill_key) ? 'No date yet. ' + E(b.reason || '') : 'Nothing due soon') + often(b) + (card ? ' · paid by card' : ''), amount(b), under(b.bill_key)); });
   const gone = s.stopped.map((b) => li(b.bill_key, title(b), '', '', '<div class="fbl-acts">' + btn('edit', 'Put it back') + '</div>'));

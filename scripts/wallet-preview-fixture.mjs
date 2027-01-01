@@ -69,10 +69,11 @@ export function buildFixture(now = Date.now(), variant = 'operating') {
   ].map(([key, coverage_type, carrier, policy_number, annual_premium, effective, expiration, limits]) => record('document', 'policy-' + key, { name: coverage_type + ' policy.pdf', document_type: 'insurance_policy', coverage_type, carrier, policy_number, annual_premium, effective, expiration, agency: 'Sample Agency', ...limits }));
   // Payroll: one invented monthly report per month of this year (the current month partial), weekly sales and
   // worked hours for the last eight weeks, one schedule export and a labor goal.
-  const yr = new Date(now).getUTCFullYear(), thisMonth = new Date(now).getUTCMonth();
+  // Early in a month its first pay run has not happened yet, so the newest payroll month is the one before, and it is complete.
+  const early = new Date(now).getUTCDate() < 15, paidAt = early ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 0) : now, yr = new Date(paidAt).getUTCFullYear(), thisMonth = new Date(paidAt).getUTCMonth();
   const crew = [['Avery Stone', 'Store manager', 4300, 168], ['Jordan Lee', 'Shift lead', 3100, 152], ['Riley Chen', 'Baker', 2650, 146], ['Casey Morgan', 'Baker', 2480, 138], ['Quinn Patel', 'Crew', 1990, 118], ['Devon Brooks', 'Crew', 1720, 104], ['Harper Diaz', 'Crew', 1480, 92], ['Rowan Ellis', 'Crew', 1260, 80]];
   const payroll = empty || variant === 'nopayroll' ? [] : Array.from({ length: thisMonth + 1 }, (_, m) => {
-    const last = m === thisMonth, share = last ? 0.55 : 1, sales = income[income.length - 1 - (thisMonth - m)] || 100000, swing = 0.92 + rand() * 0.2;
+    const last = !early && m === thisMonth, share = last ? 0.55 : 1, sales = income[income.length - 1 - (thisMonth - m)] || 100000, swing = 0.92 + rand() * 0.2;
     const gross = Math.round(sales * 0.235 * swing * share), taxes = Math.round(gross * 0.092), benefits = Math.round(620 * share), hours = Math.round(gross / 17.4), overtime = Math.round(hours * 0.03), tips = Math.round(gross * 0.06);
     const start = yr + '-' + String(m + 1).padStart(2, '0') + '-01', end = last ? day(9, now) : new Date(Date.UTC(yr, m + 1, 0)).toISOString().slice(0, 10);
     return record('payroll', 'gusto-' + start.slice(0, 7), { date: start, period_start: start, period_end: end, provider: 'Gusto', gross, taxes, benefits, employer_cost: gross + taxes + benefits, hours: hours - overtime, overtime, total_paid_hours: hours, tips, partial: last,

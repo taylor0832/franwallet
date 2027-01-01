@@ -116,8 +116,7 @@
 .hub-hero .hub-link{border:0;background:none;color:#164f43;font:600 14px 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 4px}
 .hub-hero-note{margin:12px 0 0 60px!important;font-size:13px!important}
 /* One prompt per screen: the hero replaces the older stacked setup cards while the area is empty. */
-.hub-hero-on .service-start-card,.hub-hero-on .fran-empty-start,.hub-hero-on #fran-ledger-choice,.hub-hero-on .payroll-preview-prompt{display:none!important}
-.hub-hero-on .payroll-connect-preview .payroll-preview-dashboard{filter:blur(1.5px);opacity:.75}
+.hub-hero-on .service-start-card,.hub-hero-on .fran-empty-start,.hub-hero-on #fran-ledger-choice{display:none!important}
 @media (max-width:640px){.hub-hero{padding:18px}.hub-hero-main{grid-template-columns:1fr}.hub-hero-actions,.hub-hero-note{margin-left:0!important}.hub-hero .hub-btn{width:100%}.hub-hero h2{font-size:20px}}
 .hub-hero .hub-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#edf3ef;color:#164f43}
 /* Empty insurance: the hero is the whole story until a policy exists. */

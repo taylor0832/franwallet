@@ -116,5 +116,7 @@ function priorities(location,life,today=new Date().toISOString().slice(0,10)){
  return items.sort((a,b)=>b.rank-a.rank||a.id.localeCompare(b.id));
 }
 function percentOfSales(value,period){const v=number(value),sales=number(period?.income);return v===null||sales===null||sales<=0||period?.partial||period?.source_incomplete?null:v/sales*100;}
-const api={laborCost,percentOfSales,accountLines,reconcileLabor,number,sum,monthKey,finances,openMonths,trailing,payroll,scheduling,policyStatus,accounts,bankReview,cash,readiness,priorities};root.FranWalletModel=api;if(typeof module!=='undefined')module.exports=api;
+/** Payments nobody has looked at yet: posted, not marked reviewed and not already in QuickBooks. Finance and Home count them the same way. */
+const toReview=ledger=>(ledger?.transactions||[]).filter(t=>!t.pending&&!t.reviewed&&!t.accounting_synced).length;
+const api={toReview,laborCost,percentOfSales,accountLines,reconcileLabor,number,sum,monthKey,finances,openMonths,trailing,payroll,scheduling,policyStatus,accounts,bankReview,cash,readiness,priorities};root.FranWalletModel=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

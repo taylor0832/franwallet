@@ -47,3 +47,19 @@ test('with one owner nothing changes', () => {
   const every = F.merge([shared], [{ id: 'd', member_id: 'boss' }, { id: 'e', member_id: 'boss' }]);
   assert.deepEqual(plain(F.only(every, 'me', 'all')), plain(every)); assert.deepEqual(plain(F.choices()), []); assert.deepEqual(plain(F.owners(every, null, 'me')), ['me', 'boss']);
 });
+test('each co-admin shows whether they see the office lists, with a button to change it and a plain question first', () => {
+  const wallets = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }], row = (wallet_id, email, sees_office) => ({ wallet_id, email, sees_office });
+  const view = { lists: true, wallets, co_admins: [row('a', 'all@x.test', true), row('a', 'none@x.test', false), row('b', 'none@x.test', false), row('a', 'some@x.test', true), row('b', 'some@x.test', false)] }, html = F.core.listHtml(view);
+  const of = (email) => html.split('<section').find((s) => s.includes(email + '</strong>')), acts = (email) => [...of(email).matchAll(/data-fca="(\w+)"/g)].map((m) => m[1]);
+  assert.match(of('all@x.test'), /Sees your office lists: landlord reports/);assert.deepEqual(acts('all@x.test'), ['hide', 'remove']);
+  assert.match(of('none@x.test'), /Doesn’t see your office lists/);assert.deepEqual(acts('none@x.test'), ['show', 'remove']);
+  assert.match(of('some@x.test'), /on Alpha only/);assert.deepEqual(acts('some@x.test'), ['show', 'hide', 'remove']);
+  assert.match(html, /name="lists">/, 'adding someone starts with the lists off');
+  const hide = F.core.confirmHtml({ office: true, lists: false, email: 'all@x.test', wallets: wallets.slice(0, 1) });assert.match(hide, /will stop seeing/);assert.match(hide, /Alpha/);assert.match(hide, /stay a co-admin/);
+  assert.match(F.core.confirmHtml({ on: true, lists: false, email: 'n@x.test', wallets }), /won’t see your office lists/);
+  assert.doesNotMatch(html, /<details|<select/);
+});
+test('until the server has the switch, the screen says nothing about it', () => {
+  const html = F.core.listHtml({ lists: false, wallets: [{ id: 'a', name: 'Alpha' }], co_admins: [{ wallet_id: 'a', email: 'x@x.test' }] });assert.doesNotMatch(html, /office lists/);assert.doesNotMatch(html, /name="lists"/);
+  assert.doesNotMatch(F.core.confirmHtml({ on: true, email: 'x@x.test', wallets: [{ id: 'a', name: 'Alpha' }] }), /office lists/);
+});

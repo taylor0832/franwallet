@@ -39,7 +39,7 @@ test('a message FranWallet sent is proof; a person’s word is not', () => {
 });
 test('what was read and raised nothing is listed, and a count is never rounded up', () => {
   const { checked } = window.FranWork.core, row = (name, summary) => ({ wallet: { id: name, name }, summary });
-  const fine = { bankDate: day, pay: { through: '2026-12-31' }, latest: true, booksDate: day, insurance: [{ expiration: '2027-04-30' }], scheduling: { days: [{ date: '2026-12-28', hours: 40 }] } };
+  const fine = { bankDate: day, pay: { through: '2026-12-31' }, latest: true, booksDate: day, insurance: [{ expiration: '2027-04-30' }], scheduling: { days: [{ date: '2026-12-28', hours: 40 }, { date: '2027-01-04', hours: 40, published_hours: 40 }] } };
   const rows = [row('Lakeview', fine), row('Northside', { ...fine, bankAction: true, bankDate: '2026-12-20' }), row('Eastgate', { ...fine, latest: false, booksDate: null }), { wallet: { id: 'x' }, error: true }];
   const c = Object.fromEntries(checked(x({ rows }), [{ id: 'bank', list: [{ name: 'Northside' }] }]).map((k) => [k.id, k]));
   assert.equal(c.bank.state, 'you');assert.equal(c.bank.note, 'Northside is on your list');
@@ -47,7 +47,23 @@ test('what was read and raised nothing is listed, and a count is never rounded u
   assert.equal(c.books.state, 'part');assert.equal(c.books.note, 'Updated at 2 of 3 stores, newest today');
   assert.equal(c.insurance.note, '3 policies on file, none ending within 60 days');assert.equal(c.schedule.state, 'ok', 'Jan 1, 2027 is a Friday');
   assert.equal(checked(x({ rows, today: '2027-01-05' }), []).find((k) => k.id === 'schedule').note, 'Next week is checked from Wednesday');
+  const unposted = rows.map((r) => r.summary ? { ...r, summary: { ...r.summary, scheduling: { days: [{ date: '2026-12-28', hours: 40 }] } } } : r), gap = checked(x({ rows: unposted }), []).find((k) => k.id === 'schedule');assert.equal(gap.state, 'part');assert.equal(gap.note, 'Next week isn’t fully posted at 3 stores', 'a gap with no job on the list is still named');
   assert.deepEqual(checked(x({ rows, loading: true }), []), []);assert.equal(checked(x({ rows: [row('Harbor', {})] }), []).find((k) => k.id === 'bank').note, 'No balance to read yet');
+});
+test('an email is a job only when something has to be done about it; the rest are counted, not listed', () => {
+  const mail = (id, o = {}) => ({ id, subject: 'Subject ' + id, from: 'Pat', status: 'open', owner_id: 'me', ...o });
+  const open = [mail('receipt', { hint: { do: 'nothing' } }), mail('news', { needs: 'nothing' }), mail('plain', { subject: 'FINAL NOTICE: account sent to collections' }), mail('reply', { needs: 'reply' }), mail('pay', { hint: { do: 'pay' } }), mail('dated', { due_on: '2027-01-04' }), mail('todo', { kind: 'todo', hint: { do: 'nothing' } }), mail('given', { given_to: 'ben', hint: { do: 'nothing' } }), mail('held', { held: true, needs: 'reply' })];
+  const l = build(x({ box: { me: 'me', open, waiting: [mail('wait', { status: 'waiting' })], names: [{ id: 'ben', name: 'Ben' }] } }), []);
+  assert.deepEqual(l.hand.map((j) => j.id).sort(), ['mail-dated', 'mail-given', 'mail-pay', 'mail-plain', 'mail-reply', 'mail-todo', 'mail-wait']);assert.equal(l.quiet, 2, 'a receipt and a newsletter; a held one is private and not counted');
+  const unread = l.hand.find((j) => j.id === 'mail-plain');assert.equal(unread.fresh, true);assert.match(unread.title, /FINAL NOTICE/);assert.match(unread.short, /Not sorted yet, so it may need you/, 'an email nobody has read is never called nothing to do');assert.ok(!l.hand.filter((j) => j.id !== 'mail-plain').some((j) => j.fresh));
+  const ids = window.FranHome.core.deskStarts({ lead: false, open: [open[0], open[1], open[3], open[6]] }, null, day).out.map((q) => q.id);assert.deepEqual(ids.sort(), ['mail-reply', 'mail-todo'], 'Today’s cards never start from a receipt or a newsletter');
+});
+test('one store’s page gets the checked list from its own summary, and a gap with no job is never called fine', () => {
+  const { checked } = window.FranWork.core, one = (summary) => Object.fromEntries(checked(x({ one: { name: 'Harbor' }, check: [{ wallet: { id: 'h', name: 'Harbor' }, summary }] }), []).map((k) => [k.id, k]));
+  const ok = one({ bankDate: day, pay: { through: '2026-12-31' }, latest: true, booksDate: day, insurance: [{ expiration: '2027-04-30' }] });
+  assert.equal(ok.bank.note, 'Read at this store, newest today');assert.equal(ok.payroll.state, 'ok');assert.equal(ok.insurance.note, '1 policy on file, none ending within 60 days');
+  const bad = one({ bankDate: '2026-12-20', bankAction: true, insurance: [{ expiration: '2027-01-20' }, { expiration: '2027-06-01' }] });
+  assert.equal(bad.bank.note, 'The bank needs a new sign-in');assert.notEqual(bad.bank.state, 'ok');assert.equal(bad.insurance.state, 'part');assert.equal(bad.insurance.note, '1 of 2 saved policies has ended or ends within 60 days');assert.equal(bad.payroll.note, 'No pay run to read yet');
 });
 test('follow-ups skip the weekend', () => { assert.equal(followUp('2027-01-01'), '2027-01-05');assert.equal(followUp('2027-01-04'), '2027-01-06'); });
 test('no dropdowns or folded parts, a message leaves only from the send press, and it stays off until the person opens it', () => {

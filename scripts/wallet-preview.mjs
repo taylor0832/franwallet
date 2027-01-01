@@ -49,7 +49,7 @@ await context.addInitScript(([key, value, memberId, walletId]) => {
   localStorage.setItem(key, value);
   localStorage.setItem('fran_tour_done:' + memberId, '1'); localStorage.setItem('fran_name_prompted:' + memberId, '1');
   localStorage.setItem('fran_wallet_active_' + memberId, walletId);
-}, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify(session), fx.MEMBER, fx.WALLET]);
+}, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify(session), fx.MEMBER, fx.ACTIVE || fx.WALLET]);
 
 const unknown = new Set();
 await context.route('**/*', async (route) => {
@@ -77,9 +77,11 @@ for (const spec of views) {
   await page.goto(origin + '/wallet.html?view=' + (view === 'sunday-review' ? 'payroll&labor=1&review=1&week=2027-03-08' : view), { waitUntil: 'load' });
   await page.waitForSelector('#view-wallet:not(.hidden)', { timeout: 15000 }).catch(() => errors.push(view + ': wallet never appeared'));
   await page.waitForTimeout(2500);
+  // The all-stores wallet opens on Home whatever the address says, so go to the page asked for.
+  if (fx.ACTIVE === 'all' && !['home', 'today'].includes(view)) { await page.evaluate((v) => window.switchTab?.(v), view); await page.waitForTimeout(1500); }
   // Ask your Wallet opens through its own launcher, not from the address.
   if (view === 'ask') { await page.evaluate(() => window.openFranAskWorkspace?.()); await page.waitForTimeout(1500); }
-  if (step) { const sel = '[data-fin-view="' + step + '"], [data-workspace="' + step + '"], [data-company-view="' + step + '"]';
+  if (step) { const sel = '[data-pf-sub="' + step + '"], [data-fin-view="' + step + '"], [data-workspace="' + step + '"], [data-company-view="' + step + '"]';
     const hit = await page.evaluate((q) => { const el = [...document.querySelectorAll(q)].find((n) => n.offsetParent !== null); if (el) el.click(); return !!el; }, sel);
     if (!hit) errors.push(spec + ': step not found'); await page.waitForTimeout(1200); }
   if (click) { await page.locator(click).first().click({ timeout: 4000 }).catch(() => errors.push(spec + ': nothing to click for ' + click)); await page.waitForTimeout(1500); }

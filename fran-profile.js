@@ -41,8 +41,10 @@ function open(first){const m=me();if(!m)return;
   catch(_){err.textContent='That did not save. Check your connection and try again.';err.hidden=false;save.disabled=false;save.textContent='Save'}};
  if(!dialog.open)dialog.showModal();input.focus();input.select()}
 
+// Someone added to another owner's wallets opens straight on their stores. They can add a name under Settings if they want one.
+const invited=()=>typeof WALLETS!=='undefined'&&WALLETS.length>0&&WALLETS.every(w=>w.co_admin||w.access_role||w.team_role);
 // A new owner is asked once, after their Wallet has loaded. "Not now" is remembered on this device.
-function maybeAsk(){const m=me();if(asked||!m||clean(m.name))return;if(document.querySelector('dialog[open]'))return;
+function maybeAsk(){const m=me();if(asked||!m||clean(m.name)||invited())return;if(document.querySelector('dialog[open]'))return;
  let skipped=false;try{skipped=localStorage.getItem(skipKey())==='1'}catch(_){}
  if(skipped||$('view-wallet')?.classList.contains('hidden'))return;asked=true;
  open(true);

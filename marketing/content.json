@@ -73,39 +73,76 @@
     {
       "slug": "franchise-entity-setup",
       "title": "Franchise LLC Formation: $297 Plus State Fee | FranWallet",
-      "h1": "Launch your franchise business with the right entity setup",
-      "description": "Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Answer a few questions, see your total and pay online.",
+      "h1": "Form your franchise LLC or corporation",
+      "description": "Form an LLC or corporation for your franchise for $297 plus your state’s filing fee. The first year of registered agent service is included. Pick your state, see your total and pay online.",
       "sections": [
         {
           "heading": "What does it cost to form a franchise LLC or corporation?",
-          "html": "<p><strong>Pay $297 plus the state filing fee at checkout through your Wallet. Northwest Registered Agent submits your filing.</strong> The $297 covers preparing and submitting the formation and the first year of registered agent service. If you keep your own registered agent, the price is the same and nothing renews.</p><p>Online checkout is open in ten states. These totals include the state filing fee.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
+          "html": "<p><strong>$297 plus your state’s filing fee, paid once at checkout.</strong> These totals include the state fee. Online checkout is open in ten states.</p><table><caption>Total to form a company, December 23, 2026</caption><thead><tr><th scope=\"col\">State</th><th scope=\"col\">LLC</th><th scope=\"col\">Corporation</th></tr></thead><tbody><tr><th scope=\"row\">Arizona</th><td>$382</td><td>Not open yet</td></tr><tr><th scope=\"row\">California</th><td>$387</td><td>Not open yet</td></tr><tr><th scope=\"row\">Delaware</th><td>$407</td><td>Not open yet</td></tr><tr><th scope=\"row\">Florida</th><td>$422</td><td>$367</td></tr><tr><th scope=\"row\">Georgia</th><td>$407</td><td>$447</td></tr><tr><th scope=\"row\">North Carolina</th><td>$425</td><td>$425</td></tr><tr><th scope=\"row\">Tennessee</th><td>$606</td><td>$399.35</td></tr><tr><th scope=\"row\">Texas</th><td>$597</td><td>Not open yet</td></tr><tr><th scope=\"row\">Utah</th><td>$356</td><td>$356</td></tr><tr><th scope=\"row\">Wyoming</th><td>$400</td><td>$400</td></tr></tbody></table><p>State fees are charged at our cost, which can include online or expedited filing charges. Georgia’s corporation total includes the required newspaper notice. Registered agent service renews at $199 a year; we ask before charging a renewal and you can cancel it.</p><p>In another state? You can still prepare your company in FranWallet, and the team can tell you what is available.</p>"
+        },
+        {
+          "heading": "What do you get?",
+          "html": "<ul><li>Your LLC or corporation prepared and submitted to the state by Northwest Registered Agent</li><li>The first year of registered agent service, or keep your own agent at the same price</li><li>Each step tracked in your Wallet, from payment to state approval</li><li>A full refund if you cancel before your filing is submitted</li></ul>"
         },
         {
           "heading": "How does it work?",
-          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>Your provider submits the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p><a href=\"/insights/what-happens-after-you-pay-to-form-an-llc/\">See what happens after you pay</a>, stage by stage.</p><p>You can cancel for a full refund until your filing is submitted. After that, the state fee and FranWallet’s fee are not refundable.</p>"
+          "html": "<ol><li><strong>Answer five short sections.</strong> Name and state, owners, taxes, addresses and a final review.</li><li><strong>Check your details and pay.</strong> You see the full price as soon as you choose a state, and you pay through Stripe.</li><li><strong>Your provider submits the filing.</strong> Northwest Registered Agent files the formation with the state. If anything else is needed, your formation team contacts you.</li><li><strong>The state reviews it.</strong> Review times vary by state. Your wallet shows each step.</li></ol><p><a href=\"/insights/what-happens-after-you-pay-to-form-an-llc/\">See what happens after you pay</a>, stage by stage.</p><p>After your filing is submitted, the state fee and FranWallet’s fee are not refundable.</p>"
         },
         {
-          "heading": "Start with the decisions that affect the paperwork",
-          "html": "<ol><li>Confirm the proposed owners, operating state and legal entity type with your advisors.</li><li>Check how your franchisor, landlord and lender need the entity to appear on their documents.</li><li>Keep proposed names separate from a name approved by the state.</li><li>Review the filing provider, registered-agent arrangement, fees and ongoing obligations.</li><li>After formation, retain the official approval before moving to the applicable EIN, banking and registration tasks.</li></ol>"
-        },
-        {
-          "heading": "LLC formation and incorporation are different choices",
-          "html": "<p>An LLC and a corporation are state-law entity structures. Incorporation ordinarily refers to creating a corporation; forming an LLC is a different filing. A federal tax election is another decision. FranWallet helps organize the information, while your attorney or tax advisor helps you choose the structure for your circumstances.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare incorporation and LLC formation</a> before you choose.</p>"
-        },
-        {
-          "heading": "What is not included?",
-          "html": "<ul><li>An EIN, which the IRS issues</li><li>Tax elections, such as S corporation treatment</li><li>Licenses, permits and DBA registration</li><li>A business mailing address</li></ul><p>Your wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
-        },
-        {
-          "heading": "Keep the setup record useful after opening",
-          "html": "<p>Save the approved legal name and state documents with your business records. Keep the EIN confirmation, governing documents, bank information and professional contacts available to the people you authorize. As you add another location, check its entity and account arrangements rather than copying the first store without review.</p>"
+          "heading": "Questions before you start?",
+          "html": "<p><a href=\"/franchise-entity-setup/questions/\">Read the answers on one page</a>: LLC or corporation, what is not included, the EIN, registered agents and what to decide first.</p>"
         }
       ],
       "related": [
         "insights/franchise-entity-setup-checklist",
-        "insights/incorporation-vs-llc-for-franchise-owners",
-        "franchise-services",
-        "insights/franchise-opening-checklist"
+        "insights/what-happens-after-you-pay-to-form-an-llc"
+      ],
+      "cta": {
+        "label": "Start your company",
+        "href": "/wallet?intent=new&start=company"
+      },
+      "kind": "product",
+      "sources": [],
+      "eyebrow": "Built for franchise owners",
+      "faqs": [],
+      "image": null,
+      "updated": "2026-12-23",
+      "meta": "$297 plus state filing fee. Nothing is charged until you review and pay.",
+      "next": {
+        "heading": "See your price in one step.",
+        "text": "Open a free wallet, choose your state and structure, and see the full price before you pay.",
+        "href": "/wallet?intent=new&start=company",
+        "label": "Start company setup"
+      },
+      "widget": "price",
+      "lede": "$297 plus your state’s filing fee. Pick your state to see your total."
+    },
+    {
+      "slug": "franchise-entity-setup/questions",
+      "title": "Franchise LLC Formation Questions, Answered | FranWallet",
+      "h1": "Questions about forming your franchise company",
+      "description": "Plain answers before you form an LLC or corporation for your franchise: which structure, what the $297 covers, what is not included, the EIN and registered agents.",
+      "sections": [
+        {
+          "heading": "What should I decide before I start?",
+          "html": "<ol><li>Who the owners are, which state you will operate in, and whether you want an LLC or a corporation. Ask your attorney or accountant if you are unsure.</li><li>The exact company name your franchisor, landlord and lender expect to see on their paperwork.</li><li>A name is only yours once the state approves it, so hold off on signs and bank forms until then.</li><li>Who your registered agent will be, and what it costs each year.</li><li>Once the state approves your company, save the approval. You need it to get your EIN and open your bank account.</li></ol>"
+        },
+        {
+          "heading": "Is an LLC the same as a corporation?",
+          "html": "<p>No. They are two different kinds of company, and each has its own state filing. How the company is taxed is a separate choice you make later. FranWallet keeps your details in order. Your attorney or accountant helps you pick what fits you.</p><p><a href=\"/insights/incorporation-vs-llc-for-franchise-owners/\">Compare an LLC and a corporation</a> before you choose.</p>"
+        },
+        {
+          "heading": "What is not included?",
+          "html": "<ul><li>An EIN. It is free from the IRS, and you apply yourself</li><li>Tax choices, such as being taxed as an S corporation</li><li>Licenses, permits and a DBA</li><li>A business mailing address</li></ul><p>Your Wallet keeps these next steps in one place. FranWallet is not a law firm and does not give legal or tax advice.</p>"
+        },
+        {
+          "heading": "What should I keep after the state approves my company?",
+          "html": "<p>Save the approved company name and the state’s documents in your Wallet. Keep your EIN letter, operating agreement or bylaws, bank details and your advisors’ contacts where the people you trust can find them. Opening a second location? Check whether it needs its own company and accounts before you copy the first.</p>"
+        }
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "insights/incorporation-vs-llc-for-franchise-owners"
       ],
       "cta": {
         "label": "Start your company",
@@ -145,18 +182,18 @@
           "Yes. You can name your own agent during setup. The price is the same, and there is no yearly registered agent renewal from FranWallet."
         ],
         [
-          "Is the EIN the same as incorporation?",
-          "No. An EIN is a federal tax identification number. State formation and federal tax identification are separate steps."
+          "Is an EIN the same as forming a company?",
+          "No. An EIN is a tax ID number from the IRS. You form the company with your state first, then apply for the EIN."
         ]
       ],
       "image": null,
       "updated": "2026-12-23",
       "meta": "$297 plus state filing fee. Nothing is charged until you review and pay.",
       "next": {
-        "heading": "See your price in one step.",
-        "text": "Open a free wallet, choose your state and structure, and see the full price before you pay.",
-        "href": "/wallet?intent=new&start=company",
-        "label": "Start company setup"
+        "heading": "See your state’s total.",
+        "text": "$297 plus your state’s filing fee. Ten states are open for online checkout.",
+        "href": "/franchise-entity-setup/",
+        "label": "See prices by state"
       }
     },
     {
@@ -520,10 +557,31 @@
         [
           "OpenAI: plugin publication and discovery",
           "https://developers.openai.com/plugins/deploy/app-review"
-        ],["OpenAI: plugins in ChatGPT", "https://help.openai.com/en/articles/20001256"],["OpenAI: connected apps in ChatGPT", "https://help.openai.com/en/articles/11487775"]
+        ],
+        [
+          "OpenAI: plugins in ChatGPT",
+          "https://help.openai.com/en/articles/20001256"
+        ],
+        [
+          "OpenAI: connected apps in ChatGPT",
+          "https://help.openai.com/en/articles/11487775"
+        ]
       ],
       "eyebrow": "FranWallet and ChatGPT",
-      "faqs": [["Is the ChatGPT connection read-only?", "Yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
+      "faqs": [
+        [
+          "Is the ChatGPT connection read-only?",
+          "Yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money."
+        ],
+        [
+          "Do I need a FranWallet account?",
+          "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."
+        ],
+        [
+          "Is ChatGPT giving me financial or legal advice?",
+          "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."
+        ]
+      ],
       "image": null,
       "updated": "2026-12-24"
     },
@@ -572,7 +630,11 @@
         [
           "Anthropic: custom connectors in Claude",
           "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-        ],["Anthropic: is my data used for model training?", "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training"]
+        ],
+        [
+          "Anthropic: is my data used for model training?",
+          "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training"
+        ]
       ],
       "eyebrow": "FranWallet and Claude",
       "faqs": [

@@ -4,6 +4,7 @@
 // and never contacts the real backend, so no real store's numbers can end up in a screenshot.
 //
 //   node scripts/wallet-preview.mjs --out /tmp/shots --views banking,plan,debt [--variant empty] [--width 1280] [--full] [--click '<selector>'] [--slow routines=6000]
+//   sunday-review opens the Sunday labor review.
 //   A view may carry a step after a colon: banking:accounts clicks the Finance "accounts" tab.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -73,7 +74,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200) + (process.env.PREVIEW_DEBUG ? '\n' + String(e.stack).slice(0, 900) : '')));
 for (const spec of views) {
   const [view, step] = spec.split(':');
-  await page.goto(origin + '/wallet.html?view=' + view, { waitUntil: 'load' });
+  await page.goto(origin + '/wallet.html?view=' + (view === 'sunday-review' ? 'payroll&labor=1&review=1&week=2027-03-08' : view), { waitUntil: 'load' });
   await page.waitForSelector('#view-wallet:not(.hidden)', { timeout: 15000 }).catch(() => errors.push(view + ': wallet never appeared'));
   await page.waitForTimeout(2500);
   // Ask your Wallet opens through its own launcher, not from the address.
@@ -82,6 +83,24 @@ for (const spec of views) {
     const hit = await page.evaluate((q) => { const el = [...document.querySelectorAll(q)].find((n) => n.offsetParent !== null); if (el) el.click(); return !!el; }, sel);
     if (!hit) errors.push(spec + ': step not found'); await page.waitForTimeout(1200); }
   if (click) { await page.locator(click).first().click({ timeout: 4000 }).catch(() => errors.push(spec + ': nothing to click for ' + click)); await page.waitForTimeout(1500); }
+  if (process.argv.includes('--audit')) {
+    // Lists what an owner should never see: browser-default buttons, raw field names, raw dates and withheld or blank values.
+    const found = await page.evaluate(() => {
+      const root = document.querySelector('#view-wallet') || document.body, out = [], vis = (n) => n.offsetParent !== null && n.getClientRects().length;
+      for (const b of root.querySelectorAll('button, input[type=button], input[type=submit], select')) { if (!vis(b)) continue; const c = getComputedStyle(b);
+        if (b.tagName !== 'SELECT' && (c.borderTopStyle === 'outset' || (c.backgroundColor === 'rgb(239, 239, 239)' && c.borderTopWidth === '2px') || c.fontFamily.split(',')[0].trim().replace(/"/g, '') !== getComputedStyle(document.body).fontFamily.split(',')[0].trim().replace(/"/g, ''))) out.push('plain button: "' + (b.textContent || b.value || '').trim().slice(0, 50) + '" .' + b.className);
+        if (b.tagName === 'SELECT') out.push('dropdown: ' + (b.getAttribute('aria-label') || b.name || b.id || '').slice(0, 40) + ' [' + [...b.options].slice(0, 3).map((o) => o.textContent.trim()).join('|').slice(0, 50) + ']'); }
+      for (const d of root.querySelectorAll('details')) if (vis(d)) out.push('folded section: ' + (d.querySelector('summary')?.textContent || '').trim().slice(0, 60));
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { const p = n.parentElement; if (!p || !vis(p) || p.closest('script,style,code,textarea,option')) continue; const t = n.textContent.trim(); if (!t) continue;
+        if (/\b[a-z]+_[a-z_]+\b/.test(t)) out.push('field name: ' + t.slice(0, 90));
+        if (/\b\d{4}-\d{2}-\d{2}\b/.test(t)) out.push('raw date: ' + t.slice(0, 90));
+        if (/withheld|unverified|unconfirmed|source check|snapshot|stored reference|not a validated|observation|evidence|inferred/i.test(t)) out.push('internal wording: ' + t.slice(0, 110));
+        if (/^(—|–|-|N\/A|null|undefined|NaN)$/.test(t)) out.push('blank value near: ' + (p.closest('article,section,div[class],li,tr')?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80)); }
+      return [...new Set(out)];
+    });
+    console.log('AUDIT ' + spec + (tag ? ' [' + tag + ']' : '') + ': ' + found.length + '\n' + found.map((f) => '   ' + f).join('\n'));
+  }
   const file = path.join(out, (tag ? tag + '-' : '') + spec.replace(':', '-') + '.png');
   await page.screenshot({ path: file, fullPage: full });
   console.log('saved', file);

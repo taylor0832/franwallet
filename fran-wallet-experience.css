@@ -908,3 +908,12 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .ag-card .ag-note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--sx-muted,#566b63);overflow-wrap:anywhere}
 /* Last full week on Daily sales: three figures in one row on wide screens. */
 @media(min-width:900px){.wallet-weekly-sales .wallet-pulse-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Payroll reports and schedule sit open; the year is a visible choice. */
+.wallet-records-list>div{padding:16px 18px;border-top:1px solid #e9eeeb}.wallet-records-list>div:first-child{border-top:0}
+.wallet-records-list h4{margin:0 0 6px;font-size:14px;color:#173b32}.wallet-records-list h4 small{margin-left:10px;font-size:12px;font-weight:400;color:#566b63}
+.wallet-records-list>div>p{font-size:13px;color:#566b63;margin:0 0 8px}
+.wallet-years{display:flex;gap:6px}.wallet-years button{min-height:36px;padding:6px 14px;border:1px solid #dce5df;border-radius:8px;background:#fff;color:#164f43;font:600 13px var(--sans,'DM Sans',sans-serif);cursor:pointer}.wallet-years button[aria-pressed=true]{background:#164f43;color:#fff}
+.wl-older{padding:12px 14px;border-radius:8px;background:#fbf3e4;color:#5b4310}
+.wallet-records-list>div.wallet-freshness{padding:16px 18px}.wallet-records-list>div.wallet-freshness>.wallet-badge{margin:0 0 8px}
+.wallet-records-list>div.wallet-freshness{display:block}
+#page-payroll .wallet-records-list>div.wallet-freshness{padding:16px 18px}#page-payroll .wallet-records-list>div.wallet-freshness>*{margin-left:0;margin-right:0}.wallet-records-list>div.wallet-freshness h4 small{margin-left:0}#page-payroll>details[hidden]{display:none}

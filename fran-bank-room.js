@@ -191,7 +191,7 @@ function everywhere() {
 const paid = new Map();
 async function pay(where) {
   const id = where?.wallet?.id;if (!id || where.pay) return false;
-  if (!paid.has(id)) paid.set(id, call('location', 'portfolio_summary', { wallet_id: id }).then((d) => d?.pay || null).catch(() => { paid.delete(id);return null; }));
+  if (!paid.has(id)) paid.set(id, call('location', 'portfolio_summary', { wallet_id: id }).then((d) => d?.summary?.pay || d?.pay || null).catch(() => { paid.delete(id);return null; }));
   const got = await paid.get(id);if (!got || where.pay) return false;where.pay = got;return true;
 }
 async function payAll(list) { let any = false;for (const s of list) if (s.state && await pay(s.state)) any = true;if (any && many_()) render(); }

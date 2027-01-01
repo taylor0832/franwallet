@@ -36,6 +36,7 @@ async function signedIn(width) {
     const fn = u.pathname.split('/').pop(), s = by.get(body?.wallet_id);sent.push([fn, body?.action]);let answer;
     if (fn === 'wallet-finance' && body?.action === 'store_status') answer = { stores: [] };
     else if (s && fn === 'location' && body.action === 'load') { const base = await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body });answer = { ...(base || {}), ...s.location, wallet: { ...fx.wallet, ...s.wallet } }; }
+    else if (s && fn === 'location' && body.action === 'portfolio_summary') { const base = await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body }) || {};answer = { ...base, summary: { ...(base.summary || {}), pay: { ...(base.summary?.pay || {}), through: '2027-01-01' } } }; } // the live shape: pay sits inside summary
     else if (s && fn === 'lifecycle' && body.action === 'load') answer = { ...(await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body }) || {}), ...s.life };
     else answer = await respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
@@ -54,6 +55,7 @@ for (const width of [390, 1280]) test(`signed in at ${width} wide, the menu open
     assert.equal(await page.locator('.rmv-board td button').count(), 60);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the page scrolls sideways');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/real-board-${width}.png`, fullPage: true });
+    await page.waitForFunction(() => { const c = [...document.querySelectorAll('.rmv-cell[data-a$=":labor"]')];return c.length === 6 && c.every((b) => /through Jan 1, 2027/.test(b.getAttribute('aria-label'))); }, null, { timeout: 15000 });
     await page.click('[data-a="harbor:franchise"]');await page.waitForSelector('.page.active [data-k="bring"]', { timeout: 15000 });
     assert.match(await page.locator('#bank-room h1').innerText(), /Franchise agreement/);
     // The email page may or may not be open to this sign-in. Either way the button must do something a person can see.

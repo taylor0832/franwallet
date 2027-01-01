@@ -52,6 +52,26 @@
     if (twin) { const gap = o.days.map((h, i) => Math.abs(h - twin.days[i])), i = gap.indexOf(Math.max(...gap)); return s.this_week.days[i].day + " gets " + hours(o.days[i]); }
     return meets(s, o) && all.some((x) => !meets(s, x)) ? "meets the " + hours(s.goal_percent) + "% goal" : "";
   }
+  /** Fewest stores whose first days say something about the rest of everyone's week, and how far off those days must be. */
+  const PACE_CHECK = { stores: 5, off: 0.1 };
+  /**
+   * Once the first days of a week are in, what they say about the rest of it. Stores tend to run over or under together, so the pace is read across all of them.
+   * sales_so_far is each finished day's net sales, null until it is saved. Returns null when there is too little to go on. Changes nothing by itself.
+   */
+  function midweek(stores, choices = {}) {
+    const open = (w, i) => w.days[i].open, all = stores.filter((s) => s.this_week.sales && s.cost && s.goal_percent !== null).map((s) => ({ s, w: s.this_week, d: draftOf(s.status === "waiting" ? { ...s, status: "draft" } : s, choices[s.wallet_id] || {}) })).filter((x) => x.d.sales && x.d.days);
+    const has = (x, i) => !open(x.w, i) || (x.w.sales_so_far?.[i] ?? null) !== null;
+    let done = 0; while (done < 6 && all.filter((x) => open(x.w, done) && has(x, done)).length >= PACE_CHECK.stores) done++;
+    const read = all.filter((x) => x.w.days.slice(0, done).every((_, i) => has(x, i))); if (!done || done > 4 || read.length < PACE_CHECK.stores) return null;
+    const sum = (l) => l.reduce((a, b) => a + b, 0), rows = read.map((x) => { const by = x.w.sales.by_day, k = x.d.sales.used / sum(by); return { ...x, plan: by.map((v) => v * k), took: sum(x.w.days.slice(0, done).map((_, i) => (open(x.w, i) ? x.w.sales_so_far[i] : 0))) }; });
+    const expected = sum(rows.map((r) => sum(r.plan.slice(0, done)))), took = sum(rows.map((r) => r.took)), pace = expected > 0 ? took / expected : 1, next = done + 1;
+    const out = rows.map(({ s, w, d, plan, took: mine }) => {
+      const sales = mine + sum(plan.slice(done)) * pace, goal = D.guideAt({ cost: s.cost, goal: s.goal_percent, minimum: w.minimum_hours, maximum: w.maximum_hours }, sales).hours, left = sum(d.days.slice(next)), n = w.days.filter((x) => x.open).length, crew = (w.minimum_hours / (n || 1)) * w.days.slice(next).filter((x) => x.open).length;
+      const gap = goal - sum(d.days), move = gap < 0 ? -Math.min(-gap, Math.max(0, left - crew)) : gap;
+      return { s, sales, goal, hours: sum(d.days), move: Math.abs(move) > D.LIMITS.over ? Math.round(move) : 0 };
+    });
+    return { days: days(rows[0].w.days.slice(0, done).map((x) => x.date)), from: rows[0].w.days[next].day, took, expected, pace, off: Math.abs(pace - 1) >= PACE_CHECK.off, stores: rows.length, left_out: stores.filter((s) => !read.some((x) => x.s === s)).map((s) => s.name), rows: out };
+  }
   const explain = (reasons) => WHY[0][0].test(reasons.join(" ")) && WHY[2][0].test(reasons.join(" ")) ? "This week is too far ahead to plan. It fills in by itself about three weeks before it starts." : reasons.map((r) => (WHY.find(([re]) => re.test(r)) || [0, r])[1]).join(" ");
   const statusOf = (d) => d.group === "approved" ? "Approved" : d.group === "missing" ? explain(d.reasons) : d.group === "waiting" ? "Waiting on your answer" : d.group === "judgment" && !d.picked && !d.edited ? "Your choice: " + [...new Set(d.options.map((o) => hours(o.hours)))].join(" or ") : "Ready to approve";
   /** One sentence on where a store's week stands. */
@@ -185,5 +205,5 @@
     if (!was || search || /error_code=/.test(hash) || !/^\d{4}-\d{2}-\d{2}$/.test(was.week || "") || !(now - was.at >= 0 && now - was.at <= 36e5)) return null;
     return "?view=payroll&labor=1&week=" + was.week + "&review=1";
   }
-  globalThis.FranSundayReviewCore = { draftOf, advice, optionNote, afterSignIn, grouped, figures, weekRows, explain, storeLine, blank, byNeed, choices, clear, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
+  globalThis.FranSundayReviewCore = { draftOf, midweek, advice, optionNote, afterSignIn, grouped, figures, weekRows, explain, storeLine, blank, byNeed, choices, clear, scopeTo, finished, monthWeeks, workNote, byOverrun, shortWeek, noCompare, PACE, amount, dayHours, reasonFor, draftBody, unreachable, messages, span, days, dayOf, hours, list, money };
 })();

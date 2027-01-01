@@ -39,3 +39,10 @@ test('the first panel says which choice reaches the goal, or that none does and 
   const notes = s => {const d = C.draftOf(s, {});return d.options.map(o => C.optionNote(s, d, o));};
   assert.deepEqual([...notes(elm)], ['', 'meets the 25% goal', '']);assert.deepEqual([...notes(birch)], ['Saturday gets 15', '', 'Saturday gets 11']);
 });
+
+test('the hours step has one main button for its groups, and messages lead back to the hours until one is ready', async () => {
+  const b = browser();await b.box.FranSundayReview.open(WEEK, 'plan');
+  b.click({srGoto: '3'});await settle();
+  assert.equal((b.html().match(/class="btn btn-primary" data-sr-(group|goto="2")/g) || []).length, 1);
+  b.click({srGoto: '4'});await settle();assert.doesNotMatch(b.html(), /data-sr-copy/);assert.match(text(b.html()), /Approve hours first/);
+});

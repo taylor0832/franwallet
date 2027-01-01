@@ -24,7 +24,7 @@
         },
         {
           "heading": "Using FranWallet with Claude or ChatGPT",
-          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection only reads; it cannot move money or change a record. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
+          "html": "<p>Owners can connect their Wallet to Claude and ask questions about the records already saved there. The Claude connection reads your records; it cannot move money or change a store or company record. The one exception is your own Today page: if you turn it on there, a connected app can also save reply drafts, add or update your to-dos and send your own messages. <a href=\"/claude/\">Connect FranWallet to Claude</a> or <a href=\"/chatgpt/\">read about ChatGPT access</a>.</p>"
         },
         {
           "heading": "Who makes FranWallet",
@@ -483,7 +483,7 @@
         },
         {
           "heading": "Connect FranWallet to ChatGPT",
-          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. ChatGPT can only read what is already saved there.</li><li>In ChatGPT, open <strong>Plugins</strong> in the sidebar and find <strong>Fran — Franchise Wallet</strong>, or go straight to <a href=\"https://chatgpt.com/plugins/plugin_asdk_app_6abea290bb3481918ceea17cabeb99b6\">its ChatGPT page</a>.</li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access. If ChatGPT shows <strong>Install plugin</strong> first, choose that.</li><li>Ask your question in a chat. To make sure ChatGPT uses FranWallet, type @ and pick Fran.</li></ol><p>OpenAI says the plugin directory is available across ChatGPT plans, on web, desktop and mobile. Whether you can use a plugin depends on your plan, region and workspace. On Business, Enterprise and Edu, an admin may need to allow it. Menu names can change, so check <a href=\"https://help.openai.com/en/articles/20001256\">OpenAI’s plugin guide</a>. If you cannot find FranWallet, <a href=\"/support\">contact support</a>.</p>"
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. ChatGPT reads what is already saved there.</li><li>In ChatGPT, open <strong>Plugins</strong> in the sidebar and find <strong>Fran — Franchise Wallet</strong>, or go straight to <a href=\"https://chatgpt.com/plugins/plugin_asdk_app_6abea290bb3481918ceea17cabeb99b6\">its ChatGPT page</a>.</li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access. If ChatGPT shows <strong>Install plugin</strong> first, choose that.</li><li>Ask your question in a chat. To make sure ChatGPT uses FranWallet, type @ and pick Fran.</li></ol><p>OpenAI says the plugin directory is available across ChatGPT plans, on web, desktop and mobile. Whether you can use a plugin depends on your plan, region and workspace. On Business, Enterprise and Edu, an admin may need to allow it. Menu names can change, so check <a href=\"https://help.openai.com/en/articles/20001256\">OpenAI’s plugin guide</a>. If you cannot find FranWallet, <a href=\"/support\">contact support</a>.</p>"
         },
         {
           "heading": "FranWallet, Fran and FranGPT",
@@ -523,7 +523,7 @@
         ],["OpenAI: plugins in ChatGPT", "https://help.openai.com/en/articles/20001256"],["OpenAI: connected apps in ChatGPT", "https://help.openai.com/en/articles/11487775"]
       ],
       "eyebrow": "FranWallet and ChatGPT",
-      "faqs": [["Is the ChatGPT connection read-only?", "Yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
+      "faqs": [["Is the ChatGPT connection read-only?", "For your store and company records, yes. ChatGPT can read records your FranWallet account can open. It cannot change them or move money. The one exception is your own Today page: if you turn it on there, a connected app can also save reply drafts, add or update your to-dos and send your own messages."], ["Do I need a FranWallet account?", "Yes. You sign in with your own FranWallet email. Opening a Wallet is free."], ["Is ChatGPT giving me financial or legal advice?", "No. Use the answers to find and understand your records, then confirm decisions with your accountant, attorney or lender."]],
       "image": null,
       "updated": "2026-12-24"
     },
@@ -531,7 +531,7 @@
       "slug": "claude",
       "title": "Connect FranWallet to Claude | Franchise Records",
       "h1": "Ask Claude about your franchise records.",
-      "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.",
+      "description": "Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. Your store records are read-only to Claude, and the connection uses your own FranWallet sign-in.",
       "sections": [
         {
           "heading": "Try Fran without a Wallet",
@@ -539,7 +539,7 @@
         },
         {
           "heading": "Connect FranWallet to Claude",
-          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. Claude can only read what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
+          "html": "<ol><li>Open a <a href=\"/wallet\">free FranWallet</a> and add a location. Claude reads what is already saved there.</li><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>, and choose to add a custom connector.</li><li>Name it FranWallet and paste this address:<br><code style=\"overflow-wrap:anywhere\">https://api.franwallet.com/functions/v1/fran-mcp</code></li><li>Choose <strong>Connect</strong>, sign in with your FranWallet email and approve access.</li></ol><p>On Claude Team and Enterprise plans, an owner adds the connector first and each member then signs in. Menu names and plan limits can change, so check <a href=\"https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp\">Claude’s connector guide</a>.</p>"
         },
         {
           "heading": "Questions you can ask",
@@ -578,7 +578,7 @@
       "faqs": [
         [
           "Is the Claude connection read-only?",
-          "Yes. Claude can read records your FranWallet account can open. It cannot change them or move money."
+          "For your store and company records, yes. Claude can read records your FranWallet account can open. It cannot change them or move money. The one exception is your own Today page: if you turn it on there, a connected app can also save reply drafts, add or update your to-dos and send your own messages."
         ],
         [
           "Do I need a FranWallet account?",

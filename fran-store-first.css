@@ -37,3 +37,4 @@
 #page-payroll>details>summary{display:none!important}#page-payroll>details>.card{margin-top:16px}
 /* No payroll yet: the card's button is the way to connect, so the plain Gusto card shows only when it has something to say. */
 #page-payroll.fsf-on:has(.payroll-connect-preview):not(:has(#gusto-status.show))>details{display:none}#page-payroll .fsf-foot [data-la-open]{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3}
+.fsf-card .fsf-wait{color:var(--soft)}.fsf-card .fsf-wait::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:currentColor;opacity:.55;vertical-align:1px}

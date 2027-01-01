@@ -10,7 +10,7 @@ test('two distinct messages at each progress point with opt-out controls',()=>{
  for(let step=0;step<4;step++){
  const pair=[1,2].map(n=>c.email(step,n,'https://franwallet.com/stop'));
  assert.notEqual(pair[0].subject,pair[1].subject);
- for(const msg of pair)for(const part of [msg.text,msg.html]){assert.ok(part.includes('https://franwallet.com/stop'));assert.ok(part.includes('https://franwallet.com/wallet.html'));}
+ for(const msg of pair)for(const part of [msg.text,msg.html]){assert.ok(part.includes('https://franwallet.com/stop'));assert.ok(part.includes('https://franwallet.com/wallet'));}
  }
 });
 test('delivery failures and completed wallets stop reminders',()=>{

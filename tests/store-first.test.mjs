@@ -115,3 +115,9 @@ test('an older week is never called last week', () => {
   const week = { wallet: 'w', goal: 27, percent: 25, period: 'Dec 21–27', sales: 20110, hours: 215, late: 0, rate: 18, why: '', unpublished: false };
   assert.equal(payrollCard(week).label, 'Labor last week');assert.equal(payrollCard({ ...week, older: true }).label, 'Labor, newest complete week');
 });
+test('a loan the parent company pays stays on the loan list and out of the store’s cash plan', () => {
+  const s = P.suggest(store({ records: [loan('l1'), loan('l2', { payment: 19000, paid_by: 'parent' })] }), M, today);
+  assert.match(s.data.notes, /Loan payments of \$1,500 a month/);
+  const only = P.suggest(store({ records: [loan('l2', { payment: 19000, paid_by: 'parent' })] }), M, today);
+  assert.doesNotMatch(only.data.notes, /19,000/);
+});

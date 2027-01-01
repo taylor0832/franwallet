@@ -18,7 +18,7 @@ test('a parent company and a store that failed to load are never counted', () =>
   const rows = demo(today);rows[0].wallet.wallet_type = 'holding';rows[1] = { wallet: rows[1].wallet, error: true };const [cash] = insights(x({ rows }));assert.equal(cash[1], '$35,350');assert.match(cash[2], /all 2 stores/);
 });
 test('sales are compared only across stores that finished both months, and coverage is said', () => {
-  const s = insights(x()).find((i) => /sales$|sales,/.test(i[2]) && i[0] === 'books');assert.match(s[2], /November sales, 3 of 4 stores/);assert.equal(s[1], '$214,800');assert.match(s[3], /Up 1\.3% from October/);
+  const s = insights(x()).find((i) => /sales$|sales,/.test(i[2]) && i[0] === 'books');assert.match(s[2], /November sales, 3 of 4 stores/);assert.equal(s[1], '$214,800');assert.match(s[3], /Up 1\.3% from October/);assert.match(s[3], /Leaves out Harbor: November books aren’t finished\./);
 });
 test('a loss is named with its store; missing figures give no line instead of a zero', () => {
   const rows = demo(today);rows[2].summary.financial.at(-1).operating = -2100;const l = insights(x({ rows })).find((i) => /lost money/.test(i[2]));assert.equal(l[1], '1 of 3');assert.match(l[3], /Eastgate.*-\$2,100/);
@@ -93,5 +93,10 @@ test('work that needs someone else comes with the message written from the recor
 });
 test('handing work over shows the one line the other person will see, with its stores and date, before it is saved', () => {
   const s = storeStarts(demo('2026-12-31'), '2026-12-31').find((i) => i.id === 'schedule'), html = pageHtml(x({ today: '2026-12-31', people: [{ id: 'n1', name: 'Ben Ortiz' }] }), ui({ at: s.id, kept: s, to: { id: 'n1', name: 'Ben Ortiz' }, due: '2027-01-01' }));
-  assert.match(html, /What Ben Ortiz will see/);assert.match(html, /Post next week’s schedule at 2 stores: Eastgate, Harbor<\/b><small>Due Jan 1/);assert.match(html, /gives no new access/);
+  assert.match(html, /What Ben Ortiz will see/);assert.match(html, /Post next week’s schedule at 2 stores: Eastgate, Harbor<\/b><small data-due>Due Jan 1/);assert.match(html, /gives no new access/);
+});
+
+test('late store work, which opens with its step written, comes before a late email', () => {
+  const box = { lead: true, open: [{ id: 'm', title: 'Re: sink', subject: 'sink', from: 'A', due_on: '2026-12-20' }] }, late = deskStarts(box, null, today).out[0];
+  const s = starts(x({ desk: [late] }));assert.ok(late.late);assert.equal(s[0].id, 'bank');assert.ok(s.findIndex((i) => i.id === late.id) > 0);
 });

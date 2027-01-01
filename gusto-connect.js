@@ -118,7 +118,7 @@ el('check').onclick = guard(async () => {
 });
 el('load').onclick = guard(async () => {
  const chosen = await match(), m = months(), failed = await each(chosen, 'Bringing in', async (wallet_id) => {let n = 0;for (const pair of [m.slice(0, 2), m.slice(2)]) n += (await api({action:'load', wallet_id, months:pair})).months.reduce((s, x) => s + x.saved, 0);return 'Up to date: ' + n + (n === 1 ? ' payroll' : ' payrolls') + ' saved';});
- status(failed.length ? 'Done, except: ' + failed.join(', ') + '.' : 'Done. ' + (chosen.length === 1 ? 'The store is' : 'All ' + chosen.length + ' stores are') + ' up to date, and will refresh about twice a day.');
+ status(failed.length ? 'Done, except: ' + failed.join(', ') + '.' : 'Done. ' + (chosen.length === 1 ? 'The store is' : 'All ' + chosen.length + ' stores are') + ' up to date, and will refresh on Tuesday and Thursday mornings.');
 });
 el('disconnect').onclick = guard(async () => {if (confirm('Disconnect Gusto? Payroll already saved stays in FranWallet.')) render(await api({action:'disconnect'}));});
 refresh().catch(error => status(error.message));

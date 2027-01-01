@@ -517,6 +517,12 @@ footer a{color:var(--g500)}
 .dup-option .fw-link{flex:none;text-decoration:none;border:1px solid #c6a75a;border-radius:7px;padding:8px 10px;min-height:36px}
 .bank-inactive{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--g100);border-radius:8px;padding:12px 14px;margin-top:10px;color:var(--g500);font-size:12px}
 .bank-inactive strong{display:block;color:var(--g700);margin-bottom:2px}
+.bank-hidden{border:1px solid var(--g100);border-radius:8px;padding:12px 14px;margin-top:12px}
+.bank-hidden h5{font-size:12px;font-weight:700;color:var(--g700);letter-spacing:.02em;margin-bottom:4px}
+.bank-hidden>p{font-size:11.5px;line-height:1.5;color:var(--g500);margin:0 0 8px}
+.bank-hidden-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--g100);color:var(--g500);font-size:12px}
+.bank-hidden-row b{color:var(--g700);font-weight:600}
+.bank-hidden-row .fw-link{flex:none}
 .acct-share{height:5px;border-radius:3px;background:var(--g100);overflow:hidden;margin-top:7px}
 .acct-share i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#2E8B8B,#1A6B6B)}
 
@@ -617,7 +623,7 @@ footer a{color:var(--g500)}
 <link rel="stylesheet" href="fran-workspace.css?v=f91ddd62f15b">
 <link rel="stylesheet" href="fran-readiness.css?v=618d4f9d9bc7">
 <link rel="stylesheet" href="fran-experience.css?v=a0ed93eb4cdb">
-<link rel="stylesheet" href="fran-concierge.css?v=20261224-all-3">
+<link rel="stylesheet" href="fran-concierge.css?v=20261231-plain-1">
 <style id="fran-action-center-styles">
 .dashboard-outcome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin:2px 0 14px}
 .dashboard-outcome-head .doh-copy{max-width:700px}.dashboard-outcome-head .doh-eyebrow{display:block;font-size:10.5px;font-weight:800;letter-spacing:.75px;text-transform:uppercase;color:var(--coral);margin-bottom:6px}
@@ -1150,13 +1156,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // Both are the same admin. The DB agrees via public.is_wallet_admin().
 const ADMIN_EMAILS = ['taylor@coverpanda.co', 'admin@bbfranchisegroup.com'];
 const isAdmin = (em)=> ADMIN_EMAILS.includes((em || (ME && ME.email) || '').toLowerCase());
-// Labor-agent demo: wallet.html?demo=1&labor=1. It never reads the visitor's session or wallets;
-// fran-labor-agent-demo.js answers the labor planner from a sanitized, session-only fixture.
-const FRAN_LABOR_DEMO = (()=>{const p=new URLSearchParams(location.search);return p.get('demo')==='1'&&p.get('labor')==='1';})();
-if(FRAN_LABOR_DEMO){ try{ posthog.opt_out_capturing(); }catch(_){} }
-const sb = FRAN_LABOR_DEMO
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'fran-labor-demo'}})
-  : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const CHECKLIST = [
   {key:'entity',          label:'Business entity formed',      hint:'LLC or corporation registered with your state',                cta:null},
@@ -1339,14 +1339,25 @@ function loadPlaidJs(){
     document.head.appendChild(s);
   });
 }
+// Accounts the owner hid on a connection row: out of balances, lists and totals here,
+// still syncing underneath, and always listed under "Hidden accounts" with a Show button.
+function visibleBankAccounts(r){
+  const hide = new Set(Array.isArray(r?.hidden_accounts) ? r.hidden_accounts.map(String) : []);
+  return (r?.accounts||[]).filter(a=>!hide.has(String(a.id)));
+}
+function hiddenBankAccounts(r){
+  const show = new Set(visibleBankAccounts(r).map(a=>String(a.id)));
+  return (r?.accounts||[]).filter(a=>!show.has(String(a.id)));
+}
 // Matching account labels across Plaid items need review; last four alone are not proof.
 async function duplicateAccountGroups(){
   const { data: rows } = await sb.from('bank_connections')
-    .select('item_id,wallet_id,institution,accounts,last_synced').in('member_id', walletDataOwners());
+    .select('item_id,wallet_id,institution,accounts,hidden_accounts,last_synced').in('member_id', walletDataOwners());
   if(!rows || rows.length < 2) return [];
   const byKey = new Map();
   rows.forEach(r=>{
-    (r.accounts||[]).forEach(a=>{
+    // A hidden duplicate is a resolved duplicate: it no longer blocks the cash total.
+    visibleBankAccounts(r).forEach(a=>{
       if(!a.mask) return;                       // no last four means nothing stable to match on
       const key = (r.institution||'').trim().toLowerCase() + '|' + a.mask + '|' + String(a.name||'').toLowerCase() + '|' + String(a.type||'').toLowerCase();
       if(!byKey.has(key)) byKey.set(key, []);
@@ -1373,7 +1384,7 @@ async function renderBanks(){
   $('card-tx').classList.add('hidden');$('card-liab').classList.add('hidden');
   $('tx-summary')?.replaceChildren();$('tx-list')?.replaceChildren();$('liab-list')?.replaceChildren();
   const { data: rows } = await scope(
-    sb.from('bank_connections').select('item_id,institution,accounts,balances,last_synced').in('member_id', walletDataOwners()));
+    sb.from('bank_connections').select('item_id,institution,accounts,hidden_accounts,balances,last_synced').in('member_id', walletDataOwners()));
   if(renderEpoch!==WALLET_EPOCH)return;
   const ul = $('bank-list'); ul.innerHTML='';
   const dash = $('bank-dash'); dash.innerHTML='';
@@ -1394,8 +1405,12 @@ async function renderBanks(){
   $('connect-bank').textContent = 'Connect another bank account';
   const linkedItems=activeRows.map(r=>r.item_id).filter(Boolean);
   renderTransactions(linkedItems); renderLiabilities(linkedItems);
+  // Hidden accounts stay out of the cards and the total. They keep syncing and are
+  // listed below with a Show button, so hiding is always undoable from this screen.
+  const visibleRows=activeRows.map(r=>({...r, accounts:visibleBankAccounts(r)}));
+  const hiddenAccts=activeRows.flatMap(r=>hiddenBankAccounts(r).map(a=>({itemId:r.item_id, accountId:a.id, inst:r.institution, name:a.name, mask:a.mask, type:a.type})));
   const accts=[]; let total=0, synced='';
-  activeRows.forEach(r=>{
+  visibleRows.forEach(r=>{
     (r.accounts||[]).forEach(a=>{
       const amt = Number(a.available ?? a.current ?? 0);
       total += amt;
@@ -1404,7 +1419,7 @@ async function renderBanks(){
     });
     if(r.last_synced) synced = new Date(r.last_synced).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
   });
-  total=window.FranWalletModel?.cash({banks:activeRows})??null;
+  total=window.FranWalletModel?.cash({banks:visibleRows})??null;
   // Checked on every render, not just at link time: a double link made in one wallet has to
   // surface in the other, and the total it inflates is the one people screenshot.
   let dupHtml = '';
@@ -1430,9 +1445,12 @@ async function renderBanks(){
         <div class="ac-info"><h4>${escapeHtml(a.inst)} · ${escapeHtml(a.name)}${a.mask?' ••'+a.mask:''}</h4>
           <p>${a.type||''}${a.isCash&&total>0?' · '+(a.amt/total*100).toFixed(0)+'% of your cash':''}</p>
           ${a.canIsolate?'<button class="fw-link" data-bank-only="'+escapeHtml(a.accountId)+'" data-bank-item="'+escapeHtml(a.itemId)+'">Keep only this account in '+escapeHtml((WALLETS.find(w=>w.id===WALLET_ID)||{}).name||'this location')+'</button>':''}
+          ${!isAllWallets()&&a.accountId?'<button class="fw-link" data-bank-hide="'+escapeHtml(a.accountId)+'" data-bank-hide-item="'+escapeHtml(a.itemId)+'">Hide this account</button>':''}
           <div class="acct-share"><i style="width:${share}%"></i></div></div>
         <div class="ac-bal"><div class="ab-val">${money(a.amt)}</div></div></div>`;
-    }).join('') + `</div>`;
+    }).join('') + `</div>` +
+    (hiddenAccts.length?'<div class="bank-hidden"><h5>Hidden accounts</h5><p>Hidden from balances, lists and totals in this wallet. They keep syncing, so Show brings one back with nothing lost.</p>'+
+      hiddenAccts.map(a=>'<div class="bank-hidden-row"><span><b>'+escapeHtml((a.inst||'Bank')+' · '+(a.name||'Account'))+(a.mask?' ••'+escapeHtml(a.mask):'')+'</b>'+(a.type?' · '+escapeHtml(a.type):'')+'</span>'+(!isAllWallets()?'<button class="fw-link" data-bank-show="'+escapeHtml(a.accountId)+'" data-bank-show-item="'+escapeHtml(a.itemId)+'">Show</button>':'<span>Open the wallet to change this</span>')+'</div>').join('')+'</div>':'');
   if(!isAllWallets()){
     const walletAtCheck=WALLET_ID;
     try{const {data:{session}}=await sb.auth.getSession();
@@ -1453,6 +1471,22 @@ async function renderBanks(){
     try{
       await plaidCall({action:'select_accounts',item_id:btn.dataset.bankItem,account_ids:[btn.dataset.bankOnly]});
       bankStatus('Account selection saved for '+name+'.','ok');
+      await renderBanks(); await renderOverview();
+    }catch(e){bankStatus(e.message,'err');btn.disabled=false;}
+  });
+  dash.querySelectorAll('[data-bank-hide]').forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+      await plaidCall({action:'hide_accounts',item_id:btn.dataset.bankHideItem,account_ids:[btn.dataset.bankHide]});
+      bankStatus('Account hidden. It keeps syncing and is listed under Hidden accounts below.','ok');
+      await renderBanks(); await renderOverview();
+    }catch(e){bankStatus(e.message,'err');btn.disabled=false;}
+  });
+  dash.querySelectorAll('[data-bank-show]').forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+      await plaidCall({action:'show_accounts',item_id:btn.dataset.bankShowItem,account_ids:[btn.dataset.bankShow]});
+      bankStatus('Account shown again.','ok');
       await renderBanks(); await renderOverview();
     }catch(e){bankStatus(e.message,'err');btn.disabled=false;}
   });
@@ -2480,7 +2514,7 @@ async function renderOverview(){
   const [{ data: qboAll }, { data: gustoAll }, { data: banksAll }] = await Promise.all([
     sb.from('qbo_connections').select('wallet_id,realm_id,snapshot').in('member_id', walletDataOwners()),
     sb.from('gusto_connections').select('wallet_id,snapshot').in('member_id', walletDataOwners()),
-    sb.from('bank_connections').select('wallet_id,accounts').in('member_id', walletDataOwners()),
+    sb.from('bank_connections').select('wallet_id,accounts,hidden_accounts').in('member_id', walletDataOwners()),
   ]);
   if(renderEpoch!==WALLET_EPOCH)return;
   CONN = { qbo: qboAll||[], gusto: gustoAll||[], banks: banksAll||[] };
@@ -2499,7 +2533,7 @@ async function renderOverview(){
   // Cash: real bank balances when linked, otherwise the books' own cash figure.
   let cash = null, cashHint = '';
   if(hasBank){
-    cash = (banks||[]).reduce((sum,b)=> sum + (b.accounts||[]).reduce((s,a)=> s + Number(a.available ?? a.current ?? 0), 0), 0);
+    cash = (banks||[]).reduce((sum,b)=> sum + visibleBankAccounts(b).reduce((s,a)=> s + Number(a.available ?? a.current ?? 0), 0), 0);
     cashHint = 'across linked accounts';
   } else if(t && t.bs.bank_accounts){
     cash = t.bs.bank_accounts; cashHint = 'per your books';
@@ -3652,14 +3686,8 @@ $('steps-dismiss').addEventListener('click', ()=>{
   $('first-steps').classList.add('hidden');
 });
 
-if(FRAN_LABOR_DEMO){
-  document.body.classList.add('fran-labor-demo');
-  document.title = 'Labor planning demo · FranWallet';
-  show('wallet');
-}else{
-  sb.auth.getSession().then(({data:{session}})=>boot(session));
-  sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') setTimeout(()=>boot(session),0); });
-}
+sb.auth.getSession().then(({data:{session}})=>boot(session));
+sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNED_OUT') setTimeout(()=>boot(session),0); });
 </script>
 <script src="fran-core.js?v=20261224-months-1"></script>
 <link rel="stylesheet" href="fran-actions.css?v=20261002-1"><script src="fran-actions.js?v=20261002-signout-1"></script>
@@ -3673,13 +3701,13 @@ if(FRAN_LABOR_DEMO){
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
 <script src="fran-billing.js?v=f51bb55e5066"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6"></script>
-<script src="fran-concierge.js?v=20261226-signup-1"></script>
+<script src="fran-concierge.js?v=20261231-plain-1"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261229-home"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-wallet-experience.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261224-all-3"><script src="fran-service-commerce.js?v=20261229-open"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
+<script src="fran-plan-core.js?v=7c2941cc4455"></script><script src="fran-plan.js?v=7809af502316"></script><script src="fran-navigation.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982"><script src="fran-design.js?v=20261231-one-plan"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=02e542bfd2d3"></script><script src="fran-sections.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89"><script src="fran-ecosystem.js?v=20261226-signup-1"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-3"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20261007-data-1"></script><script src="fran-store-labor.js?v=20261231-people"></script><script src="fran-wallet-experience.js?v=20261231-one-plan"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20261231-current"><script src="fran-service-commerce.js?v=20261229-open"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-1"><script src="fran-spend-ledger.js?v=20261224-all-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-3"><link rel="stylesheet" href="fran-health.css?v=20261224-all-3"><script src="fran-health.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-portfolio.css?v=20261010-3"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20261230-1"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-2"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
-<link rel="stylesheet" href="fran-labor-agent.css?v=20261023-readiness-1"><link rel="stylesheet" href="fran-labor-guide.css?v=20261009-done-2"><script src="fran-labor-agent-core.js?v=20261023-inspection-2"></script><script>/* The labor demo fixture loads only on its demo link (wallet.html?demo=1&labor=1). */if(typeof FRAN_LABOR_DEMO!=='undefined'&&FRAN_LABOR_DEMO)document.write('<script src="fran-labor-agent-demo.js?v=20261009-done-2"><\/script>');</script><script src="fran-labor-guide.js?v=20261009-done-2"></script><script src="fran-labor-agent.js?v=20261023-inspection-2"></script>
+<link rel="stylesheet" href="fran-sunday-review.css?v=20261231-one-plan"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20261231-one-plan"></script><script src="fran-sunday-review.js?v=20261231-one-plan"></script><script src="fran-labor-agent.js?v=20261231-one-plan"></script>
 <link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-1"><script src="fran-onboarding.js?v=20261125-brand-1"></script>
 <script src="fran-public.js?v=20261226-signup-1"></script>
 <script src="fran-setup.js?v=20261125-brand-1"></script>
@@ -3690,12 +3718,13 @@ if(FRAN_LABOR_DEMO){
 <link rel="stylesheet" href="fran-bizplan.css?v=20261224-all-3"><script src="fran-bizplan-core.js?v=20261005-journeys-1"></script><script src="fran-bizplan.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-details.css?v=20261010-3"><script src="fran-extract.js?v=20261004-b2"></script><script src="fran-details.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-journey.css?v=20261226-signup-1"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
-<link rel="stylesheet" href="fran-routines.css?v=20261224-all-3"><script src="fran-routines.js?v=20261224-all-3"></script>
+<link rel="stylesheet" href="fran-routines.css?v=20261224-all-3"><script src="fran-routines.js?v=20261231-one-plan"></script>
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-3"><script src="fran-profile.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-bills.css?v=20261224-1"><script src="fran-bills.js?v=20261229-co-admin-1"></script>
 <link rel="stylesheet" href="fran-desk.css?v=20261230-2"><script src="fran-desk.js?v=20261230-2"></script>
 <link rel="stylesheet" href="fran-home.css?v=20261229-1"><script src="fran-home.js?v=20261230-5"></script>
 <link rel="stylesheet" href="fran-open.css?v=20261229-1"><script src="fran-open.js?v=20261229-1"></script>
+<link rel="stylesheet" href="fran-plain.css?v=20261231-1"><script src="fran-plain.js?v=20261231-1"></script>
 <script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20261226-signup-1"></script>
 <script src="fran-bloomfield-pilot.js?v=20261021-1"></script>
 <script src="fran-rehearsal-core.js?v=20261028-rehearsal-1"></script><script>if(new URLSearchParams(location.search).get('rehearsal')==='1')document.write('<script src="fran-formation-rehearsal.js?v=20261106-after-inc-1"><\/script>');</script>

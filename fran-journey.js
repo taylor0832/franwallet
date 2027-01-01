@@ -46,7 +46,7 @@ const ORDERS={
  exit:['entity','lease','accounting','banking','insurance','payroll']}
 const WHY={
  preopening:{entity:'Your EIN, bank account, lease and insurance are all opened in the company’s name, so it comes first.',banking:'Opened with your formation papers and EIN; keeps business money separate from day one.',lease:'Usually signed by your company, so it follows the company and bank account.',insurance:'Your landlord and franchisor usually ask for proof before you open.',accounting:'Start clean books before the first sale.',payroll:'Ready before your first hire.'},
- operating:{accounting:'Your monthly numbers, with the reporting period on each one.',banking:'Cash and activity, dated.',payroll:'Your largest controllable cost.',insurance:'Coverage limits and renewal dates in one place.',lease:'Rent, term and renewal dates.',entity:'Owners, EIN and filings lenders will ask for.'}}
+ operating:{accounting:'Your monthly numbers, with the reporting period on each one.',banking:'What’s in the bank and what moved, with the date of each balance.',payroll:'Your largest controllable cost.',insurance:'Coverage limits and renewal dates in one place.',lease:'Rent, term and renewal dates.',entity:'Owners, EIN and filings lenders will ask for.'}}
 
 /* ---------- state ----------
    Owner choices (later, started, invited, exploring, drafted, do-it-yourself) are kept on the server as one
@@ -130,6 +130,8 @@ document.body.append(dialog);return dialog}
 const log=()=>dialog.querySelector('.fj-log'),turn=()=>dialog.querySelector('[data-fj-turn]')
 function setPhase(t){dialog.querySelector('[data-fj-phase]').textContent=t}
 let said=0
+/* Something finished after the first answer: the usual first 30 days with real dates, counted from today. */
+function plan30(){const day=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric'});return '<p>Here’s your first 30 days, starting today. I’ll track each step with you.</p><div class="fj-days">'+[['Today','Name your Wallet and choose your company type'],['By '+day(7),'Company filed with the state. $297 plus your state’s filing fee, and you see the total before you pay'],['By '+day(14),'EIN from the IRS. Free at irs.gov, and you apply yourself'],['By '+day(21),'Business bank account opened and connected'],['By '+day(30),'Location, insurance, books and payroll lined up']].map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p class="fj-plan-note">A typical order. State approval times vary, so your dates move with your state.</p>'}
 async function say(html,{lead=false}={}){const m=document.createElement('div');m.className='fj-msg fran'+(lead?' lead':'');m.innerHTML='<span class="fj-avatar" aria-hidden="true"></span><div class="fj-bubble" id="fj-q-'+(++said)+'"><span class="fj-typing" aria-hidden="true"><i></i><i></i><i></i></span></div>';log().append(m);scroll()
 await wait(420);m.querySelector('.fj-bubble').innerHTML=html;scroll();await wait(120)}
 function you(text){const m=document.createElement('div');m.className='fj-msg you';m.innerHTML='<div class="fj-bubble">'+E(text)+'</div>';log().append(m);scroll()}
@@ -190,7 +192,8 @@ if(!has('formed')){const first=typeof WALLETS==='undefined'||!WALLETS.length
  await say(first?'What would you like to do first?':'Where are you starting with your company?')
  const formed=await ask({choices:[{label:'Set up a new company',value:'no',sub:'Plan it first; nothing is filed'},{label:'I already have a company',value:'yes',sub:'Confirm and organize its records'},{label:'I’m not sure yet',value:'unsure',sub:'Check what exists before deciding'},...(first?[{label:'Get my free launch assessment',value:'tool:assessment',sub:'A few questions, then your next steps'},{label:'Plan my labor budget',value:'tool:labor',sub:'Affordable hours for your first week'}]:[])]})
  metric('journey_first_choice',{choice:formed});if(formed.startsWith('tool:')){window.FranEntry.openTool(formed.slice(5));return}
- draft.formed=formed;entry=await window.FranEntry.setIntent(memberId(),entry.id,{no:'new',yes:'existing',unsure:'unsure'}[formed]);keepDraft()}
+ draft.formed=formed;entry=await window.FranEntry.setIntent(memberId(),entry.id,{no:'new',yes:'existing',unsure:'unsure'}[formed]);keepDraft()
+ if(formed!=='yes')await say(plan30())}
 /* Brand comes before the name: an owner still talking to a broker can say so first, and nothing about the name depends on it. */
 /* Brand defaults to Not decided yet (saved as blank, never a guessed brand). Candidate brands are kept in this
    device's draft only: there is no durable brand catalog yet. */
@@ -589,7 +592,7 @@ const PATH=[
 function nextActions(next){if(!next)return ''
  if(next==='lease')return '<div class="fj-home-pair" role="group" aria-label="Add your signed lease"><button type="button" class="fj-btn primary" data-fj-do="file">'+svg('upload')+'Upload the signed lease</button><button type="button" class="fj-btn" data-fj-do="drive"'+(driveOn()?'':' aria-describedby="fj-drive-off"')+'>'+svg('drive')+'Pick from Google Drive</button></div>'+(driveOn()?'':'<p class="fj-home-fine" id="fj-drive-off">Google Drive opens the same import used in Data rooms. If it isn’t switched on for your account yet, download the lease from Drive and upload it.</p>')
  return '<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-do="area">Set up '+E(next==='accounting'?'your books':SLOTS[next].noun)+'</button></div>'}
-let homeOpen=false,wantHome=false,homeWatch=null
+let wantHome=false,homeWatch=null
 /* Home is redrawn by its own script; put the card back whenever a redraw drops it. */
 function watchHome(dash){if(homeWatch)return;homeWatch=new MutationObserver(()=>{if(wantHome&&!$('fj-home'))requestAnimationFrame(()=>{if(wantHome&&!$('fj-home'))renderHome()})});homeWatch.observe(dash,{childList:true,subtree:true})}
 function renderHome(){const dash=$('page-dashboard');let h=$('fj-home')
@@ -611,8 +614,8 @@ const grid='<ol class="fj-home-grid">'+CANON.map(x=>{const st=status(x);return '
 const path=pre?'<h3 class="fj-home-sub">Your path to opening</h3><ol class="fj-path">'+PATH.map((p,i)=>{const d=p.done();return '<li data-done="'+d+'"><span class="fj-path-n" aria-hidden="true">'+(d?svg('check'):i+1)+'</span><span class="fj-path-copy"><strong>'+E(p.name)+'</strong><small>'+E(d?'Saved':p.sub)+'</small>'+(p.more?'<span class="fj-path-more">'+p.more.map(([l],j)=>'<button type="button" class="fj-textbtn" data-fj-path-more="'+i+':'+j+'">'+E(l)+'</button>').join('')+'</span>':'')+'</span><button type="button" class="fj-btn small" data-fj-path="'+i+'" aria-label="'+E((d?'Review ':'Start ')+p.name)+'">'+(d?'Review':'Start')+'</button></li>'}).join('')+'</ol>':''
 h.innerHTML='<div class="fj-home-row"><span class="fj-home-ring" style="--p:'+Math.round(n/6*100)+'" aria-hidden="true"><b>'+n+'</b>/6</span><div class="fj-home-copy"><small>Setup · '+n+' of 6 saved</small><h2 id="fj-home-title">'+title+'</h2><p>'+E(sub)+'</p></div>'+(n<6?'<button type="button" class="fj-textbtn fj-home-fran" data-fj-continue>Continue with Fran</button>':'')+'</div>'
  +(forming?'<div class="fj-home-pair"><button type="button" class="fj-btn primary" data-fj-formation>'+E(fs.action)+'</button></div>':n<6?nextActions(next):'')
- +'<details class="fj-home-more"'+(homeOpen?' open':'')+'><summary>'+(pre?'All six parts and your path to opening':'See all six parts')+'</summary>'+grid+path+'</details>'
-h.querySelector('.fj-home-more').addEventListener('toggle',e=>{homeOpen=e.target.open})
+ +'<div class="fj-home-more"><h3 class="fj-home-sub">All six parts</h3>'+grid+path+'</div>'
+ +(n===0?'<div class="fj-home-example"><h3 class="fj-home-sub">What your Wallet looks like once the store is running</h3><p>A sample store with made-up figures. Yours fills in as you connect your bank, books and payroll.</p><img src="fran-product-wallet.png" width="1280" height="900" loading="lazy" alt="A sample store’s Wallet: cash in the bank, profit for the month, loans, insurance and the next things to do."><a class="fj-btn" href="/?demo=1" target="_blank" rel="noopener">Open the sample store</a></div>':'')
 h.querySelector('[data-fj-formation]')?.addEventListener('click',()=>window.FranFormation?.open?.())
 h.querySelector('[data-fj-continue]')?.addEventListener('click',()=>resume('home'))
 h.querySelectorAll('[data-fj-do]').forEach(b=>b.onclick=()=>{const k=HUBKEY[next],a=b.dataset.fjDo;metric('setup_card_action',{slot:next,action:a});if(a==='area')return hub()?.openArea?.(k,'home_card');hub()?.perform?.(k,a)})

@@ -290,11 +290,11 @@ const live = {
   /** Every store in one answer, which is far lighter than one answer per store. Null when the server can't do that yet; then it isn't asked again. */
   checkAll: async () => { if (live.old) return null;const a = await live.ask({ detail: 'full' });if (a.answer_version !== 2) { live.old = true;return null; }return eachStore(a); },
 };
-/** One store's part of an answer for every store. A store that is missing, unread or without daily steps gets no estimate. */
+/** One store's part of an answer for every store. A store that is missing, unread or without daily steps gets no estimate. A login with two owners gets one answer per owner; a store only ever uses its own rows. */
 const eachStore = (a) => (store) => {
-  const mine = (list) => (list || []).filter((r) => r.wallet_id === store), check = mine(a.cash_check)[0];
-  if (mine(a.closed_stores).length) return { closed: true };
-  if (mine(a.unavailable).length || !check?.steps?.length) return { error: true };return { check, lines: mine(a.lines), closed: false };
+  const parts = [a, ...(a.separate_clients ? a.clients || [] : []).map((c) => c.answer || {})], mine = (key) => parts.flatMap((p) => p[key] || []).filter((r) => r.wallet_id === store), check = mine('cash_check')[0];
+  if (mine('closed_stores').length) return { closed: true };
+  if (mine('unavailable').length || !check?.steps?.length) return { error: true };return { check, lines: mine('lines'), closed: false };
 };
 function attach() {
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;

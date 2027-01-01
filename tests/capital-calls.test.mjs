@@ -172,3 +172,8 @@ test('a refresh during the read shares it, and another person never gets it', as
   p.view.refresh();await tick();p.view.refresh();await tick();assert.equal(p.all, 1);
   p.view.forget();p.view.refresh();await tick();assert.equal(p.all, 2);go[0](eachStore(full));await tick();assert.deepEqual(plain(p.view.x.checks), {});go[1](eachStore(full));await tick();assert.equal(Object.keys(p.view.x.checks).length, 4);
 });
+test('with two owners, each store finds its own answer and a failed owner takes only its own stores down', () => {
+  const part = (id, x) => ({ cash_check: [{ wallet_id: id, ...check([step(today, 5000)]) }], lines: [{ wallet_id: id, item: 'Rent ' + id }], ...x }), of = eachStore({ answer_version: 2, separate_clients: true, clients: [{ client: 'One', answer: part('a') }, { client: 'Two', answer: part('b') }, { client: 'Three', answer: { unavailable: [{ wallet_id: 'c', part: 'all' }] } }, { client: 'Four', answer: null }] });
+  assert.deepEqual(plain(of('a').lines), [{ wallet_id: 'a', item: 'Rent a' }]);assert.deepEqual(plain(of('b').lines), [{ wallet_id: 'b', item: 'Rent b' }]);
+  assert.deepEqual(plain([of('c'), of('d')]), [{ error: true }, { error: true }]);
+});

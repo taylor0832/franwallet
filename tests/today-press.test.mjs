@@ -24,7 +24,7 @@ after(async () => { await browser?.close();server?.close(); });
 async function signedIn(query = 'view=today', late = null, view = null, office = null, limited = false) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
-  const team = fx.wallets.map((w) => ({ id: w.id, name: w.name, brand: w.brand, state: w.state, wallet_type: 'location', access_role: 'operations' }));if (limited) fx.wallets = [];
+  const team = fx.wallets.map((w) => ({ id: w.id, name: w.name, brand: w.brand, state: w.state, wallet_type: 'location', access_role: 'operations' }));if (limited) { fx.wallets = [];fx.member = { ...fx.member, name: null }; }
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
   // The example's own answers, from the page's real code, in a second window that is never signed in.
   const maker = await context.newPage();await maker.route('**/*', (r) => r.request().url().startsWith(origin) ? r.continue() : r.abort());await maker.goto(origin + '/404.html');
@@ -246,5 +246,18 @@ for (const [name, query, keeps] of [['the plain address, with Today kept on this
     if (keeps) { await s.page.waitForFunction(() => typeof ME !== 'undefined' && ME?.id);await s.page.evaluate(() => localStorage.setItem('fran-new-today:' + ME.id, '1'));await s.page.reload(); }
     await s.page.waitForFunction(() => typeof WALLETS !== 'undefined' && window.FranStoreTeam?.only(WALLETS), null, { timeout: 15000 });await s.page.waitForTimeout(2000);
     assert.equal((await s.on()).page, 'page-home');assert.ok(await s.page.evaluate(() => !document.documentElement.classList.contains('fwk-open') && !document.getElementById('fran-work')?.offsetParent), 'the owner’s Today is not on screen');
+    assert.equal(await s.page.locator('dialog[open]').count(), 0, 'nothing is asked of someone who was added to the stores');
   } finally { await s.close(); }
+});
+test('the sign-in page for someone who was added talks about their stores, not about starting a company', { skip }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage(), local = process.env.SUPABASE_JS;
+  await page.route('**/*', async (r) => { const u = new URL(r.request().url());if (u.origin === origin) return r.continue();if (/supabase-js/.test(u.pathname)) return local ? r.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : r.continue();return r.abort(); });
+  const text = () => page.evaluate(() => document.getElementById('view-signin').innerText);
+  try {
+    await page.goto(origin + '/wallet.html?team=1');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);
+    assert.match(await text(), /Sign in to see your stores/);assert.doesNotMatch(await text(), /company|30 days|Free account|assessment/i);
+    const colors = await page.evaluate(() => { document.getElementById('signin-ok').classList.add('show');return [...document.querySelectorAll('#signin-ok p, #signin-ok .wl-confirm')].map((e) => getComputedStyle(e).color); });
+    assert.ok(colors.length >= 3 && colors.every((c) => c === 'rgb(23, 59, 50)'), 'the “Check your email” step is dark text on a light card: ' + colors);
+    await page.goto(origin + '/wallet.html');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);assert.match(await text(), /Start your company/, 'a new owner still gets the usual page');
+  } finally { await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }
 });

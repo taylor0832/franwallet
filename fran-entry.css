@@ -42,7 +42,10 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 #view-signin .btn-modal.coral{background:#a94425;color:#fff}
 #view-signin .su-toolkit{background:#f5f7f4;border:1px solid #dce5df;color:#566b63;font-size:13px;text-align:left}
 #view-signin .su-toolkit a,#view-signin .su-toolkit strong{color:#164f43}
-#view-signin .notice.ok{color:#173b32}
+#view-signin .notice.ok,#view-signin .notice.ok p,#view-signin .wl-confirm{color:#173b32}
+#view-signin .notice.ok p{font-size:15px}
+#view-signin .wl-confirm{text-transform:none;letter-spacing:0;font-size:16px}
+#view-signin .notice.err{color:#9b1c1c}
 #view-signin .signin-next{background:#f5f7f4;border-left:1px solid #dce5df}
 #view-signin .signin-next>small{color:#a94425;font-size:12px}
 #view-signin .signin-next h2{color:#173b32}

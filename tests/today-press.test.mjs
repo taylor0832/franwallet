@@ -21,9 +21,10 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null, office = null) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null, limited = false) {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
+  const team = fx.wallets.map((w) => ({ id: w.id, name: w.name, brand: w.brand, state: w.state, wallet_type: 'location', access_role: 'operations' }));if (limited) fx.wallets = [];
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
   // The example's own answers, from the page's real code, in a second window that is never signed in.
   const maker = await context.newPage();await maker.route('**/*', (r) => r.request().url().startsWith(origin) ? r.continue() : r.abort());await maker.goto(origin + '/404.html');
@@ -37,7 +38,7 @@ async function signedIn(query = 'view=today', late = null, view = null, office =
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (limited && fn === 'store-team') return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body.action === 'mine' ? { wallets: team } : { stores: [] }) });if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -238,5 +239,12 @@ test('landlord reports and outreach saved for the owner show on the new Today, a
       const out = s.sent.filter((q) => /^(prepare|send)_message$/.test(q.action));assert.deepEqual(out.map((q) => q.action), ['prepare_message', 'send_message']);assert.equal(out[0].to, 'sales@landlord.example');assert.equal(out[0].provider, 'google');assert.match(out[0].body, /Hello/);
       for (let i = 0; i < 40 && !work[1].mark; i++) await s.page.waitForTimeout(100);assert.ok(work[1].mark?.follow && !work[1].mark.done, 'it waits for an answer');assert.equal(await s.page.locator('.fwk-note [data-fwk="undo"]').count(), 0, 'a sent message can’t be taken back');
     }
+  } finally { await s.close(); }
+});
+for (const [name, query, keeps] of [['the plain address, with Today kept on this browser', '', true], ['?view=now', 'view=now'], ['?new=1', 'new=1']]) test(`a limited login opens on Home from ${name}, and stays there`, { skip }, async () => {
+  const s = await signedIn(query, null, null, null, true);try {
+    if (keeps) { await s.page.waitForFunction(() => typeof ME !== 'undefined' && ME?.id);await s.page.evaluate(() => localStorage.setItem('fran-new-today:' + ME.id, '1'));await s.page.reload(); }
+    await s.page.waitForFunction(() => typeof WALLETS !== 'undefined' && window.FranStoreTeam?.only(WALLETS), null, { timeout: 15000 });await s.page.waitForTimeout(2000);
+    assert.equal((await s.on()).page, 'page-home');assert.ok(await s.page.evaluate(() => !document.documentElement.classList.contains('fwk-open') && !document.getElementById('fran-work')?.offsetParent), 'the owner’s Today is not on screen');
   } finally { await s.close(); }
 });

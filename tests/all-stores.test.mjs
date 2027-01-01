@@ -34,8 +34,8 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270104-logins-1');
-  assert.equal(v('fran-portfolio.css'), '20270104-logins-1');
+  assert.equal(v('fran-portfolio.js'), '20270104-logins-2');
+  assert.equal(v('fran-portfolio.css'), '20270104-logins-2');
 });
 test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
   assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);
@@ -65,4 +65,14 @@ test('a store with no QuickBooks says so, never a dash or a zero', () => {
   assert.match(code, /td\('Not connected','QuickBooks is not connected'\)/);
   assert.match(code, /Not counted, because QuickBooks is not connected: /);
   assert.match(code, /nb\?'QuickBooks is not connected':'No closed month with labor'/);
+});
+test('card spend says it is BILL only, and a closed store reads Closed in Settings', () => {
+  assert.match(code, /BILL cards only: purchases minus refunds\. Cards you used before BILL are not in these figures\./);
+  assert.match(code, /'Card spend · BILL only','BILL feed'/);
+  const health = read('fran-health.js');
+  assert.match(health, /s\.source==='spend'\|\|s\.closed\?s\.summary:/);
+  assert.match(health, /s\.closed\?'<span class="fh-health-tag">Closed<\/span>':tag\(s\.status\)/);
+});
+test('on a phone a tag stays inside its quarter-width cell', () => {
+  assert.match(css, /#portfolio-home \.pfx-tight4 \.portfolio-table tbody td\[data-label\] \.pf-chip\{display:inline-block;max-width:100%/);
 });

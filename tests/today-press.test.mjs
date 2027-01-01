@@ -117,7 +117,7 @@ test('Bills has its own tab in Finance, and only shows there', { skip }, async (
     await page.evaluate(() => { setActiveWallet('s1');window.refreshLocation(true); });await page.waitForTimeout(800);await page.evaluate(() => window.switchTab('banking'));
     const tab = (n) => page.locator('#wallet-finance-intro .sx-tabs button', { hasText: new RegExp('^' + n + '$') }), bills = page.locator('#fw-bills');
     await tab('Bills').waitFor({ timeout: 8000 });assert.equal(await bills.isVisible(), false);
-    await tab('Bills').click();await bills.getByText('Amounts you confirmed').waitFor({ timeout: 5000 });
+    await tab('Bills').click();await bills.getByRole('heading', { name: 'Confirmed', exact: true }).waitFor({ timeout: 5000 });
     await bills.getByRole('button', { name: 'Looks right' }).first().click();await bills.getByText(/^Is it always/).waitFor({ timeout: 5000 });
     await tab('Home').click();await page.waitForTimeout(200);assert.equal(await bills.isVisible(), false);
   } finally { await s.close(); }
@@ -193,7 +193,7 @@ test('once opened, the new Today is the wallet’s Today: in the menu, the first
   const s = await signedIn('new=1');try {
     await s.page.setViewportSize({ width: 1280, height: 900 });const menu = (r) => s.page.click(`.sidebar .nav-item[data-page="${r}"]`), card = () => s.page.waitForSelector('#page-now.active #fran-work:not([hidden]) .fwk-card .fwk-go', { timeout: 15000 });
     await card();assert.ok(await s.page.isVisible('.sidebar .nav-item[data-page="now"].active'), 'the menu stays on the screen');
-    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.sidebar .nav-item')].filter((n) => n.offsetParent && /^Today$/.test(n.textContent.trim())).map((n) => n.dataset.page)), ['now'], 'one Today');
+    /* The older page gives up the name a moment after this one appears. */await s.page.waitForFunction(() => [...document.querySelectorAll('.sidebar .nav-item')].filter((n) => n.offsetParent && /^Today$/.test(n.textContent.trim())).map((n) => n.dataset.page).join() === 'now', null, { timeout: 5000 }).catch(() => assert.fail('one Today'));
     await menu('home');await reach(s.page, 'page-home');await menu('now');await card();await menu('today');await reach(s.page, 'page-today');assert.equal(await s.page.isVisible('.fwk-return'), false);
     if (process.env.SHOTS) { await menu('now');await card();await s.page.waitForTimeout(500);await s.page.screenshot({ path: process.env.SHOTS + '/wide.png', fullPage: true });await s.page.click('#fran-work nav [data-fwk="work"]');await s.page.waitForTimeout(300);await s.page.screenshot({ path: process.env.SHOTS + '/work.png' });await s.page.click('#fran-work nav [data-fwk="today"]');await menu('today'); }
     await s.page.goto(origin + '/wallet.html');await card();
@@ -276,4 +276,23 @@ test('the sign-in page for someone who was added talks about their stores, not a
     assert.ok(colors.length >= 3 && colors.every((c) => c === 'rgb(23, 59, 50)'), 'the “Check your email” step is dark text on a light card: ' + colors);
     await page.goto(origin + '/wallet.html');await page.waitForSelector('#signin-email');await page.waitForTimeout(800);assert.match(await text(), /Start your company/, 'a new owner still gets the usual page');
   } finally { await context.setOffline(true);await page.unrouteAll({ behavior: 'ignoreErrors' });await context.close(); }
+});
+test('while the wallet opens, one store is never taken for all stores, so a refresh keeps its page', { skip }, async () => {
+  const s = await signedIn('view=home');try {
+    await s.page.waitForFunction(() => typeof WALLETS !== 'undefined' && WALLETS.length === 4 && document.querySelector('#page-home.active, #page-now.active'), null, { timeout: 15000 });
+    const seen = await s.page.evaluate(async () => {
+      localStorage.setItem(walletKey(), 's2');const mine = window.FranStoreTeam.mine, out = [];window.FranStoreTeam.mine = async () => { await new Promise((r) => setTimeout(r, 200));return mine(); };
+      WALLETS = [];WALLET_ID = 'all';const look = setInterval(() => out.push(WALLETS.length + ' ' + WALLET_ID), 10);await loadWallets();clearInterval(look);window.FranStoreTeam.mine = mine;return { during: [...new Set(out)], after: WALLETS.length + ' ' + WALLET_ID };
+    });
+    assert.deepEqual(seen, { during: ['0 all'], after: '4 s2' });
+  } finally { await s.close(); }
+});
+test('a store’s page named in the address stays open when the wallet opens before that store is read', { skip }, async () => {
+  const s = await signedIn('view=home');try {
+    await s.page.setViewportSize({ width: 1280, height: 900 });await s.page.waitForFunction(() => typeof ME !== 'undefined' && ME?.id && WALLETS.length === 4, null, { timeout: 15000 });
+    await s.page.evaluate(() => { localStorage.setItem('fran-new-today:' + ME.id, '1');localStorage.setItem(walletKey(), 's2'); });
+    await s.page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const w = document.getElementById('view-wallet');new MutationObserver((_, o) => { if (w.classList.contains('hidden')) return;o.disconnect();dispatchEvent(new CustomEvent('fran:location', { detail: null })); }).observe(w, { attributes: true, attributeFilter: ['class'] }); }));
+    await s.page.goto(origin + '/wallet.html?view=banking&wallet=s2');await reach(s.page, 'page-banking');await s.page.waitForTimeout(1500);
+    const now = await s.on();assert.equal(now.page, 'page-banking');assert.match(s.page.url(), /view=banking/);
+  } finally { await s.close(); }
 });

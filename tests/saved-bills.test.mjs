@@ -107,3 +107,9 @@ test('two different payments under one name are shown but cannot be answered as 
   const two = { lines: [line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-04', last_amount: 700 }), line({ item: 'Royalties', bill_key: 'royalties', date: '2027-01-06', last_amount: 500, repeats: 'weekly' })], saved_bills: [] };
   const out = draw(two);assert.equal(plain(soon(two, '2027-01-01')).guess.total, 1200);assert.equal(count(out, /data-act="confirm"/g), 0);assert.match(out, /Two payments share this name/);
 });
+test('a bill that varies a lot keeps its last payment in view but sits in its own subtotal, outside the estimate', () => {
+  const a = { lines: [line({ item: 'Insurance', bill_key: 'insurance', last_amount: 800 }), line({ item: 'Food supplies', bill_key: 'food', last_amount: 1500, varies: true })], saved_bills: [] }, s = plain(soon(a, '2027-01-01')), out = draw(a);
+  assert.deepEqual([s.guess.total, s.varies.total, s.varies.lines.map(l => l.item)], [800, 1500, ['Food supplies']]);
+  assert.match(out, /This one varies a lot\. Check the invoice\./);assert.match(out, /Last payments add up to \$1,500/);assert.ok(!out.includes('2,300'));
+  assert.deepEqual(keys(out).sort(), ['food', 'insurance']);
+});

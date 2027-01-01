@@ -169,6 +169,11 @@ function groupMessage(stores, { emails = [], until = '' } = {}) {
   return `Here are the records for ${several(made.length, 'store')}. Each store has its own link. Sign in with ${emails.join(' or ')}.${until ? ` The links work until ${until}.` : ''}\n\n${made.map((s) => `${s.name}\n${s.url}`).join('\n\n')}`;
 }
 /** One finished month across the group: the one most stores have, newest if tied. A store without it is named, never counted as zero. */
+// Said once for every store, so five stores don't read as five identical lists.
+function groupGaps(stores) {
+  const shared = stores.length > 1 ? stores[0].gaps.filter((g) => stores.every((s) => s.gaps.includes(g))) : [];
+  return { shared, own: Object.fromEntries(stores.map((s) => [s.id, s.gaps.filter((g) => !shared.includes(g))])) };
+}
 function groupTotals(stores) {
   const good = (s) => (s.points || []).filter((p) => !p.partial && Number.isFinite(p.income) && Number.isFinite(p.operating)), count = new Map();
   for (const s of stores) for (const p of good(s)) count.set(p.key, (count.get(p.key) || 0) + 1);
@@ -179,6 +184,6 @@ function groupTotals(stores) {
   const add = (k) => rows.length ? Math.round(rows.reduce((n, r) => n + r[k], 0) * 100) / 100 : null;
   return { month, label: month ? monthName(month) : null, rows, out, income: add('income'), operating: add('operating'), loans: unknown ? null : loans, shared_loans };
 }
-root.FranBankRoom = { checklist, packageFor, readiness, likely, groupTotals, openStores, markets, groupReady, publishAll, groupMessage, STATES };
+root.FranBankRoom = { checklist, packageFor, readiness, likely, groupGaps, groupTotals, openStores, markets, groupReady, publishAll, groupMessage, STATES };
 if (typeof module !== 'undefined') module.exports = root.FranBankRoom;
 })(globalThis);

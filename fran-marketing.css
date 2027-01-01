@@ -6,3 +6,14 @@
 .fw-assess-hero{padding:clamp(1.5rem,4vw,3rem) 0 1rem;max-width:54rem}.fw-assess-hero h1{margin:.25rem 0 .6rem;font:700 clamp(2.15rem,5vw,3.7rem)/1.1 Fraunces,Georgia,serif}.fw-assess-hero .fw-lede{margin:.4rem 0}.fw-assess-privacy{font-size:.9rem;color:var(--fw-muted);margin:.3rem 0 1rem}
 
 .fw-article table{width:100%;max-width:560px;border-collapse:collapse;margin:20px 0;font-variant-numeric:tabular-nums}.fw-article caption{text-align:left;font-size:.875rem;color:var(--fw-muted);padding-bottom:8px}.fw-article :is(th,td){padding:10px 12px 10px 0;border-bottom:1px solid var(--fw-line);text-align:left}.fw-article thead th{font-size:.875rem;color:var(--fw-muted)}.fw-article tbody th{font-weight:500}
+
+/* choices as buttons in the assessment: no menus */
+.fw-choice{border:0;padding:0;margin:0 0 1rem;min-width:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.fw-choice legend{font-weight:600;padding:0;margin:0 0 .4rem;width:100%}
+.fw-choice label{position:relative;display:inline-flex;font-weight:500;cursor:pointer}
+.fw-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.fw-choice span{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid #98ada3;border-radius:999px;background:#fff;color:var(--fw-ink)}
+.fw-choice input:checked+span{border-color:#164f43;background:#dfeae3;font-weight:600;box-shadow:inset 0 0 0 1px #164f43}
+.fw-choice input:focus-visible+span{outline:3px solid var(--fw-coral);outline-offset:2px}
+.fw-fields .fw-choice{grid-column:1/-1;margin:0}
+fieldset#journey.fw-choice{display:flex;width:auto;max-width:none;padding:0;border:0;border-radius:0;background:none;margin:0 0 1rem}

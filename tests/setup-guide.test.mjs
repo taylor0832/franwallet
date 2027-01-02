@@ -28,6 +28,16 @@ test('every button leads somewhere, and the SSN is only ever for irs.gov', () =>
   const does = src.slice(src.indexOf('const DO = {'), src.indexOf('const paint ='));for (const pre of [true, false]) for (const on of [true, false]) for (const id of PRE) { const s = STEPS[id]({ pre, qbo: on, payroll: on, drive: on });for (const [, a] of [s.main, ...s.more].filter(Boolean)) assert.ok(does.includes(`${/-/.test(a) ? `'${a}'` : a}:`), a); }
   const ein = JSON.stringify(STEPS.ein({ pre: true }));assert.match(ein, /only on irs\.gov, never here/);assert.match(ein, /https:\/\/www\.irs\.gov\//);assert.ok(!/<(details|summary|select)\b/.test(src + read('fran-hub.js')));
 });
+test('an owner whose company exists is asked for its EIN, not sent to apply for a second one', () => {
+  const s = plan({ ...NEW, formed: true, status: at({ entity: 'saved' }) })[1];assert.equal(s.title, 'Add your EIN');assert.ok(!s.link);assert.ok(s.more.some(([, a]) => a === 'ein-new'));
+});
+test('only the steps an owner controls get a date', () => {
+  const s = plan(NEW);assert.deepEqual(s.filter((x) => x.by).map((x) => x.id), ['company', 'ein', 'bank']);assert.deepEqual(s.filter((x) => x.when).map((x) => x.id), ['lease', 'books', 'insurance', 'payroll']);assert.ok(plan({ ...NEW, pre: false }).every((x) => !x.by && !x.when));
+});
+test('the note for a partner says what is done and what is left', () => {
+  const note = window.FranGuide.core.shareText('Nair Snacks', plan({ ...NEW, formed: true, ein: true, status: at({ entity: 'saved' }) }));assert.match(note, /Done so far: set up your company, add your EIN\./);assert.match(note, /Still to do: open a business bank account/);assert.ok(!/\$297|filed with the state/.test(note));
+});
+test('no step promises a reminder or an email that is not sent', () => { assert.ok(!/remind/i.test(src));assert.deepEqual([...new Set(src.match(/[Ww]e(?:’ll)? email you[^.']*/g))].sort(), ['We email you when it’s placed and again when it’s complete', 'We’ll email you when it comes']); });
 test('names are escaped', () => { const bad = '<img src=x>';for (const h of [homeHtml({ name: bad, pre: true, steps: plan(NEW) }), stepHtml(plan({ ...NEW, legal: bad })[1], plan(NEW))]) assert.ok(!h.includes('<img')); });
 
 // ---------- in a real browser ----------
@@ -41,12 +51,12 @@ for (const width of [390, 1280]) test(`a brand-new owner gets from the email to 
   await turn(page, 'Start incorporating').waitFor();assert.deepEqual(await audit(page), none);await turn(page, 'Later').click();await turn(page, 'Open my setup guide').click();
   await heading(page, 'set up your company');assert.deepEqual(await audit(page), none);
   assert.deepEqual((await page.$$eval('#view-wallet .sidebar .nav-item', (b) => b.filter((x) => x.checkVisibility() || innerWidth < 800 && !x.hidden && !x.classList.contains('fm-away') && x.parentElement.id === 'release-nav').map((x) => x.textContent.trim()))).filter((n) => /Capital|Payroll|Finance|Today/.test(n)), [], 'no empty pages in the menu');
-  await page.click('.fg [data-g=open][data-id=company]');await heading(page, 'Set up your company');await page.click('.fg-go [data-g=do]');await page.waitForFunction(() => /Name and structure/.test(document.querySelector('#page-entity.active')?.innerText));
+  await page.click('.fg [data-g=open][data-id=company]');await heading(page, 'Set up your company');await page.click('.fg-go [data-g=do]');await page.waitForFunction(() => /Name and structure/.test(document.querySelector('#page-entity.active')?.innerText));await page.goBack();await heading(page, 'setting up your company');await page.goBack();await page.waitForSelector('.fg-lead');await page.click('.fg-steps [data-g=open][data-id=company]');await page.click('.fg-go [data-g=do]');await page.waitForFunction(() => /Name and structure/.test(document.querySelector('#page-entity.active')?.innerText));
   await page.click('.fhm-trail [data-back]');await heading(page, 'your company');assert.deepEqual(v.errors, []);await v.done();
 });
 test('the EIN is checked, saved on the company record without losing the rest, and the next step follows', { skip }, async () => {
   const v = await visitor(S, { seed: { stage: 'preopening', entity: { name: 'Rivera Cookies LLC', stage: 'existing', jurisdiction: 'Utah', owners: [{ name: 'Jordan Rivera', percentage: 100 }] } } }), { page } = v;await signIn(S, page);
-  await heading(page, 'get your EIN');await page.click('.fg-lead [data-g=open]');assert.match(await page.innerText('.fg-page'), /Rivera Cookies LLC/);assert.equal(await page.getAttribute('.fg-how a', 'target'), '_blank');
+  await heading(page, 'add your EIN');await page.click('.fg-lead [data-g=open]');await page.click('[data-do=ein-new]');await heading(page, 'Get your EIN from the IRS');assert.match(await page.innerText('.fg-page'), /Rivera Cookies LLC/);assert.equal(await page.getAttribute('.fg-how a', 'target'), '_blank');
   await page.fill('#fg-ein', '123');await page.click('.fg-ein button');await page.waitForSelector('#fg-problem');assert.equal(await page.inputValue('#fg-ein'), '123', 'what was typed stays');
   await page.fill('#fg-ein', '123456789');await page.click('.fg-ein button');await page.waitForSelector('.fg-done');assert.match(await page.innerText('.fg-done'), /ending in 6789/);
   const e = v.db.life[v.W].find((r) => r.kind === 'entity').data;assert.equal(e.ein, '12-3456789');assert.equal(e.owners.length, 1);assert.equal(e.name, 'Rivera Cookies LLC');
@@ -63,4 +73,10 @@ test('an open store adds its lease from the step, and comes back to find it done
 test('a step set aside stops coming up first, and can be put back', { skip }, async () => {
   const v = await visitor(S, { seed: { stage: 'operating', entity: { name: 'Rivera Cookies LLC', stage: 'existing' } } }), { page } = v;await signIn(S, page);await heading(page, 'connect your books');
   await page.click('.fg-steps [data-id=books]');await page.click('[data-g=later]');await heading(page, 'connect your bank');await page.click('.fg-steps [data-id=books]');await page.click('[data-g=again]');await page.click('[data-g=home]');await heading(page, 'connect your books');await v.done();
+});
+test('a partner is added from the step, the page says so, and Back leaves Fran’s window without leaving the wallet', { skip }, async () => {
+  const v = await visitor(S, { width: 1280, seed: { stage: 'preopening', entity: { name: 'Rivera Cookies LLC', stage: 'existing' } } }), { page } = v;await signIn(S, page);await heading(page, 'add your EIN');
+  await page.click('[data-do=partner]');await page.click('[data-do=team]');await page.waitForSelector('dialog.fj[open] #fj-in');await page.goBack();await page.waitForFunction(() => !document.querySelector('dialog.fj[open]'));assert.match(page.url(), /\/wallet/);
+  await page.evaluate(() => window.FranGuide.open('partner'));await page.click('[data-do=team]');await page.fill('dialog.fj #fj-in', 'dev@example.test');await turn(page, 'Add partner').click();await turn(page, 'Email the invitation').click();await turn(page, 'Back to my setup guide').click();
+  await page.locator('.fg-done', { hasText: 'Partner added' }).waitFor();assert.ok(v.calls.some((c) => c.action === 'send_team_invite'));assert.deepEqual(v.errors, []);await v.done();
 });

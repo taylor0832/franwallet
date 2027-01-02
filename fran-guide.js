@@ -5,8 +5,9 @@
 (() => { 'use strict';
 const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IRS = 'https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number';
-const PRE = ['company', 'ein', 'bank', 'lease', 'insurance', 'books', 'payroll'], OPEN = ['company', 'books', 'bank', 'payroll', 'insurance', 'lease', 'ein'];
-const DAYS = { company: 7, ein: 14, bank: 21, lease: 24, insurance: 26, books: 28, payroll: 30 };
+const PRE = ['company', 'ein', 'bank', 'lease', 'books', 'insurance', 'payroll'], OPEN = ['company', 'books', 'bank', 'payroll', 'insurance', 'lease', 'ein'];
+/** Only what an owner controls gets a date. A lease, a policy or a first hire depends on the site, so those say when in words. */
+const DAYS = { company: 7, ein: 14, bank: 21 };
 /** The guide's step, and the part of the wallet that proves it is done. The EIN is read from the company record. */
 const SLOT = { company: 'entity', bank: 'banking', lease: 'lease', insurance: 'insurance', books: 'accounting', payroll: 'payroll' };
 
@@ -16,7 +17,7 @@ const STEPS = {
     name: 'Set up your company', title: 'Set up your company', why: 'Your EIN, bank account, lease and insurance are all opened in the company’s name, so it comes first.',
     time: 'About 5 minutes, then your state reviews it', cost: '$297 plus your state’s filing fee',
     have: ['A company name, and a second choice in case it’s taken', 'The name of each owner, and how much each one owns', 'A business address. Ask us if you don’t have one yet'],
-    how: ['Answer five short pages: name, owners, taxes, addresses, review. Each choice is explained, and your answers save as you go.', 'Check the total and pay. Nothing is filed before that.', 'FranWallet places the filing through Northwest Registered Agent. We email you when your state approves it.'],
+    how: ['Answer five short pages: name, owners, taxes, addresses, review. Each choice is explained, and your answers save as you go.', 'Check the total and pay. The first year of registered agent service is included, and nothing is filed before you pay.', 'FranWallet places the filing through Northwest Registered Agent. We email you when it’s placed and again when it’s complete.'],
     done: 'Your state approves the company. This step then marks itself done.',
     main: ['Set up my company', 'form'], more: [['It’s already formed. Add the papers', 'company-file'], ['My attorney is doing it', 'invite-entity']]
   } : {
@@ -27,7 +28,7 @@ const STEPS = {
     done: 'The legal name of your company shows here.',
     main: ['Upload the papers', 'company-file'], more: [['Type the details instead', 'company-type'], ['Ask my attorney to add them', 'invite-entity']]
   },
-  ein: (v) => v.pre ? {
+  ein: (v) => v.pre && !v.formed ? {
     name: 'Get your EIN', title: 'Get your EIN from the IRS', why: 'It’s the tax ID for your company. The bank and your payroll service will both ask for it.',
     time: 'One sitting. The number comes right away', cost: 'Free. Never pay for an EIN',
     have: ['Your state’s approval of the company', `The exact legal name${v.legal ? `: ${v.legal}` : ''}`, 'The Social Security number of the owner who applies. Type it only on irs.gov, never here'],
@@ -35,33 +36,33 @@ const STEPS = {
     done: 'The EIN is saved here.', link: ['Open the IRS application', IRS], ein: true, more: [['Add the EIN letter', 'company-file']]
   } : {
     name: 'Add your EIN', title: 'Add your EIN', why: 'Your payroll, tax and loan paperwork all use this number.', time: 'About 1 minute', cost: 'Free',
-    have: ['Your EIN. It’s on the IRS letter, last year’s business tax return and your payroll reports'], how: ['Type the nine digits below and save. This is the company’s number, never your Social Security number.'],
-    done: 'The EIN is saved here.', ein: true, more: [['Add the EIN letter instead', 'company-file']]
+    have: [v.pre ? 'Your EIN. It’s on the letter from the IRS, and whoever formed the company may have a copy' : 'Your EIN. It’s on the IRS letter, last year’s business tax return and your payroll reports'], how: ['Type the nine digits below and save. This is the company’s number, never your Social Security number.'],
+    done: 'The EIN is saved here.', ein: true, more: [['Add the EIN letter instead', 'company-file'], ...(v.pre ? [['I don’t have one yet', 'ein-new']] : [])]
   },
   bank: (v) => v.pre ? {
     name: 'Open a business bank account', title: 'Open a business bank account', why: 'It keeps store money apart from yours, and every opening cost can be tracked from the first day.',
     time: 'Ask your bank if you can apply online', cost: 'Set by your bank. Ask about monthly fees',
     have: ['Your state’s approval of the company', 'Your EIN letter', 'Your operating agreement or bylaws', 'A photo ID for each owner who will sign', 'A business license, if your bank asks for one'],
-    how: [`Pick a bank and open the account in the company’s exact legal name${v.legal ? `: ${v.legal}` : ''}.`, 'Come back here and press Connect. You sign in on your bank’s own screen.', 'Choose the accounts to share. FranWallet can read balances and payments. It can’t move money, and it never sees your password.'],
+    how: [`Pick a bank and open the account in the company’s exact legal name${v.legal ? `: ${v.legal}` : ''}.`, 'When it’s open, come back here and connect it. You sign in on your bank’s own screen.', 'Choose the accounts to share. FranWallet can read balances and payments. It can’t move money, and it never sees your password.'],
     done: 'A balance shows on your Finance page.',
-    main: ['Connect the account', 'bank-connect'], more: [['Upload a statement instead', 'bank-file'], ['Help me choose a bank', 'bank-help']]
+    main: ['It’s open. Connect it', 'bank-connect'], more: [['Upload a statement instead', 'bank-file'], ['Help me choose a bank', 'bank-help']], aside: 'I’m still opening it'
   } : {
     name: 'Connect your bank', title: 'Connect your bank account', why: 'You see what’s in the bank and what moved, with the date of each balance.', time: 'About 2 minutes', cost: 'Free',
     have: ['Your online banking sign-in'], how: ['Press Connect and pick your bank. You sign in on your bank’s own screen.', 'Choose the accounts this store uses.', 'FranWallet can read balances and payments. It can’t move money, and it never sees your password.'],
     done: 'A balance shows on your Finance page.', main: ['Connect the account', 'bank-connect'], more: [['Upload a statement instead', 'bank-file']]
   },
   lease: (v) => ({
-    name: v.pre ? 'Sort out your location' : 'Add your lease', title: v.pre ? 'Sort out your location' : 'Add your lease',
-    why: v.pre ? 'Rent is one of your biggest fixed costs, and the lease sets when you have to open.' : 'Rent, the end date and your renewal window, with a reminder before you need it.',
-    time: v.pre ? 'Two minutes to add a signed lease' : 'About 2 minutes', cost: 'Free to add here',
-    have: v.pre ? ['The signed lease or letter of intent, as a PDF or photos', 'What your franchise agreement says about approving a site'] : ['The signed lease and any amendments, as a PDF or photos'],
-    how: v.pre ? ['Before you sign, check whether your franchisor has to approve the site, and have an attorney read the lease.', 'Sign as the company. If the landlord wants you to guarantee the rent yourself, ask the attorney about that first.', 'Upload it here. Fran reads the landlord, dates and rent, and you check them.'] : ['Upload the lease.', 'Fran reads the landlord, dates and rent.', 'Check them, fix anything that’s wrong, and save.'],
+    name: v.pre ? 'Find and sign your location' : 'Add your lease', title: v.pre ? 'Find and sign your location' : 'Add your lease', when: 'Start now',
+    why: v.pre ? 'Rent is one of your biggest fixed costs, and the lease sets when you have to open.' : 'Rent, the end date and your renewal window in one place.',
+    time: v.pre ? 'Often the longest step, so start early' : 'About 2 minutes', cost: v.pre ? 'Rent, a deposit and an attorney’s review' : 'Free to add here',
+    have: v.pre ? ['What your franchise agreement says about territory and approving a site', 'Your franchisor’s size, parking and layout rules', 'The most rent your plan can carry'] : ['The signed lease and any amendments, as a PDF or photos'],
+    how: v.pre ? ['Ask your franchisor who helps with sites, and which local brokers their other owners used.', 'Look at a few spaces, then send your favorite to the franchisor. Most have to approve it before you sign.', 'Have an attorney read the lease before you sign. Sign as the company. If the landlord wants you to guarantee the rent yourself, ask the attorney about that first.', 'Once it’s signed, upload it here. Fran reads the landlord, dates and rent, and you check them.'] : ['Upload the lease.', 'Fran reads the landlord, dates and rent.', 'Check them, fix anything that’s wrong, and save.'],
     done: 'The rent and end date show here.',
-    main: ['Upload the lease', 'lease-file'], more: [...(v.drive ? [['Pick it from Google Drive', 'lease-drive']] : []), ['I don’t need a space', 'no-lease']]
+    main: [v.pre ? 'It’s signed. Upload the lease' : 'Upload the lease', 'lease-file'], aside: v.pre ? 'I’m still looking' : '', more: [...(v.drive ? [['Pick it from Google Drive', 'lease-drive']] : []), ['I don’t need a space', 'no-lease']]
   }),
   insurance: (v) => ({
-    name: v.pre ? 'Line up your insurance' : 'Add your insurance', title: v.pre ? 'Line up your insurance' : 'Add your insurance',
-    why: v.pre ? 'Your landlord and franchisor usually ask for proof before you open.' : 'Every policy and end date in one place, with a reminder before one runs out.',
+    name: v.pre ? 'Line up your insurance' : 'Add your insurance', title: v.pre ? 'Line up your insurance' : 'Add your insurance', when: 'Before you open',
+    why: v.pre ? 'Your landlord and franchisor usually ask for proof before you open.' : 'Every policy and its end date in one place.',
     time: v.pre ? 'Allow a few days for quotes' : 'About 2 minutes', cost: v.pre ? 'Varies. Ask for two quotes' : 'Free to add here',
     have: v.pre ? ['The insurance pages of your lease and your franchise agreement', 'Your address, opening date and expected yearly sales and payroll'] : ['Your policy, or its declarations page. That’s the summary at the front'],
     how: v.pre ? ['Send both insurance pages to an agent and ask for a quote that meets each of them.', 'Ask for the certificates your landlord and franchisor need.', 'Upload the policy. Fran reads the coverage and dates, and you check them.'] : ['Upload each policy.', 'Fran reads the coverage and end date.', 'Check them, fix anything that’s wrong, and save.'],
@@ -69,38 +70,39 @@ const STEPS = {
     main: ['Upload the policy', 'insurance-file'], more: [['Ask my agent to add it', 'invite-insurance'], ['Help me find coverage', 'insurance-help']]
   }),
   books: (v) => ({
-    name: v.pre ? 'Start your books' : 'Connect your books', title: v.pre ? 'Start your books' : 'Connect your books',
+    name: v.pre ? 'Start your books' : 'Connect your books', title: v.pre ? 'Start your books' : 'Connect your books', when: 'Before your first sale',
     why: v.pre ? 'Start before the first sale and opening costs land in the right place.' : 'You see sales, costs and profit for each month.',
     time: v.qbo ? 'About 2 minutes once you have QuickBooks' : 'About 2 minutes', cost: v.qbo ? 'Free to connect. QuickBooks charges its own monthly price' : 'Free to add here',
     have: v.qbo ? ['Your QuickBooks Online sign-in, or your bookkeeper’s email', ...(v.pre ? ['The company’s legal name and EIN, if you’re opening a new QuickBooks account'] : [])] : ['A recent profit and loss report, as a PDF or spreadsheet'],
     how: v.qbo ? [...(v.pre ? ['Open a QuickBooks Online account in the company’s name, or ask your bookkeeper to.'] : []), 'Press Connect. You sign in on QuickBooks’ own screen and pick the company.', 'FranWallet reads the reports. It can’t change your books or pay anything.'] : ['Export a profit and loss report from the software you use.', 'Upload it here.', 'Check the months Fran found.'],
-    done: 'A month of numbers shows on your Accounting page.',
+    done: v.pre && v.qbo ? 'QuickBooks shows as connected. Your first month of numbers follows once you’re spending or selling.' : 'A month of numbers shows on your Accounting page.',
     main: v.qbo ? ['Connect QuickBooks', 'books-connect'] : ['Upload a report', 'books-file'], more: [['Ask my bookkeeper to do it', 'invite-accounting'], ...(v.qbo ? [['Upload a report instead', 'books-file']] : []), ['Help me find a bookkeeper', 'books-help']]
   }),
   payroll: (v) => ({
-    name: v.pre ? 'Get payroll ready' : 'Add your payroll', title: v.pre ? 'Get payroll ready' : 'Add your payroll',
+    name: v.pre ? 'Get payroll ready' : 'Add your payroll', title: v.pre ? 'Get payroll ready' : 'Add your payroll', when: 'Before your first hire',
     why: v.pre ? 'Set it up before your first hire, so the first paycheck is on time.' : 'Labor is the biggest cost you control. This shows it next to your sales.',
     time: v.pre ? 'Start two weeks before your first payday' : 'About 2 minutes', cost: v.pre ? 'Set by your payroll service' : 'Free to add here',
-    have: v.pre ? ['Your EIN and business bank account', 'The address where people will work', 'Your first payday'] : [v.payroll ? 'Your Gusto sign-in, or your latest payroll report' : 'Your latest payroll report, as a PDF or spreadsheet'],
-    how: v.pre ? ['Choose a payroll service, such as Gusto, and sign up with your EIN and bank account.', 'Ask whether it signs you up for your state’s payroll taxes, or whether you do that yourself.', v.payroll ? 'Come back here and connect it.' : 'After the first payday, add the report here.'] : v.payroll ? ['Press Connect. You sign in on Gusto’s own screen.', 'Using another service? Download its latest payroll report and add that instead.', 'FranWallet reads the totals. It can’t run or change payroll.'] : ['Download the latest payroll report from the service you use.', 'Add it here.', 'Check the pay dates and totals Fran found.'],
-    done: 'Your labor cost shows on your Payroll page.',
+    have: v.pre ? ['Your EIN and business bank account', 'The address where people will work', 'Your first payday'] : [v.payroll ? 'Your Gusto sign-in. With ADP, Paychex or another service, your latest payroll report as a CSV or Excel file' : 'Your latest payroll report, as a CSV or Excel file. No file? The totals from your last pay run'],
+    how: v.pre ? ['Choose a payroll service, such as Gusto, and sign up with your EIN and bank account.', 'Ask whether it signs you up for your state’s payroll taxes, or whether you do that yourself.', v.payroll ? 'Come back here and connect it.' : 'After the first payday, add the report here.'] : v.payroll ? ['Press Connect. You sign in on Gusto’s own screen.', 'Using ADP, Paychex or another service? Choose “Add a payroll report instead” below. Upload its CSV or Excel report, or type the totals from your last pay run.', 'FranWallet reads the totals. It can’t run or change payroll.'] : ['Download the latest payroll report as a CSV or Excel file from the service you use.', 'Add it here and match its columns: pay date, wages and employer taxes.', 'No file? Type the totals from your last pay run on the same page.'],
+    done: v.pre ? 'Your labor cost shows on your Payroll page, after the first payday.' : 'Your labor cost shows on your Payroll page.',
     main: v.payroll ? ['Connect Gusto', 'payroll-connect'] : ['Add a payroll report', 'payroll-file'], more: [...(v.payroll ? [['Add a payroll report instead', 'payroll-file']] : []), ['Ask my payroll provider to do it', 'invite-payroll'], ['Help me set up payroll', 'payroll-help']]
   })
 };
-const LABEL = { done: 'Done', wait: 'Opens when your state approves the company', later: 'Set aside', invited: 'Invitation created', requested: 'You asked for help with this', started: 'Started', exploring: 'Started', drafted: 'Started', diy: 'You’re filing it yourself' };
+const LABEL = { done: 'Done', wait: 'Opens when your state approves the company', later: 'Set aside', invited: 'With someone you invited', requested: 'You asked for help with this', started: 'Started', exploring: 'Started', drafted: 'Started', diy: 'You’re filing it yourself' };
 /** Steps that are waiting on someone else, or that the owner set aside, don't come up as the next one. */
 const PARKED = ['done', 'wait', 'later', 'invited', 'requested'];
 
 /** Every step with its state, in order. `f` is the company setup's own status, `status(slot)` comes from the setup record. */
-function plan({ pre, status, ein, f, legal = '', qbo = true, payroll = false, drive = false, began = Date.now(), now = Date.now() }) {
-  const filing = !!(f && f.withTeam), v = { pre, legal, qbo, payroll, drive }, company = status('entity') === 'saved' && !filing;
+function plan({ pre, status, ein, f, formed = false, legal = '', qbo = true, payroll = false, drive = false, began = Date.now(), now = Date.now() }) {
+  const filing = !!(f && f.withTeam), v = { pre, formed, legal, qbo, payroll, drive }, company = status('entity') === 'saved' && !filing;
   return (pre ? PRE : OPEN).map((id) => {
     let state = id === 'ein' ? (ein ? 'done' : 'todo') : status(SLOT[id]);if (state === 'saved') state = 'done';if (state === 'empty') state = 'todo';
     // "Later" to the company during signup means not this minute. Everything else needs it, so it stays the next step.
     if (id === 'company' && !company) state = filing ? 'filing' : ['done', 'later'].includes(state) ? (state === 'done' ? 'started' : 'todo') : state;
     if (pre && !company && (id === 'ein' || id === 'bank') && state !== 'done' && (filing || PARKED.includes(status('entity'))) && status('entity') !== 'later') state = 'wait';
     const s = { id, state, ...STEPS[id](v) };
-    if (pre) { s.by = began + DAYS[id] * 864e5;s.past = s.by < now - 864e5; }
+    if (pre && DAYS[id]) { s.by = began + DAYS[id] * 864e5;s.past = s.by < now - 864e5; }
+    if (!pre || s.state === 'later') delete s.when;
     if (id === 'company' && f && (f.unfinished || filing) && state !== 'done') Object.assign(s, { title: f.title, why: f.sub, main: [f.action, 'form'], own: true });
     return s;
   });
@@ -111,34 +113,39 @@ const note = (s, isNext) => s.state === 'filing' ? 'With the filing team' : isNe
 
 // ---------- pages ----------
 const B = (a, label, cls = '', extra = '') => `<button type="button" class="fhm-btn ${cls}" data-g="${a}" ${extra}>${label}</button>`;
-const row = (s, n, isNext) => `<li data-state="${s.state}"${isNext ? ' data-next' : ''}><button type="button" data-g="open" data-id="${s.id}"><i aria-hidden="true">${s.state === 'done' ? '✓' : n}</i><span><b>${E(s.name)}</b>${note(s, isNext) ? `<small>${E(note(s, isNext))}</small>` : ''}</span>${s.by && s.state !== 'done' ? `<em>${s.past ? 'Any time now' : 'By ' + day(s.by)}</em>` : ''}</button></li>`;
+const row = (s, n, isNext) => `<li data-state="${s.state}"${isNext ? ' data-next' : ''}><button type="button" data-g="open" data-id="${s.id}"><i aria-hidden="true">${s.state === 'done' ? '✓' : n}</i><span><b>${E(s.name)}</b>${note(s, isNext) ? `<small>${E(note(s, isNext))}</small>` : ''}</span>${s.by && s.state !== 'done' ? `<em>${s.past ? 'Any time now' : 'By ' + day(s.by)}</em>` : s.when && s.state !== 'done' ? `<em>${E(s.when)}</em>` : ''}</button></li>`;
 /** Home while a store is being set up: the next step, then all of them in order. */
 function homeHtml({ name, pre, steps, extras = [], waiting = [] }) {
   const n = next(steps), done = steps.filter((s) => s.state === 'done').length, filing = steps.find((s) => s.state === 'filing');
   const lead = n ? `<h1 tabindex="-1">${E(n.own ? n.title : done || filing ? 'Next: ' + n.title.charAt(0).toLowerCase() + n.title.slice(1) : 'Start here: ' + n.title.charAt(0).toLowerCase() + n.title.slice(1))}</h1><p>${E(n.why)}</p>${n.own ? '' : `<dl class="fg-facts"><div><dt>Time</dt><dd>${E(n.time)}</dd></div><div><dt>Cost</dt><dd>${E(n.cost)}</dd></div></dl>`}<div class="fhm-acts">${n.own ? B('do', E(n.main[0]), 'fhm-go', `data-do="${n.main[1]}" data-id="${n.id}"`) : B('open', 'Show me how', 'fhm-go', `data-id="${n.id}"`)}</div>`
     : `<h1 tabindex="-1">${done === steps.length ? 'Your setup is done' : 'Nothing needs you right now'}</h1><p>${done === steps.length ? 'Every step is in. Home changes to your daily list from here.' : 'What’s left is set aside or with someone else. Open a step to pick it back up.'}</p>`;
   return `<div class="fhm fg ph-no-capture"><div class="fg-two"><section class="fg-lead" aria-label="Your next step"><p class="fg-where">${E(name)}</p>${lead}${filing && n !== filing ? `<p class="fg-filing"><b>${E(filing.title)}.</b> ${E(filing.why)} ${B('do', E(filing.main[0]), 'plain', 'data-do="form" data-id="company"')}</p>` : ''}</section>
-    <section aria-labelledby="fg-steps"><h2 id="fg-steps">${pre ? 'Your steps to opening' : 'Your setup'}, ${done} of ${steps.length} done</h2><ol class="fg-steps">${steps.map((s, i) => row(s, i + 1, s === n)).join('')}</ol>${pre ? '<p class="fhm-quiet">These dates are a guide. Yours move with your state and your lease.</p>' : ''}</section></div>
+    <section aria-labelledby="fg-steps"><h2 id="fg-steps">${pre ? 'Get the business ready' : 'Your setup'}, ${done} of ${steps.length} done</h2><ol class="fg-steps">${steps.map((s, i) => row(s, i + 1, s === n)).join('')}</ol>${pre ? '<p class="fhm-quiet">These dates are a guide and move with your state. Your franchisor’s opening schedule covers training, equipment and build-out, and your city covers permits.</p>' : ''}</section></div>
     ${waiting.length ? `<section class="fg-more" aria-labelledby="fg-wait"><h2 id="fg-wait">Also waiting for you</h2><ul class="fhm-list">${waiting.slice(0, 3).map((s) => `<li><button type="button" data-h="start" data-id="${E(s.id)}"><b>${E(s.title)}</b><small class="${s.late ? 'late' : ''}">${E(s.why)}</small></button></li>`).join('')}</ul></section>` : ''}
     <section class="fg-more" aria-labelledby="fg-any"><h2 id="fg-any">Any time</h2><ul class="fhm-list">${extras.map((x) => `<li><button type="button" data-g="do" data-do="${x.do}"><b>${E(x.title)}</b><small>${E(x.why)}</small></button></li>`).join('')}</ul></section></div>`;
 }
+/** Where a step stands when something has been done but it isn't finished. */
+const SOFAR = { started: 'You’ve started this one. “Done when” below says what finishes it.', invited: 'You invited someone to do this. It’s done when their part is in. You can still do it yourself.', requested: 'You asked the FranWallet team about this. The conversation is under Support, in All pages.' };
 /** One step on its own page: what it is, what to have ready, how to do it, and how you know it's done. */
 function stepHtml(s, steps, ui = {}) {
   const after = next(steps.filter((o) => o !== s)), at = steps.indexOf(s), company = steps.find((o) => o.id === 'company'), early = s.state !== 'done' && ['ein', 'bank'].includes(s.id) && s.by && company.state !== 'done';
   const go = s.ein ? `<form class="fg-ein" data-g-form="ein" novalidate><label for="fg-ein">Your EIN</label><div><input id="fg-ein" name="ein" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="12-3456789"${ui.problem ? ' aria-invalid="true" aria-describedby="fg-problem"' : ''}><button class="fhm-btn ${s.link ? '' : 'fhm-go'}"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Saving…' : 'Save EIN'}</button></div></form>` : B('do', E(s.main[0]), early ? '' : 'fhm-go', `data-do="${s.main[1]}" data-id="${s.id}"`);
   const list = (tag, items) => `<${tag}>${items.map((t) => `<li>${E(t)}</li>`).join('')}</${tag}>`;
   return `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">${E(s.title)}</h1><p class="fg-why">${E(s.why)}</p>
-    ${s.state === 'done' ? `<p class="fg-done" role="status"><b>✓ Done.</b> ${s.id === 'ein' && ui.tail ? `The EIN ending in ${E(ui.tail)} is saved.` : 'This is saved in your wallet.'}</p>${after ? `<div class="fhm-acts">${B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`)}${s.ein ? '' : B('do', 'Add another file', '', `data-do="${s.id}-file" data-id="${s.id}"`)}</div>` : ''}` : s.state === 'filing' ? `<div class="fhm-acts">${go}</div>` : `
+    ${s.state === 'done' ? `<p class="fg-done" role="status"><b>✓ Done.</b> ${s.id === 'ein' && ui.tail ? `The EIN ending in ${E(ui.tail)} is saved.` : s.id === 'company' ? 'If owners or papers are still missing, the company record shows which.' : 'This is saved in your wallet.'}</p>${after ? `<div class="fhm-acts">${B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`)}${s.id === 'company' ? B('do', 'Open the company record', '', 'data-do="company-page"') : ''}${s.ein ? '' : B('do', 'Add another file', '', `data-do="${s.id}-file" data-id="${s.id}"`)}</div>` : ''}` : s.state === 'filing' ? `<div class="fhm-acts">${go}</div>` : `
     ${early ? `<p class="fg-early">You need your state’s approval first. ${company.state === 'filing' ? 'We’ll email you when it comes.' : B('open', 'Go to company setup', 'fhm-go', 'data-id="company"')}</p>` : ''}
+    ${SOFAR[s.state] ? `<p class="fg-early" role="status">${SOFAR[s.state]}</p>` : ''}
     <dl class="fg-facts"><div><dt>Time</dt><dd>${E(s.time)}</dd></div><div><dt>Cost</dt><dd>${E(s.cost)}</dd></div>${s.by && !s.past ? `<div><dt>Aim for</dt><dd>${day(s.by)}</dd></div>` : ''}</dl>
     <div class="fg-how"><section><h2>Have ready</h2>${list('ul', s.have)}</section><section><h2>How to do it</h2>${list('ol', s.how)}${s.link ? `<a class="fhm-btn ${early ? '' : 'fhm-go'}" href="${s.link[1]}" target="_blank" rel="noopener noreferrer">${E(s.link[0])}<span class="fg-sr"> (new tab)</span></a>` : ''}</section></div>
     <div class="fg-go">${go}${ui.problem ? `<p class="late" id="fg-problem" role="alert">${E(ui.problem)}</p>` : ''}<p class="fhm-quiet"><b>Done when:</b> ${E(s.done)}</p></div>
-    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' ? '' : s.state === 'later' ? B('again', 'Put it back on my list', '', `data-id="${s.id}"`) : B('later', 'Set it aside for now', '', `data-id="${s.id}"`)}</div></div>`}
+    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' ? '' : s.state === 'later' ? B('again', 'Put it back on my list', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
     <p class="fhm-quiet fg-help">Stuck on step ${at + 1}? ${B('do', 'Message the FranWallet team', 'plain', `data-do="message" data-id="${s.id}"`)}</p></div></div>`;
 }
-const partnerHtml = (text) => `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">Bring in your business partner</h1><p class="fg-why">A partner sees this wallet and can work on the same steps. They don’t see any other wallet you own.</p><div class="fg-how"><section><h2>Have ready</h2><ul><li>The email they’ll sign in with</li></ul></section><section><h2>How to do it</h2><ol><li>Type their email and press Add partner.</li><li>Email the invitation from here, or copy the link and text it.</li><li>They sign in with that same email.</li></ol></section></div><div class="fg-go">${B('do', 'Add my partner', 'fhm-go', 'data-do="team"')}</div>${text ? `<div class="fg-other"><h2>A note you can send them</h2><p class="fg-note">${E(text)}</p><div class="fhm-acts">${B('copy', 'Copy the note')}</div><p role="status" class="fhm-quiet" data-g-said></p></div>` : ''}</div></div>`;
+/** A note for a partner, written from where the steps really stand. */
+const shareText = (name, steps) => { const low = (s) => s.name.charAt(0).toLowerCase() + s.name.slice(1), done = steps.filter((s) => s.state === 'done').map(low), left = steps.filter((s) => s.state !== 'done').map((s) => low(s) + (s.by && !s.past ? ' by ' + day(s.by) : ''));return `I’m setting up ${name} in FranWallet.${done.length ? ' Done so far: ' + done.join(', ') + '.' : ''}${left.length ? ' Still to do: ' + left.join(', ') + '.' : ''} Tell me what I’ve missed.`; };
+const partnerHtml = (text, invited) => `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">Bring in your business partner</h1><p class="fg-why">A partner sees this wallet and can work on the same steps. They can change records, connections and who has access. They don’t see any other wallet you own, and adding them here doesn’t make them an owner of the company.</p>${invited ? '<p class="fg-done" role="status"><b>✓ Partner added.</b> They get in when they sign in with the email you typed.</p>' : ''}<div class="fg-how"><section><h2>Have ready</h2><ul><li>The email they’ll sign in with</li></ul></section><section><h2>How to do it</h2><ol><li>Type their email and press Add partner.</li><li>Email the invitation from here, or copy the link and text it.</li><li>They sign in with that same email.</li></ol></section></div><div class="fg-go">${B('do', invited ? 'Add another partner' : 'Add my partner', 'fhm-go', 'data-do="team"')}</div>${text ? `<div class="fg-other"><h2>A note you can send them</h2><p class="fg-note">${E(text)}</p><div class="fhm-acts">${B('copy', 'Copy the note')}</div><p role="status" class="fhm-quiet" data-g-said></p></div>` : ''}</div></div>`;
 
-const core = { PRE, OPEN, STEPS, plan, next, homeHtml, stepHtml, partnerHtml };
+const core = { PRE, OPEN, STEPS, plan, next, homeHtml, stepHtml, partnerHtml, shareText };
 if (typeof document === 'undefined' || !document.addEventListener) { window.FranGuide = { core };return; }
 
 // ---------- this wallet ----------
@@ -150,12 +157,12 @@ const entity = (i) => (i.life?.records || []).find((r) => r.kind === 'entity')?.
 /** The wallet on screen, when its owner can set it up. Null for a parent company, a closed store, or someone with limited access. */
 function here() {
   const i = J()?.info?.(), w = i?.wallet;if (!w || !i.owned || !i.profile || !i.life || (typeof WALLET_ID !== 'undefined' && WALLET_ID !== w.id) || ['holding', 'management'].includes(w.wallet_type) || ['closed', 'sold'].includes(entity(i).operating_status)) return null;
-  if (ui.wallet !== w.id) { Object.assign(ui, { at: null, problem: '', busy: false, wallet: w.id });draft = ''; }
+  if (ui.wallet !== w.id) { Object.assign(ui, { at: null, problem: '', busy: false, newEin: false, wallet: w.id });draft = ''; }
   return i;
 }
 function steps(i = here()) {
   if (!i) return [];const e = entity(i), f = F()?.status?.(), t = new Date(i.wallet.created_at || Date.now()).getTime();
-  return plan({ pre: i.pre, status: i.status, ein: !!e.ein, f: f && f.walletId === i.wallet.id ? f : null, legal: f?.unfinished ? '' : e.name || '', qbo: H()?.qboLive?.() !== false, payroll: A()?.connectorHealth?.('payroll')?.state !== 'manual', drive: !!J().driveOn?.(), began: Number.isFinite(t) ? t : Date.now() });
+  return plan({ pre: i.pre, formed: i.formed && !ui.newEin, status: i.status, ein: !!e.ein, f: f && f.walletId === i.wallet.id ? f : null, legal: f?.unfinished ? '' : e.name || '', qbo: H()?.qboLive?.() !== false, payroll: A()?.connectorHealth?.('payroll')?.state !== 'manual', drive: !!J().driveOn?.(), began: Number.isFinite(t) ? t : Date.now() });
 }
 /** The guide leads Home for a store that isn't open yet, and for a new owner whose open store has little in it. Someone with three or more stores keeps the everyday Home. */
 const small = () => mine().length <= 2;
@@ -165,7 +172,7 @@ const extras = (i) => [{ do: 'plan', title: window.FranBizPlan?.saved?.() ? 'Ope
 function html(waiting = []) {
   const i = here();if (!i) return null;const list = steps(i), s = list.find((x) => x.id === ui.at);
   if (s) return stepHtml(s, list, { ...ui, tail: String(entity(i).ein || '').slice(-4) });
-  if (ui.at === 'partner') return partnerHtml(i.pre ? J().share?.() : '');
+  if (ui.at === 'partner') return partnerHtml(i.pre ? shareText(i.wallet.name, list) : '', i.people === 'inv');
   return active() ? homeHtml({ name: i.wallet.name, pre: i.pre, steps: list, extras: extras(i), waiting }) : null;
 }
 /** What is still to set up, for the everyday Home: same steps, same order, same words. */
@@ -180,13 +187,16 @@ const DO = {
   'books-connect': () => J().run('accounting', 'connect'), 'books-file': () => J().run('accounting', 'file'), 'books-help': () => H()?.perform?.('books', 'help'),
   'payroll-connect': () => H()?.perform?.('payroll', 'connect', 'payroll'), 'payroll-file': () => H()?.perform?.('payroll', 'file'), 'payroll-help': () => H()?.perform?.('payroll', 'help'),
   'invite-entity': () => J().run('entity', 'invite'), 'invite-accounting': () => J().run('accounting', 'invite'), 'invite-payroll': () => J().run('payroll', 'invite'), 'invite-insurance': () => J().run('insurance', 'invite'),
+  'company-page': () => window.switchTab('entity'), 'ein-new': () => { ui.newEin = true;paint(true); },
   plan: () => window.switchTab('bizplan'), partner: () => open('partner'), fran: () => J()?.resume?.('guide'), sample: () => window.open('/?demo=1', '_blank', 'noopener'),
   team: () => J().run('partner'),
   message: (id) => { const s = steps().find((x) => x.id === id);window.dispatchEvent(new CustomEvent('fran:service-message', { detail: { service: 'support', note: `I’m setting up ${here()?.wallet.name || 'my wallet'} and I’m stuck on “${s?.title || 'setup'}”. ` } })); }
 };
 const paint = (move) => window.FranHome?.repaint?.(move);
-function home() { Object.assign(ui, { at: null, problem: '' });paint(true); }
-function open(id) { Object.assign(ui, { at: id, problem: '' });draft = '';metric('guide_step_opened', { step: id });window.FranHome?.away?.(null);window.switchTab('home');paint(true); }
+/** Each step is its own place in the browser's history, so the Back button goes back one step and not out of the wallet. */
+const step = (id) => { try { if ((history.state?.fg || null) !== id) history.pushState({ fg: id }, ''); } catch { /* Back still works as it did */ } };
+function home() { Object.assign(ui, { at: null, problem: '' });paint(true);step(null); }
+function open(id) { Object.assign(ui, { at: id, problem: '' });draft = '';metric('guide_step_opened', { step: id });window.FranHome?.away?.(null);window.switchTab('home');paint(true);step(id); }
 async function saveEin() {
   const raw = draft.trim();if (ui.busy) return;
   if (!/^\d{2}-?\d{7}$/.test(raw)) { ui.problem = 'Enter the nine digits from your IRS letter, like 12-3456789.';return paint(); }
@@ -200,9 +210,10 @@ document.addEventListener('click', async (e) => {
   if (g === 'copy') { const said = document.querySelector('[data-g-said]');try { await navigator.clipboard.writeText(document.querySelector('.fg-note').textContent);said.textContent = 'Copied. Paste it into a text or email.'; } catch { said.textContent = 'Copying didn’t work. Select the note above instead.'; }return; }
   const a = b.dataset.do, s = steps().find((x) => x.id === id);metric('guide_action', { action: a });
   /* The way back sits on top of whichever page this leads to. Jobs done in Fran's own window come back here by themselves. */
-  if (/^(form|company-type|.*-help|bank-connect|lease-drive|payroll-(connect|file)|plan|message)$/.test(a)) window.FranHome?.away?.(s ? s.name : 'your setup');
+  if (/^(form|company-type|company-page|.*-help|bank-connect|lease-drive|payroll-(connect|file)|plan|message)$/.test(a)) window.FranHome?.away?.(s ? s.name : 'your setup');
   await DO[a]?.(id);if (window.FranHome?.repaint) paint();
 });
+addEventListener('popstate', (e) => { if (!here()) return;document.querySelector('dialog.fj[open]')?.close();ui.at = e.state?.fg || null;ui.problem = '';if (document.querySelector('#page-home.active')) paint(true); });
 document.addEventListener('submit', (e) => { if (e.target.closest('.fg [data-g-form]')) { e.preventDefault();saveEin(); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'fg-ein') draft = e.target.value; });
 /** After Home redraws, what was typed and where the cursor was are put back. */
@@ -212,5 +223,7 @@ function menu() {
   if (mine().length !== 1 || !active()) return null;const i = here(), on = new Map(steps(i).map((s) => [s.id, s.state === 'done']));
   return ['home', ...(i.pre ? ['plan'] : []), 'company', 'documents', ...(on.get('bank') ? ['banking'] : []), ...(on.get('books') ? ['books', 'dashboard'] : []), ...(on.get('payroll') ? ['payroll'] : []), ...(on.get('insurance') ? ['insurance'] : []), 'settings'];
 }
-window.FranGuide = { core, active, html, jobs, first, open, menu, keep, reset: () => { ui.at = null;ui.problem = ''; }, at: () => ui.at };
+/** How far along, in the same count Home shows. */
+const count = () => { const i = here();if (!i || !active()) return null;const s = steps(i);return { done: s.filter((x) => x.state === 'done').length, of: s.length }; };
+window.FranGuide = { core, count, active, html, jobs, first, open, menu, keep, reset: () => { ui.at = null;ui.problem = ''; }, at: () => ui.at };
 })();

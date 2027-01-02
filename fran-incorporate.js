@@ -148,6 +148,10 @@ function sidecard(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),tot
 const CARD={pay:['Ready to pay','attn'],unpriced:['Details confirmed','ok'],queued:['Paid · filing next','attn'],submitted:['With Northwest','attn'],filed:['Filed','ok'],attention:['Needs a closer look','attn'],ended:['Checkout ended',''],legacy:['With your formation team','attn']};
 const cardStatus=()=>{const c=st.path&&st.path!=='existing'&&CARD[phase()];return c?pill(c[0],c[1]):confirmed()?pill('Details confirmed','ok'):pill('Draft · nothing filed');};
 
+/* Most franchise agreements don't let an owner use the brand in the company's legal name. Say so while it's easy to change. */
+const plain=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function brandNote(){const brand=String(ctx?.wallet?.brand||'').trim(),b=plain(brand);if(b.length<4||st.path==='existing')return '';
+ return [st.details.base,st.inc.name_backup].some(n=>plain(n).includes(b))?'<b>This name uses '+E(brand)+'.</b> Most franchise agreements don’t allow the brand in a company’s legal name. Check yours before you file, or pick a name without it.':'';}
 function companyStep(){const d=st.details,e=st.errors,endings=C.ENDINGS[d.entity_type]||[],existing=st.path==='existing';
  if(endings.length&&!endings.includes(st.inc.ending))st.inc.ending=endings[0];if(!endings.length)st.inc.ending='';
  return '<h3 id="finc-heading" tabindex="-1">'+(existing?'Your company':'Name and structure')+'</h3><p class="finc-sub">'+(existing?'Use the details on your formation documents.':'The state confirms your name is available when we file. A backup keeps things moving if it’s taken.')+'</p>'
@@ -155,6 +159,7 @@ function companyStep(){const d=st.details,e=st.errors,endings=C.ENDINGS[d.entity
  +(endings.length?chips('ending',endings.map(x=>[x,x]),st.inc.ending,'Ending'):'')
  +(existing?'':text('name_backup',st.inc.name_backup,{label:'Backup name <span class="finc-opt">(optional)</span>',hint:'Used only if your first choice isn’t available.',placeholder:'For example, Rivera Hospitality'}))
  +(d.base&&endings.length?'<p class="finc-preview">Registered as <b>'+E(legalName(d))+'</b>'+(st.inc.name_backup&&!existing?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'')+'</p>':'')
+ +'<p class="finc-note" data-finc-brand role="status">'+brandNote()+'</p>'
  +radios('entity_type',existing?STRUCTURES.slice(0,2):STRUCTURES,d.entity_type,'Structure',{err:e.entity_type,hint:existing?'':'Not legal advice. If something about your situation is unusual, ask the FranWallet team or your attorney.'})
  +stateChoices(existing)+priceNote()
  +'<fieldset class="finc-dba"><legend>DBA <span class="finc-opt">(optional)</span></legend><p class="finc-hint">“Doing business as”: the name customers see, if it’s different. It’s registered separately, so you can add it later.</p><div class="finc-pair">'
@@ -439,7 +444,7 @@ function bind(){
   const key=(e.target.id||'').replace(/^finc-/,'').replace(/^owner_pct_/,'owner_');if(st.errors[key]){delete st.errors[key];const f=e.target.closest('.finc-field,.finc-owner');f?.classList.remove('has-error');f?.querySelector('.finc-error')?.remove();e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');host.querySelector('#finc-error-summary a[href="#finc-'+key+'"]')?.parentElement.remove();if(!Object.keys(st.errors).length)host.querySelector('#finc-error-summary')?.remove();}if(e.target.dataset.owner!==undefined||['name','name_backup','agent_name','physical_address'].includes(e.target.name)){clearTimeout(typingTimer);typingTimer=setTimeout(()=>{read();refreshLive();},120);}clearTimeout(st.draftTimer);st.draftTimer=setTimeout(()=>{read();if(st.dirty)writeDraft();},400);});}
 /* Update the live total, name preview and company card without moving focus. */
 function refreshLive(){const t=host.querySelector('.finc-total');if(t){const n=document.createElement('div');n.innerHTML=ownersStep();t.replaceWith(n.querySelector('.finc-total'));}
- const p=host.querySelector('.finc-preview');if(p)p.innerHTML='Registered as <b>'+E(legalName(st.details))+'</b>'+(st.inc.name_backup&&st.path!=='existing'?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'');
+ const p=host.querySelector('.finc-preview');if(p)p.innerHTML='Registered as <b>'+E(legalName(st.details))+'</b>'+(st.inc.name_backup&&st.path!=='existing'?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'');const brand=host.querySelector('[data-finc-brand]');if(brand)brand.innerHTML=brandNote();
  const card=host.querySelector('.finc-card');if(card){const n=document.createElement('div');n.innerHTML=sidecard();card.replaceWith(n.firstElementChild);}}
 
 function brief(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),lines=['FRANWALLET COMPANY SETUP SUMMARY','Not a filing, legal opinion, tax election or order.','Prepared: '+new Date().toISOString().slice(0,10),'Wallet: '+ctx.wallet.name,'',

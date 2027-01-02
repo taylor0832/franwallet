@@ -143,3 +143,16 @@ test('an empty read of the notes says which kind of empty it was, and the plan s
     const { host, press } = await open({ change: { notes: async () => r } });assert.match(host.innerHTML, /This plan covers all 4 stores together/);await press('begin');for (let i = 0;i < 6 && !/Here’s your 2027/.test(h1(host));i++) await press('skip');await press('read-notes');assert.match(host.innerHTML, say);
   }
 });
+test('a meeting that may be about the stores is offered one at a time, read only on Yes, and not offered again', async () => {
+  const sent = [], ask = [{ id: 'm1', title: 'Monday planning', on: '2027-01-04' }, { id: 'm2', title: 'Lender call', on: null }], answers = [{ added: 0, meetings: 1, ask }, { added: 0, meetings: 1, ask: [ask[0]] }, { added: 0, meetings: 0, known: 1, ask }];
+  const { host, press, calls } = await open({ change: { notes: async (x) => { sent.push(x);return answers[sent.length - 1]; } } });await press('begin');for (let i = 0;i < 6 && !/Here’s your 2027/.test(h1(host));i++) await press('skip');const n = calls.length;
+  await press('read-notes');assert.match(host.innerHTML, /Was this about your stores\? <b>Monday planning<\/b>, Jan 4, 2027/);assert.doesNotMatch(host.innerHTML, /Lender call/);assert.equal(sent[0].sure, undefined);
+  await press('note-yes', { id: 'm1' });assert.equal(JSON.stringify(sent[1].sure), '["m1"]');assert.equal(sent[1].plan, sent[0].plan);assert.match(host.innerHTML, /Read that meeting\. Nothing in it for this plan/);assert.doesNotMatch(host.innerHTML, /Monday planning<\/b>/);assert.match(host.innerHTML, /Was this about your stores\? <b>Lender call<\/b><\/span>/);
+  await press('note-no', { id: 'm2' });assert.doesNotMatch(host.innerHTML, /Was this about your stores/);assert.equal(sent.length, 2);
+  await press('read-notes');assert.doesNotMatch(host.innerHTML, /Was this about your stores/);assert.equal(calls.length, n);assert.equal(goes(host), 1);
+});
+test('after committing, a goal is agreed and never late; a store call that is past its date still is', async () => {
+  const { host } = await open({ today: '2027-12-20', stage: 'april' }), open1 = host.innerHTML.split('<h2>Still open</h2>')[1] || '';
+  assert.doesNotMatch(open1.split('</section>')[0], /What sales are we planning on/);assert.match(host.innerHTML, /agreed or done\. The whole commitment is under Saved/);
+  const rows = [...open1.split('</section>')[0].matchAll(/<small>([^<]*)<\/small><b>/g)].map((m) => m[1]);assert.ok(rows.length >= 1);assert.ok(rows.every((x) => /^Do we keep /.test(x)), rows.join(' | '));assert.match(open1.split('</section>')[0], /Late, was due Jun 30, 2027/);
+});

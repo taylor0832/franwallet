@@ -33,10 +33,10 @@
 
 /* Payroll: the card replaces the old opening block, and belongs to the first tab. */
 #page-payroll.fsf-on :is(.wallet-labor-progress>.wl-hero,#wallet-payroll>.wallet-heading){display:none}#page-payroll:has([data-workspace-panel=overview][hidden]) .fsf-card{display:none}#page-payroll .fsf-card{margin-top:18px}.fsf-foot .wallet-sources.wallet-sources{margin:22px 0 0}
-/* The older Gusto box is always open, so its fold handle goes. */
-#page-payroll>details>summary{display:none!important}#page-payroll>details>.card{margin-top:16px}
+/* The older Gusto box is a plain section, shown only when that connection is on or it has something to say. */
+#page-payroll>.payroll-gusto>.card{margin-top:16px}#page-payroll>.payroll-gusto[hidden]{display:none}#page-payroll>.payroll-gusto:has(#gusto-status.show){display:block}
 /* No payroll yet: the card's button is the way to connect, so the plain Gusto card shows only when it has something to say. */
-#page-payroll.fsf-on:has(.payroll-connect-preview):not(:has(#gusto-status.show))>details{display:none}#page-payroll .fsf-foot [data-la-open]{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3}
+#page-payroll.fsf-on:has(.payroll-connect-preview):not(:has(#gusto-status.show))>.payroll-gusto{display:none}#page-payroll .fsf-foot [data-la-open]{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3}
 .fsf-card .fsf-wait{color:var(--soft)}.fsf-card .fsf-wait::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:currentColor;opacity:.55;vertical-align:1px}
 /* One main button a page. The card holds it, so the help card's message button, the empty labor card's button and the older Gusto box's button are quiet beside it. */
 .page.fsf-on :is(.wallet-provider-card .wallet-button.primary,.wallet-labor-awaiting .btn-primary,#connect-gusto),.page.fsf-on :is(.wallet-provider-card .wallet-button.primary,.wallet-labor-awaiting .btn-primary,#connect-gusto):hover{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3;box-shadow:none}

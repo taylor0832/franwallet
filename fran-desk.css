@@ -85,3 +85,4 @@
 .fdk p.fdk-goal{margin:-8px 0 18px;max-width:62ch}.fdk ul.fdk-ways{margin-top:16px;display:grid;gap:0}.fdk ul.fdk-ways>li{display:grid;grid-template-columns:220px minmax(0,1fr);gap:4px 16px;align-items:center;padding:8px 0;border:0}.fdk-ways .fdk-btn{width:100%}.fdk-ways span{color:var(--muted);font-size:14px;line-height:1.4}.fdk-found-bill .fdk-btn{white-space:nowrap;flex:none}
 @media(max-width:600px){.fdk ul.fdk-ways>li{grid-template-columns:minmax(0,1fr)}}
 .fdk p.fdk-held{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:#faf6f2;color:var(--ink)}
+.fdk .fdk-notes{margin-top:12px;padding:10px 14px;border:1px solid #e3e8e5;border-radius:10px;background:#f7f9f8}.fdk .fdk-notes>b{display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:#566b63}.fdk .fdk-notes p.fdk-body{margin:0;font-size:14px}

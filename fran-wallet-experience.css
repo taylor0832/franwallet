@@ -917,3 +917,14 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .pay-more{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}.pay-more button,#wallet-payroll>[data-pay-view]{min-height:44px}#wallet-payroll>[data-pay-view]{margin:16px 0}.wallet-tieout-figures{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important}
 
 #wallet-bank-statements>h3{margin:0 0 6px;font-size:16px;font-weight:600}#wallet-bank-statements>h3 span{float:right;color:var(--wallet-muted);font-size:13px;font-weight:400}
+/* Plain sections where folds used to be, and the month stepper that replaced the month dropdowns. */
+.wallet-source-results>h4{margin:0 0 8px;font-size:14px;font-weight:650}
+.ag-notes>h4{margin:0 0 6px;font-size:14px;font-weight:650}
+.sx-doc-group>.sx-doc-head{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin:0;padding:10px 16px;font-size:14px;font-weight:650}
+.sx-doc-group>.sx-doc-head small{font-weight:600;color:var(--sx-muted)}
+#accounting-detailed-reports>h2{margin:0 0 12px;font-size:18px;font-weight:650}
+.wallet-month-step{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wallet-month-step>span{margin-right:4px;font-size:13px;color:#566b63}
+.wallet-month-step>strong{min-width:6.5em;text-align:center;font-size:14px;font-weight:650;color:#173b32}
+.wallet-month-step>button{min-width:44px;min-height:44px;padding:0;border:1px solid #c8d9cf;border-radius:999px;background:#fff;color:#173b32;font-size:16px;cursor:pointer}
+.wallet-month-step>button[disabled]{opacity:.35;cursor:default}

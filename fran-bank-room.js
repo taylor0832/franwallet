@@ -7,6 +7,8 @@ if (!Bank || !Views || !document.getElementById('page-documents')) return;
 const ROUTES = ['documents', 'readiness', 'dataroom'], WHO = { lender: 'a lender', buyer: 'a buyer', team: 'your team' };
 const SHOWS = [['include_company', 'Company details', 'Legal name, tax ID (EIN), address and owners'], ['include_financials', 'Monthly sales and profit', 'From QuickBooks, by month'], ['include_debt', 'Loan list', 'Off until you tick it. Check each balance first.'], ['include_payroll', 'Payroll totals', 'No names and no individual pay'], ['include_request', 'What you are asking for', 'Amount, reason and timing'], ['include_balances', 'Bank balances today', 'Account names, last four digits and balances']];
 let state = null, life = null, page = null, ui = fresh(), host = null;
+// Which stores are open is kept apart from the page's own state, so moving between a store and all stores never forgets it and lets a closed store be counted.
+let storeStatus = null;
 function fresh() { return { view: 'home', item: null, audience: 'lender', draft: null, group: null, query: '', note: '', bad: false, busy: false, link: null, history: {}, text: {}, shelf: null, market: null, job: null }; }
 const mine = () => !!state?.wallet && !state.wallet.access_role && (!state.wallet.wallet_type || state.wallet.wallet_type === 'location');
 const nice = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : 'no date';
@@ -31,7 +33,7 @@ const workdays = (d, n) => { while (n) { d = new Date(Date.parse(d) + 864e5).toI
 async function loadAll(force = false) {
   if (all.busy || (!force && all.stores.length && Date.now() - all.at < FRESH && all.stores.every((s) => s.state))) return;
   const mark = all = { at: Date.now(), stores: force ? [] : all.stores.filter((s) => s.state && Date.now() - all.at < FRESH), busy: true, error: '' };
-  try { await status();const old = new Map(mark.stores.map((s) => [s.id, s]));mark.stores = own().map((w) => old.get(w.id) || blank(w));if (many_()) render();await openStores(mark.stores);payAll(mark.stores); } catch (e) { mark.error = e.message; } finally { mark.busy = false;if (many_()) render(); }
+  try { await status();const old = new Map(mark.stores.map((s) => [s.id, s]));mark.stores = own().map((w) => old.get(w.id) || blank(w));if (many_()) render();await openStores(mark.stores);await payAll(mark.stores); } catch (e) { mark.error = e.message; } finally { mark.busy = false;if (many_()) render(); }
 }
 const shown = () => { const m = Bank.markets(own()).find((x) => x.id === ui.market);return m ? all.stores.filter((s) => m.ids.includes(s.id)) : all.stores; }, boardNow = () => Bank.board(shown(), { today: day0() });
 function board() {
@@ -134,7 +136,7 @@ function done() {
   return `${title('The link is ready')}<p>Copy it now. It is shown only once. Send it yourself when you are ready.</p><label class="bkr-one">Link<input readonly data-link value="${E(ui.link)}"></label><div class="bkr-acts">${B('copy', 'Copy the link', 'go')}${B('tab', 'Done', '', 'sharing')}</div>${note()}`;
 }
 /* ---- Several stores: pick them, check each one, then one list of links. Nothing is shared until the last step. ---- */
-const own = () => Bank.openStores(typeof WALLETS === 'undefined' ? [] : WALLETS, ui.status || {}), many = (n) => `${n} ${n === 1 ? 'store' : 'stores'}`;
+const own = () => Bank.openStores(typeof WALLETS === 'undefined' ? [] : WALLETS, storeStatus || {}), many = (n) => `${n} ${n === 1 ? 'store' : 'stores'}`;
 const backShare = () => many_() ? B('tab', 'Back to all stores', 'plain', 'board') : B('tab', 'Back to sharing', 'plain', 'sharing');
 function stores() {
   const all = own(), g = ui.group, n = g.picked.size;
@@ -194,7 +196,8 @@ async function pay(where) {
   if (!paid.has(id)) paid.set(id, call('location', 'portfolio_summary', { wallet_id: id }).then((d) => d?.summary?.pay || d?.pay || null).catch(() => { paid.delete(id);return null; }));
   const got = await paid.get(id);if (!got || where.pay) return false;where.pay = got;return true;
 }
-async function payAll(list) { let any = false;for (const s of list) if (s.state && await pay(s.state)) any = true;if (any && many_()) render(); }
+// Read before the board is drawn, three stores at a time, so payroll is never called out of date while its dates are still on the way.
+async function payAll(list) { const queue = list.filter((s) => s.state);await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await pay(queue.shift().state); })); }
 async function openStores(list) {
   let done = 0;const queue = list.filter((s) => !s.state);
   await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) { const s = queue.shift();try { const [where, records] = await Promise.all([call('location', 'load', { wallet_id: s.id }), call('lifecycle', 'load', { wallet_id: s.id })]);if (where?.wallet?.id !== s.id) throw Error('This store’s records didn’t open.');s.state = where;s.life = records;s.draft = starter(s.full, where, records, 'lender');s.error = ''; } catch (e) { s.error = e.message; } done += 1;const p = host?.querySelector('.bkr-note');if (p) p.textContent = `Opening stores, ${done} of ${list.length}…`; } }));
@@ -292,7 +295,7 @@ function click(e) {
   })[b.dataset.k]?.();
 }
 /** Which stores are closed. If that can't be read, say so instead of offering a closed store. */
-async function status() { const { stores: rows } = await call('wallet-finance', 'store_status');if (!Array.isArray(rows)) throw Error('We couldn’t check which stores are open. Please try again.');ui.status = Object.fromEntries(rows.map((x) => [x.wallet_id, x.operating_status])); }
+async function status() { const { stores: rows } = await call('wallet-finance', 'store_status');if (!Array.isArray(rows)) throw Error('We couldn’t check which stores are open. Please try again.');storeStatus = Object.fromEntries(rows.map((x) => [x.wallet_id, x.operating_status])); }
 async function finish(pairs) {
   const failed = [];for (const [id, room] of pairs) { const s = ui.group.stores.find((x) => x.id === id);try { await call('location', 'revoke', { wallet_id: id, id: room });const r = s.state.rooms.find((x) => x.id === room);if (r) r.revoked = true; } catch { failed.push(s.name); } }
   window.refreshLocation?.(true);if (failed.length) throw Error(`Access did not end at ${failed.join(', ')}. Try again.`);ui.note = 'Access ended. Copies they already downloaded can’t be taken back.';

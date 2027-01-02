@@ -130,6 +130,8 @@ function state(o, now) {
   const s = o.run.status;
   if (s === 'done') return { key: 'done', label: 'Done', tone: 'good' };
   if (s === 'skipped') return { key: 'skipped', label: 'Skipped', tone: 'muted' };
+  // A step from an earlier week can no longer be done on time. It is missed, and it does not count against this week.
+  if (o.due < weekStart(now)) return { key: 'missed', label: 'Missed', tone: 'muted' };
   if (o.due < now) return { key: 'overdue', label: 'Overdue', tone: 'warn' };
   if (dayKey(o.due) === dayKey(now)) return { key: 'today', label: 'Due today', tone: 'cost' };
   if (o.due - now < DAY) return { key: 'soon', label: 'Due tomorrow', tone: 'cost' };
@@ -163,10 +165,10 @@ function row(o, now, opts = {}) {
 }
 function channelPills(c) {
   const p = (k, label, st) => '<span class="frt-conn ' + (st === 'ready' ? 'is-live' : '') + '">' + (st === 'ready' ? '✓ ' : '+ ') + label + '<small>' + (st === 'ready' ? 'Connected' : st === 'needs_channel' ? 'Choose a channel' : 'Not set up') + '</small></span>';
-  return '<div class="frt-conns" aria-label="Reminder channels">' + p('email', 'Email', c.email) + p('slack', 'Slack', c.slack) + p('sms', 'Text', c.sms) + (c.reminders !== 'enabled' ? '<span class="frt-paused">Reminders are paused while we finish setup. Routines and due dates still work.</span>' : '') + '</div>';
+  return '<div class="frt-conns" aria-label="Reminder channels">' + p('email', 'Email', c.email) + p('slack', 'Slack', c.slack) + p('sms', 'Text', c.sms) + (c.reminders !== 'enabled' ? '<span class="frt-paused">Reminders are off, so nobody is emailed or texted yet. Due dates below still show.</span>' : '') + '</div>';
 }
 function hero(data, now, week, weekly) {
-  const left = week.filter((o) => o.run.status === 'pending'), done = week.filter((o) => o.run.status !== 'pending').length;
+  const ws0 = weekStart(now), left = week.filter((o) => o.run.status === 'pending' && o.due >= ws0), missed = week.filter((o) => o.run.status === 'pending' && o.due < ws0).length, done = week.filter((o) => o.run.status !== 'pending').length;
   const overdue = left.filter((o) => o.due < now).length, soon = left.filter((o) => o.due >= now && o.due - now < DAY).length;
   const next = left.find((o) => o.due >= now) || left[0];
   const ws = weekStart(now), title = data.scope.kind === 'store' ? data.scope.name : 'All stores';
@@ -176,7 +178,7 @@ function hero(data, now, week, weekly) {
   if (!data.routines.length) return '<header class="frt-hero"><div class="frt-hero-copy"><p class="frt-eyebrow">Routines · ' + E(title) + '</p><h1 class="frt-h1">Put the Sunday-to-Monday payroll rhythm on rails.</h1><p class="frt-lede">Five steps keep labor and payroll on time: sales in, timesheets closed, next week planned, schedules published, payroll run. Add them once and FranWallet reminds the right person before each one is due.</p></div>' + primary + '</header>';
   return '<header class="frt-hero"><div class="frt-hero-copy"><p class="frt-eyebrow">Routines · ' + E(title) + ' · Week of ' + E(fmt(ws, { month: 'short', day: 'numeric' })) + '–' + E(fmt(ws + 6 * DAY, { month: 'short', day: 'numeric' })) + '</p>'
     + '<h1 class="frt-h1"><span class="frt-big">' + left.length + '</span> ' + (left.length === 1 ? 'routine' : 'routines') + ' left this week</h1>'
-    + (next ? '<p class="frt-lede">Next up: <b>' + E(next.r.title) + '</b>' + (next.r.wallet_name ? ' · ' + E(next.r.wallet_name) : '') + ' · ' + E(dueLabel(next.due)) + ' MT</p>' : '<p class="frt-lede">Everything for this week is done.</p>') + '</div>'
+    + (next ? '<p class="frt-lede">Next up: <b>' + E(next.r.title) + '</b>' + (next.r.wallet_name ? ' · ' + E(next.r.wallet_name) : '') + ' · ' + E(dueLabel(next.due)) + ' MT</p>' : '<p class="frt-lede">Everything for this week is done.</p>') + (missed ? '<p class="frt-lede frt-missed">' + missed + (missed === 1 ? ' step' : ' steps') + ' from earlier weeks ' + (missed === 1 ? 'was' : 'were') + ' never marked done. ' + (missed === 1 ? 'It is' : 'They are') + ' listed below as missed.</p>' : '') + '</div>'
     + '<div class="frt-strip"><div><span class="frt-stat">' + done + '</span><span>Done</span></div><div><span class="frt-stat">' + soon + '</span><span>Due in 24 h</span></div><div><span class="frt-stat' + (overdue ? ' is-warn' : '') + '">' + overdue + '</span><span>Overdue</span></div></div>'
     + primary + '</header>';
 }
@@ -194,19 +196,20 @@ function automationList(a) {
 }
 function form(data) {
   if (data.scope.role !== 'owner') return '';
-  const stores = data.stores || [], storeSel = data.scope.kind === 'store' ? '<input type="hidden" name="wallet_id" value="' + E(data.scope.wallet_id) + '">' : '<label>Where<select name="wallet_id"><option value="">All stores</option>' + stores.map((s) => '<option value="' + E(s.id) + '">' + E(s.name) + '</option>').join('') + '</select></label>';
-  const dayOpts = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map((d, i) => '<option value="' + d + '">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i] + '</option>').join('');
-  return '<details class="frt-new" id="frt-new"><summary>Add a custom routine</summary><form class="frt-form" novalidate>'
+  // Every choice is a row of buttons (radio inputs), so nothing is picked from a dropdown and nothing is folded away.
+  const pick = (name, legend, opts, on, more = '') => '<fieldset class="frt-pick"' + more + '><legend>' + legend + '</legend>' + opts.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + E(v) + '"' + (String(v) === String(on) ? ' checked' : '') + '><span>' + E(l) + '</span></label>').join('') + '</fieldset>';
+  const stores = data.stores || [], storeSel = data.scope.kind === 'store' ? '<input type="hidden" name="wallet_id" value="' + E(data.scope.wallet_id) + '">' : pick('wallet_id', 'Where', [['', 'All stores'], ...stores.map((s) => [s.id, String(s.name).replace(/^Crumbl — /, '')])], '', ' data-wide');
+  return '<section class="frt-new" id="frt-new" aria-labelledby="frt-new-h"><h2 id="frt-new-h">Add a custom routine</h2><form class="frt-form" novalidate>'
     + '<label class="frt-wide">What needs to happen<input name="title" required maxlength="140" placeholder="Count the safe and log the deposit"></label>' + storeSel
-    + '<label>Repeats<select name="freq"><option value="weekly">Weekly</option><option value="monthly_nth">Monthly, on a weekday</option><option value="monthly_day">Monthly, on a date</option></select></label>'
-    + '<label data-for="weekly monthly_nth">Day<select name="day">' + dayOpts + '</select></label>'
-    + '<label data-for="monthly_nth" hidden>Which<select name="nth"><option value="1">First</option><option value="2">Second</option><option value="3">Third</option><option value="4">Fourth</option><option value="-1">Last</option></select></label>'
+    + pick('freq', 'Repeats', [['weekly', 'Weekly'], ['monthly_nth', 'Monthly, on a weekday'], ['monthly_day', 'Monthly, on a date']], 'weekly', ' data-wide')
+    + pick('day', 'Day', ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map((d, i) => [d, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i]]), 'SU', ' data-wide data-for="weekly monthly_nth"')
+    + pick('nth', 'Which', [['1', 'First'], ['2', 'Second'], ['3', 'Third'], ['4', 'Fourth'], ['-1', 'Last']], '1', ' data-wide data-for="monthly_nth" hidden')
     + '<label data-for="monthly_day" hidden>Date<input name="monthday" type="number" min="1" max="28" value="1"></label>'
     + '<label>Time (MT)<input name="time" type="time" value="09:00" required></label>'
-    + '<label>Owner’s email<input name="assignee_email" type="email" placeholder="Leave blank to remind you" list="frt-team"></label><datalist id="frt-team">' + (data.team || []).map((t) => '<option value="' + E(t.email) + '">' + E(t.name) + '</option>').join('') + '</datalist>'
-    + '<label>Remind<select name="remind"><option value="15">15 min before</option><option value="60" selected>1 hour before</option><option value="180">3 hours before</option><option value="1440">1 day before</option></select></label>'
+    + '<label>Owner’s email<input name="assignee_email" type="email" placeholder="Leave blank to remind you"></label>'
+    + pick('remind', 'Remind', [['15', '15 min before'], ['60', '1 hour before'], ['180', '3 hours before'], ['1440', '1 day before']], '60', ' data-wide')
     + '<fieldset class="frt-wide"><legend>Send reminders by</legend>' + ['email', 'slack', 'sms'].map((c) => '<label class="frt-check"><input type="checkbox" name="ch" value="' + c + '"' + (c === 'email' ? ' checked' : '') + '> ' + CH[c] + (data.channels[c] === 'ready' ? '' : ' <small>(not set up)</small>') + '</label>').join('') + '</fieldset>'
-    + '<p class="frt-form-err" role="alert" hidden></p><div class="frt-wide frt-form-actions"><button type="submit" class="frt-btn frt-done">Save routine</button></div></form></details>';
+    + '<p class="frt-form-err" role="alert" hidden></p><div class="frt-wide frt-form-actions"><button type="submit" class="frt-btn frt-done">Save routine</button></div></form></section>';
 }
 
 // ---------- page ----------
@@ -215,7 +218,9 @@ function page(view, data) {
   const week = list.filter((o) => (o.due >= ws && o.due < we) || (o.due < ws && o.run.status === 'pending'));
   const seen = new Set(), upcoming = list.filter((o) => o.due >= we && o.run.status === 'pending' && !seen.has(o.r.id) && seen.add(o.r.id));
   const weekly = data.bundles.find((b) => b.key === 'weekly_labor');
-  let html = hero(data, now, week, weekly) + channelPills(data.channels);
+  // On all stores, a list that came back for one store says so.
+  const lone = activeKey() === null && typeof WALLET_ID !== 'undefined' && WALLET_ID === 'all' && data.scope.kind === 'store' ? '<p class="one-store-note" role="status">You’re on all stores. These routines are for <b>' + E(data.scope.name) + '</b> only. Pick a store in the menu to see another.</p>' : '';
+  let html = lone + hero(data, now, week, weekly) + channelPills(data.channels);
   if (data.routines.length) {
     const groups = new Map(); for (const o of week) { const k = dayKey(o.due); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
     html += '<section class="frt-sec" aria-labelledby="frt-week-h"><div class="frt-sec-h"><h2 id="frt-week-h">This week</h2><p>Monday to Sunday, Mountain Time.</p></div>'
@@ -233,14 +238,14 @@ function wire(view) {
     const art = b.closest('[data-routine]');
     try {
       if (b.dataset.bundle) { b.disabled = true; b.textContent = 'Adding…'; await mutate(view, { action: 'add_template', bundle: b.dataset.bundle, wallet_id: view.key === 'portfolio' ? null : view.key }); return; }
-      if (b.dataset.act === 'new') { const d = host.querySelector('#frt-new'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); d.querySelector('input[name=title]')?.focus(); } return; }
+      if (b.dataset.act === 'new') { const d = host.querySelector('#frt-new'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); d.querySelector('input[name=title]')?.focus(); } return; }
       if (art && (b.dataset.act === 'complete' || b.dataset.act === 'reopen')) { b.disabled = true; await mutate(view, { action: b.dataset.act, routine_id: art.dataset.routine, due_at: art.dataset.due }); }
     } catch (err) { b.disabled = false; toast(host, err.message); }
   };
   host.onchange = async (e) => {
     const t = e.target;
     if (t.matches('input[data-act=remind]')) { const art = t.closest('[data-routine]'); try { await mutate(view, { action: 'remind', routine_id: art.dataset.routine, enabled: t.checked }); } catch (err) { t.checked = !t.checked; toast(host, err.message); } }
-    if (t.matches('select[name=freq]')) host.querySelectorAll('.frt-form [data-for]').forEach((l) => { l.hidden = !l.dataset.for.split(' ').includes(t.value); });
+    if (t.matches('input[name=freq]')) host.querySelectorAll('.frt-form [data-for]').forEach((l) => { l.hidden = !l.dataset.for.split(' ').includes(t.value); });
   };
   const f = host.querySelector('.frt-form');
   if (f) f.onsubmit = async (e) => {
@@ -259,6 +264,8 @@ function mount(container, wallet, opts = {}) {
   const view = { host: container, key: keyOf(wallet), demo: !!opts.demo || demoWanted(), kind: 'page' };
   view.refresh = async (force) => {
     const ticket = (view.ticket = (view.ticket || 0) + 1);
+    // Another store's list is never left on screen while this one is read.
+    if (container.dataset.frtKey !== view.key) { container.replaceChildren(); container.dataset.frtKey = view.key; }
     if (!container.firstChild) { const snap = view.demo ? null : recall(view.key); container.innerHTML = skeleton; if (snap) try { container.innerHTML = '<div class="frt" data-frt-stale>' + page(view, { ...snap, now: new Date().toISOString() }) + '</div>'; wire(view); } catch { container.innerHTML = skeleton; } }
     try { const data = await load(view.key, view.demo, force); if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt">' + page(view, data) + '</div>'; wire(view); }
     catch (e) { if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt"><div class="frt-error"><p>' + E(e.message) + '</p><button type="button" class="frt-btn frt-ghost">Try again</button></div></div>'; container.querySelector('button').onclick = () => view.refresh(true); }

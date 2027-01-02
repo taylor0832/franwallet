@@ -252,6 +252,9 @@ body:not(.fran-empty-wallet) &:has(#page-dashboard.active .sx-hero-next) .fj-btn
 .portfolio-setup .pf-setup-ico{width:20px;height:20px;border-radius:0;background:none}
 .portfolio-setup button{border-radius:var(--r-control)}
 
+.portfolio-heading>:last-child:not(:first-child){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);flex:0 1 auto}
+.portfolio-heading>:last-child:not(:first-child)>button{margin:0}
+
 /* ---------- Closing notes ---------- */
 .wallet-freshness:not(.wallet-records-list *){align-items:center;margin:var(--s8) 0 0!important;padding:var(--s5) 0 0!important;border:0;border-top:1px solid var(--c-line);border-radius:0;background:none;color:var(--c-ink)}
 .wallet-freshness strong{font-size:var(--t-body);font-weight:650}
@@ -266,6 +269,14 @@ body:not(.fran-empty-wallet) &:has(#page-dashboard.active .sx-hero-next) .fj-btn
 @container main (max-width:700px){
   :is(.sx-cards,.pfx-cards):has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
   .pfx-strip:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Beside the right column on a laptop the store table stays a table, with tighter columns, so stores can still be compared. */
+@container main (min-width:556.02px) and (max-width:760px){
+  .portfolio-table.pf-num-table :is(th,td){padding-inline:6px}
+  .portfolio-table.pf-num-table :is(th,td):first-child{padding-left:var(--s4)}
+  .portfolio-table.pf-num-table :is(th,td):last-child{padding-right:var(--s4)}
+}
+@container main (max-width:556px){
   /* Each store becomes a short block: its name, then its figures three across with their names above them. */
   .portfolio-table.pf-num-table{overflow:hidden;background:var(--c-card);border:1px solid var(--c-line);
     table{display:block;min-width:0!important}
@@ -314,9 +325,12 @@ body:not(.fran-empty-wallet) &:has(#page-dashboard.active .sx-hero-next) .fj-btn
   #wallet-home .wallet-core-records>div:last-child>button{grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3)}
   #wallet-home .wallet-core-records button>small{grid-column:1/-1}
 }
+/* Between phone and desktop every store table fits its column instead of scrolling inside it. */
+@media(min-width:701px) and (max-width:1279px){
+  .portfolio-table table{min-width:0}
+}
 @media(min-width:701px) and (max-width:1000px){
   .portfolio-metrics.pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pf-labor-table table{min-width:0}
   .pf-labor-table :is(th,td){padding-inline:10px!important}
   .pf-labor-table tbody :is(th,th *){white-space:normal;min-width:0}
   .sx-group>header{flex-direction:column;gap:0}

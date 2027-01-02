@@ -131,3 +131,24 @@ test('the page knows a co-admin from the owner by the store it opens', async () 
   const open = async (w) => { Object.assign(context, { WALLETS: [w], SUPABASE_URL: '', SUPABASE_ANON_KEY: '', sb: { auth: { getSession: async () => ({ data: { session: { access_token: 'x' } } }) } }, fetch: async () => ({ ok: true, status: 200, json: async () => a }) });const host = {};window.FranBills.mount(host, 'w1');await new Promise((r) => setTimeout(r, 20));return host.innerHTML; };
   assert.match(await open({ id: 'w1' }), /Is Insurance still a bill for this store/);assert.doesNotMatch(await open({ id: 'w1', co_admin: true }), /a bill for this store|fbl-main/);
 });
+/* Opening Finance, then Bills, asks twice. The first answer must still be the one shown, and a store left behind never draws over the next. */
+const waiting = () => {
+  const asked = [];
+  Object.assign(context, { WALLETS: [{ id: 'w1' }, { id: 'w2' }], SUPABASE_URL: '', SUPABASE_ANON_KEY: '', sb: { auth: { getSession: async () => ({ data: { session: { access_token: 'x' } } }) }, from: () => ({ upsert: async () => ({}) }) },
+    fetch: (_, o) => new Promise((done) => asked.push({ wallet: JSON.parse(o.body).wallet_id, answer: (item) => done({ ok: true, status: 200, json: async () => ({ lines: [line({ item, bill_key: item.toLowerCase(), date: '2027-01-08' })], saved_bills: [] }) }) })) });
+  return asked;
+};
+const tick = () => new Promise((r) => setTimeout(r, 10));
+const box = () => ({ innerHTML: '', querySelector: () => null });
+test('asking again while the bills are still loading makes one read, and its answer is shown', async () => {
+  const asked = waiting(), host = box(), view = window.FranBills.mount(host, 'w1');await tick();
+  view.refresh(true);view.refresh(true);await tick();assert.equal(asked.length, 1);
+  asked[0].answer('Insurance');await tick();assert.match(host.innerHTML, /Insurance/);
+  view.refresh(true);await tick();assert.equal(asked.length, 2, 'once shown, it can be checked again');
+  view.refresh();await tick();assert.equal(asked.length, 3, 'after a save it always reads again');
+});
+test('a slow answer for the store just left never draws over the store now open', async () => {
+  const asked = waiting(), host = box();window.FranBills.mount(host, 'w1');await tick();window.FranBills.mount(host, 'w2');await tick();
+  asked.find((x) => x.wallet === 'w2').answer('Rent');await tick();asked.find((x) => x.wallet === 'w1').answer('Insurance');await tick();
+  assert.match(host.innerHTML, /Rent/);assert.doesNotMatch(host.innerHTML, /Insurance/);
+});

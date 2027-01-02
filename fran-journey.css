@@ -200,10 +200,7 @@ body.fj-home-on:has(#page-dashboard.active) .fj-pill{display:none}
  .fj-input input,.fj-input select{min-height:44px}}
 /* ---------- Home setup card (compact, Oct 10) ---------- */
 #fj-home.fj-home,#page-dashboard>#fj-home.fj-home{display:block!important;padding:18px 20px;margin:0 0 20px;border-radius:16px;box-shadow:none;background:#fff;border:1px solid #e1e9e4;position:relative;overflow:hidden}
-#fj-home.fj-home::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#2f8a64}
 .fj-home-row{display:flex;align-items:center;gap:16px}
-.fj-home-ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:flex;align-items:baseline;justify-content:center;padding-top:17px;box-sizing:border-box;font:600 12px/1 'DM Sans',sans-serif;color:#566b63;background:radial-gradient(closest-side,#fff 76%,transparent 78% 100%),conic-gradient(#2f8a64 calc(var(--p)*1%),#e3ebe6 0)}
-.fj-home-ring b{font:700 20px/1 'Fraunces',serif;color:#173b32;letter-spacing:-.02em}
 .fj-home-copy{flex:1;min-width:0}
 .fj-home-copy small{display:block;font:600 12px/1.4 'DM Sans',sans-serif;color:#566b63}
 #fj-home .fj-home-copy h2{margin:2px 0 2px;font:600 20px/1.25 'Fraunces',serif;color:#173b32}

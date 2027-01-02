@@ -63,6 +63,8 @@ await context.route('**/*', async (route) => {
     if (slowFn && url.pathname.endsWith('/' + slowFn)) await new Promise((r) => setTimeout(r, slowMs));
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) });
   }
+  // Where the CDN is blocked, SUPABASE_JS points at a local copy of the client, as in the tests.
+  if (process.env.SUPABASE_JS && /supabase-js/.test(url.pathname)) return route.fulfill({ contentType: 'text/javascript', body: await readFile(process.env.SUPABASE_JS) });
   // The supabase client and fonts load from their CDNs; analytics and everything else stay off.
   if (/(^|\.)jsdelivr\.net$|(^|\.)googleapis\.com$|(^|\.)gstatic\.com$/.test(url.hostname)) return route.continue();
   return route.abort();

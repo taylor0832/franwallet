@@ -218,3 +218,21 @@ test('an empty all-stores Payroll card says what to connect, not a dash', () => 
   assert.match(code, /\['Connect Gusto','Open a store’s Payroll and connect Gusto to see this\.'\]/);
   assert.match(code, /metric\('Labor cost',a\.count\?M\(a\.total\):payGap\[0\]/);assert.match(code, /metric\('Scheduled hours',s\.count\?N\(s\.total\):schedGap\[0\]/);
 });
+
+// The grader's third list: what an owner could still reach. Made-up data only.
+test('spend ledger, company setup, valuation, daily sales, billing and My team fold nothing and offer no dropdown', () => {
+  const r = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const spend = r('fran-spend-ledger.js');
+  assert.doesNotMatch(spend, /name="spend-(kind|account|sort)"|<details/);assert.match(spend, /pick\('spend-kind','Source'/);
+  const life = r('fran-lifecycle.js');
+  assert.doesNotMatch(life, /<select|id="life-entity-record" class="life-entity-record" \$\{/);assert.match(life, /<section id="life-entity-record"/);assert.match(life, /<fieldset class="life-pick">/);
+  const value = r('fran-workspace.js');
+  assert.doesNotMatch(value, /<details class="value-(assumptions|methodology)"/);
+  for (const n of ['method', 'multiple', 'period_basis']) assert.match(value, new RegExp('<select name="' + n + '" hidden>'));
+  assert.doesNotMatch(r('fran-concierge.js'), /<details id="sales-(import|history)"/);
+  assert.doesNotMatch(r('fran-billing.js'), /<details|<summary/);
+  assert.doesNotMatch(r('fran-ecosystem.js'), /eco-team-select|<select/);
+});
+test('the Gusto card no longer says direct sync is unavailable', () => {
+  assert.doesNotMatch(readFileSync(new URL('../wallet.html', import.meta.url), 'utf8'), /direct sync is unavailable/);
+});

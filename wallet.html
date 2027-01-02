@@ -620,10 +620,10 @@ footer a{color:var(--g500)}
 .wallet-first-file{padding:18px 0}.wallet-first-file>label:first-child{display:block;font-weight:700;margin-bottom:12px}.wallet-first-file input[type=file]{display:block;width:100%;max-width:100%;font:inherit;padding:12px 0}.wallet-first-file small{display:block;line-height:1.6;color:var(--g600);margin-top:12px}.wallet-first-file .wallet-choice{display:flex;gap:10px;align-items:flex-start}.wallet-first-file input[type=checkbox]{flex:none;margin-top:4px}.wallet-state-label{display:grid;gap:6px;font-weight:600;margin-top:16px}.wallet-state-label input{min-height:44px;padding:10px;width:100%;max-width:180px;border:1px solid var(--g200);border-radius:8px}
 @media(max-width:420px){#wallet-modal .wallet-setup-actions{padding:12px 16px;gap:8px}#wallet-modal .wallet-setup-actions button{padding:10px 12px}.wallet-progress{gap:5px}}
 </style>
-<link rel="stylesheet" href="fran-workspace.css?v=20270101-round3-4">
+<link rel="stylesheet" href="fran-workspace.css?v=20270104-listc-1">
 <link rel="stylesheet" href="fran-readiness.css?v=618d4f9d9bc7-2">
 <link rel="stylesheet" href="fran-experience.css?v=a0ed93eb4cdb-2">
-<link rel="stylesheet" href="fran-concierge.css?v=20270104-listb-1">
+<link rel="stylesheet" href="fran-concierge.css?v=20270104-listc-1">
 <style id="fran-action-center-styles">
 .dashboard-outcome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin:2px 0 14px}
 .dashboard-outcome-head .doh-copy{max-width:700px}.dashboard-outcome-head .doh-eyebrow{display:block;font-size:10.5px;font-weight:800;letter-spacing:.75px;text-transform:uppercase;color:var(--coral);margin-bottom:6px}
@@ -3305,7 +3305,7 @@ document.querySelectorAll('[data-svc]').forEach(b=>b.addEventListener('click', (
 const TOOLS = [
   {icon:'🏦', bg:'var(--teal-soft)',   name:'Mercury',    cat:'Banking',    desc:'Business banking and payment tools. Check eligibility, fees and deposit coverage with Mercury.', value:'Provider website', url:'https://mercury.com'},
   {icon:'💳', bg:'var(--coral-bg)',    name:'Ramp',       cat:'Spend',      desc:'Corporate cards with cashback and automatic expense management.', value:'Provider terms apply', url:'https://ramp.com'},
-  {icon:'💼', bg:'var(--orange-bg)',   name:'Gusto',      cat:'Payroll',    desc:'Payroll, benefits and HR. Export a payroll report to import into FranWallet; direct sync is unavailable.', value:'Report import', url:'https://gusto.com'},
+  {icon:'💼', bg:'var(--orange-bg)',   name:'Gusto',      cat:'Payroll',    desc:'Payroll, benefits and HR. Connect it in Payroll and FranWallet reads your pay runs. It never changes anything in Gusto.', value:'Wallet-connected', url:'https://gusto.com'},
   {icon:'📗', bg:'var(--green-bg)',    name:'QuickBooks Online', cat:'Accounting', desc:'The books your accountant expects. Connects to your Wallet dashboard.', value:'Wallet-connected', url:'https://quickbooks.intuit.com'},
   {icon:'🛡️', bg:'var(--blue-bg)',    name:'NEXT Insurance', cat:'Insurance', desc:'Instant online quotes for GL and workers’ comp. Or let us shop it for you.', value:'Instant quotes', url:'https://nextinsurance.com'},
   {icon:'🗓️', bg:'var(--purple-bg)',  name:'Homebase',   cat:'Scheduling', desc:'Scheduling, time tracking, and hiring tools for hourly teams.', value:'Free tier', url:'https://joinhomebase.com'},
@@ -3740,15 +3740,15 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <link rel="stylesheet" href="fran-room-presentation.css?v=20270101-2"><script src="fran-record-viewer.js?v=3f08f2cb51d6"></script><script src="fran-room-presentation.js?v=20270101-1"></script><script src="fran-room-builder.js?v=20270101-round3-2"></script>
 <link rel="stylesheet" href="fran-room-builder.css?v=20261224-months-2">
 <script src="fran-financing-core.js?v=6eac1373770e"></script>
-<link rel="stylesheet" href="fran-incorporate.css?v=20261230-setup-2"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20270104-guide-4"></script><script src="fran-lifecycle.js?v=20270104-guide-4"></script>
-<script src="fran-workspace.js?v=20270104-guide-4"></script>
+<link rel="stylesheet" href="fran-incorporate.css?v=20270104-listc-2"><script src="fran-formation-core.js?v=20261106-inc-2"></script><script src="fran-incorporate.js?v=20270104-guide-4"></script><script src="fran-lifecycle.js?v=20270104-listc-2"></script>
+<script src="fran-workspace.js?v=20270104-listc-2"></script>
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
-<script src="fran-billing.js?v=f51bb55e5066"></script>
+<script src="fran-billing.js?v=20270104-listc-1"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6-2"></script>
-<script src="fran-concierge.js?v=20270104-listb-1"></script>
+<script src="fran-concierge.js?v=20270104-listc-1"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-4"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270104-listb-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-listb-1"><script src="fran-service-commerce.js?v=20270104-lista-2"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20270104-lista-2"><script src="fran-spend-ledger.js?v=20270104-faults-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-4"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270104-faults-3"></script>
+<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-listc-2"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20270104-listc-2"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270104-listb-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-listb-1"><script src="fran-service-commerce.js?v=20270104-lista-2"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20270104-lista-2"><script src="fran-spend-ledger.js?v=20270104-listc-1"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20270104-listc-1"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270104-faults-3"></script>
 <link rel="stylesheet" href="fran-portfolio.css?v=20270104-lista-2"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270104-listb-1"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-3"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="fran-sunday-review.css?v=20270101-first-2"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20270101-first-2"></script><script src="fran-sunday-review.js?v=20270101-first-4"></script><script src="fran-labor-agent.js?v=20270101-link-1"></script>

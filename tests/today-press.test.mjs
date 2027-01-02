@@ -118,7 +118,9 @@ test('Bills has its own tab in Finance, and only shows there', { skip }, async (
     const tab = (n) => page.locator('#wallet-finance-intro .sx-tabs button', { hasText: new RegExp('^' + n + '$') }), bills = page.locator('#fw-bills');
     await tab('Bills').waitFor({ timeout: 8000 });assert.equal(await bills.isVisible(), false);
     await tab('Bills').click();await bills.getByRole('heading', { name: 'Confirmed', exact: true }).waitFor({ timeout: 5000 });
-    await bills.getByRole('button', { name: 'Looks right' }).first().click();await bills.getByText(/^Is it always/).waitFor({ timeout: 5000 });
+    await bills.getByText('Is Sales tax a bill for this store?').waitFor({ timeout: 5000 });assert.equal(await bills.locator('.fbl-ask').count(), 1);
+    await bills.getByRole('button', { name: 'Yes, add the date' }).click();await bills.locator('.fbl-ask form [name=next_due]').fill('2027-02-01');await bills.locator('.fbl-ask form label', { hasText: 'Every 3 months' }).click();await bills.getByRole('button', { name: 'Save' }).click();
+    await bills.locator('.fbl-ask').waitFor({ state: 'detached', timeout: 5000 });await bills.getByRole('button', { name: 'Change Rent' }).click();assert.equal(await bills.locator('form').count(), 1);await bills.getByRole('button', { name: 'Cancel' }).click();
     await tab('Home').click();await page.waitForTimeout(200);assert.equal(await bills.isVisible(), false);
   } finally { await s.close(); }
 });

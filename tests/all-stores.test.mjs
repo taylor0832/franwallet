@@ -34,13 +34,13 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270104-unread-2');
-  assert.equal(v('fran-portfolio.css'), '20270104-refresh-2');
+  assert.equal(v('fran-portfolio.js'), '20270104-faults-3');
+  assert.equal(v('fran-portfolio.css'), '20270104-faults-3');
 });
 test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
   assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);
   assert.match(css, /#portfolio-home \.pfx-tight \.portfolio-table tbody tr\{display:grid/);
-  assert.match(code, /<div class="pfx-tight pfx-tight4">'\+laborStoreTable\(rows\)/);
+  assert.match(code, /<div class="pfx-tight pfx-tight4">'\+\(\['day','week'\]\.includes\(current\(\)\.mode\)\?payrollTable\(rows\):payrollStores\(rows\)\)/);
 });
 test('a goal saved at one store is never applied to the rest', () => {
   assert.match(code, /stores\.every\(w=>gs\.some\(g=>g\.wallet_id===w\.id\)\)/);

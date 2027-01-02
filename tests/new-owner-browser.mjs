@@ -44,6 +44,7 @@ export async function visitor(S, { width = 390, seed = null } = {}) {
     else if (fn === 'location' && body?.action === 'load') a = { ...fx.location, wallet: { ...db.wallets.find((x) => x.id === body.wallet_id), member_id: ID }, records: db.loc[body.wallet_id] || [], banks: [], books: [] };
     else if (fn === 'location' && body?.action === 'upload_url') a = { path: 'x/' + body.name, token: 't' };
     else if (fn === 'location' && body?.action === 'finish_upload') { (db.loc[body.wallet_id] ??= []).push(rec(body.wallet_id, 'document', body.name, { name: body.name, category: body.category, ingestion: { status: 'ready', readable_units: 1, total_units: 1 } }));a = { ok: true }; }
+    else if (fn === 'location' && body?.action === 'import') { const l = db.loc[body.wallet_id] ??= [], fresh = body.rows.filter((x) => !l.some((y) => y.kind === body.kind && y.data.reference === x.reference));l.push(...fresh.map((x) => rec(body.wallet_id, body.kind, x.reference, x)));a = { saved: fresh.length, skipped: body.rows.length - fresh.length }; }
     else if (fn === 'contributors') a = { grant: { id: 'g1' }, url: 'https://franwallet.com/r?x=1' };
     else if (fn === 'store-team' || fn === 'wallet-admins') a = { stores: [], wallets: [], co_admins: [] };
     else a = respond(fx, { method: m, path: p, query: u.searchParams, body });

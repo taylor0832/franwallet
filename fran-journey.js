@@ -78,7 +78,8 @@ async function api(fn,action,body){const {data:{session}}=await sb.auth.getSessi
 async function persist(){const s=store(),w=loc?.wallet;if(!w||!owned()||typeof sb==='undefined')return
  const data={parts:Object.fromEntries(Object.entries(s.slots||{}).filter(([,v])=>CHOICES.includes(v))),order:s.order||[],stage:s.stage||'',formed:s.formed||'',people:s.people||'',last:s.last||'',finished:!!s.finished,...(s.lease_doc?{lease_doc:s.lease_doc}:{})}
  const sent=pending;try{await api('lifecycle','save',{kind:'setup',request_id:'setup',data});if(loc?.wallet?.id!==w.id)return;server={data,updated_at:new Date().toISOString()};lastPut=Date.now();if(pending===sent)pending=null}catch(_){/* Unsaved edits stay on top of the server copy; the next change retries. */}}
-function mark(slot,status){const s=store();save({slots:{...(s.slots||{}),[slot]:status}});renderWallet()}
+/* A business that doesn't lease a space: kept on the server as the lease being the owner's own affair, which the saved record already allows. */
+function mark(slot,status){if(slot==='lease'&&status==='none')status='diy';const s=store();save({slots:{...(s.slots||{}),[slot]:status}});renderWallet()}
 const owned=()=>!!loc?.wallet&&!loc.wallet.access_role
 /* A lease counts when the owner confirmed lease terms, or confirmed on upload that the file is a signed lease or
    signed LOI and that file is still in the location. A lease document already on file also counts (see recorded()),
@@ -110,16 +111,16 @@ function recorded(slot){const R=loc?.records||[]
  return docs().some(EVIDENCE[slot]||(()=>false))}
 /* Company setup that was started but not yet paid for or filed. */
 function companyOpen(){const fs=window.FranFormation?.status?.();return !!(fs&&loc&&fs.walletId===loc.wallet.id&&fs.unfinished)}
-function saved(slot){if(slot==='entity'&&companyOpen())return false;if(slot==='lease'?leaseSaved():!!journeyApi()?.catalog?.().find(x=>x.id===SLOTS[slot].topic)?.saved)return true;return recorded(slot)}
+function saved(slot){if(slot==='entity'&&store().slots?.entity!=='diy'&&companyOpen())return false;if(slot==='lease'?leaseSaved():!!journeyApi()?.catalog?.().find(x=>x.id===SLOTS[slot].topic)?.saved)return true;return recorded(slot)}
 function profile(){return actions()?.profile?.()||null}
 function stage(){const s=store();return s.stage||((life?.records||[]).find(r=>r.kind==='entity')?.data?.operating_status==='preopening'?'preopening':profile()?.stage)||'operating'}
 /* The company always comes first: every other part (bank, books, payroll) asks for it. */
 function order(){const s=store(),o=s.order||(stage()==='preopening'?ORDERS.preopening:ORDERS[profile()?.goal]||ORDERS.maintain);return ['entity',...o.filter(x=>x!=='entity')]}
-function status(slot){if(saved(slot))return 'saved';if(slot==='entity'&&companyOpen())return 'started';if(requestSaved(slot))return 'requested';const v=store().slots?.[slot]||'empty';return v==='requested'?'exploring':v}
-const LABEL={saved:'Saved',started:'In progress',invited:'Invite created',requested:'Help requested',exploring:'Exploring options',drafted:'Draft prepared',later:'Later',empty:'Not started',diy:'On your list'}
+function status(slot){if(saved(slot))return 'saved';const mine=store().slots?.[slot];if(slot==='lease'&&mine==='diy')return 'none';if(slot==='entity'&&mine==='diy')return 'diy';if(slot==='entity'&&companyOpen())return 'started';if(requestSaved(slot))return 'requested';const v=store().slots?.[slot]||'empty';return v==='requested'?'exploring':v}
+const LABEL={saved:'Saved',started:'In progress',invited:'Invite created',requested:'Help requested',exploring:'Exploring options',drafted:'Draft prepared',later:'Later',empty:'Not started',diy:'On your list',none:'Not needed'}
 function readyCount(){return Object.keys(SLOTS).filter(saved).length}
 /* Invited, requested, explored, drafted and do-it-yourself parts already have a path; they wait on the list rather than being asked again. */
-const PARKED=['later','invited','requested','exploring','drafted','diy']
+const PARKED=['none','later','invited','requested','exploring','drafted','diy']
 /* A company with a name but no EIN or owners is still worth one question: its papers fill those in. Asked once. */
 function entityThin(){const d=(life?.records||[]).find(r=>r.kind==='entity')?.data||{};return !(d.ein&&(d.owners||[]).length)}
 const due=s=>!saved(s)?!PARKED.includes(status(s)):s==='entity'&&entityThin()&&!store().slots?.entity
@@ -139,7 +140,7 @@ let said=0
 /* Something finished after the first answer: the usual first 30 days with real dates, counted from today. */
 function laborAnswer(sales,wage){const usd=n=>'$'+Math.round(n).toLocaleString('en-US'),hrs=p=>Math.round(sales*p/wage).toLocaleString('en-US');return '<p><strong>About '+hrs(.25)+' crew hours a week.</strong> That’s what '+usd(sales)+' in weekly sales pays for at a 25% labor goal and '+usd(wage)+' an hour.</p><div class="fj-days"><div><b>20% goal</b><span>'+hrs(.2)+' hours, '+usd(sales*.2)+' of pay</span></div><div><b>25% goal</b><span>'+hrs(.25)+' hours, '+usd(sales*.25)+' of pay</span></div><div><b>30% goal</b><span>'+hrs(.3)+' hours, '+usd(sales*.3)+' of pay</span></div></div><p class="fj-plan-note">Count this week’s scheduled hours against it. This is hourly pay only, from the two numbers you typed. Payroll taxes and salaried managers are extra, and your brand may set its own goal.</p>'}
 /* The published total for the owner's state, from the same table the public setup page shows. Says nothing when the state isn't listed or the file can't be read. */
-async function stateFee(code){try{const name=STATE_FULL[code];if(!name)return '';const r=await fetch('/formation-prices.json',{cache:'no-cache'});if(!r.ok)return '';const d=await r.json(),row=d.states?.[name];if(!row||!/^\$[\d.,]+$/.test(row.llc))return '';return '<p><strong>Forming an LLC in '+E(name)+' is '+E(row.llc)+' in total.</strong> That’s the $297 service plus '+E(name)+'’s filing fee, as of '+E(d.as_of)+'. '+(/^\$/.test(row.corporation)?'A corporation is '+E(row.corporation)+'. ':'')+'You see the total again before you pay, and nothing is filed until then.</p>'}catch(_){return ''}}
+async function stateFee(code){try{const name=STATE_FULL[code];if(!name)return '';const r=await fetch('/formation-prices.json',{cache:'no-cache'});if(!r.ok)return '';const d=await r.json(),row=d.states?.[name];if(!row&&d.states)return '<p><strong>FranWallet’s paid filing isn’t open in '+E(name)+' yet.</strong> You can file with the state yourself, or have an attorney do it. Your setup guide shows how, and every other step works the same.</p>';if(!row||!/^\$[\d.,]+$/.test(row.llc))return '';return '<p><strong>Forming an LLC in '+E(name)+' is '+E(row.llc)+' in total.</strong> That’s the $297 service plus '+E(name)+'’s filing fee, as of '+E(d.as_of)+'. '+(/^\$/.test(row.corporation)?'A corporation is '+E(row.corporation)+'. ':'')+'You see the total again before you pay, and nothing is filed until then.</p>'}catch(_){return ''}}
 function plan30(){const day=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric'});return '<p>Here’s your first 30 days, starting today. I’ll track each step with you.</p><div class="fj-days">'+[['Today','Name your Wallet and choose your company type'],['By '+day(7),'Company filed with the state. $297 plus your state’s filing fee, and you see the total before you pay'],['By '+day(14),'EIN from the IRS. Free at irs.gov, and you apply yourself'],['By '+day(21),'Business bank account opened and connected'],['After that','Location, books, insurance and payroll, one at a time']].map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p class="fj-plan-note">A typical order. State approval times vary, so your dates move with your state.</p>'}
 async function say(html,{lead=false}={}){const m=document.createElement('div');m.className='fj-msg fran'+(lead?' lead':'');m.innerHTML='<span class="fj-avatar" aria-hidden="true"></span><div class="fj-bubble" id="fj-q-'+(++said)+'"><span class="fj-typing" aria-hidden="true"><i></i><i></i><i></i></span></div>';log().append(m);scroll()
 await wait(420);m.querySelector('.fj-bubble').innerHTML=html;scroll();await wait(120)}
@@ -300,7 +301,7 @@ async function afterCreate(){const p=pendingPlan;pendingPlan=null;if(!p)return
 const recovered=window.FRAN_ENTRY_CREATED?.setup;if(recovered){server={data:recovered};pending=null;try{localStorage.setItem(key(),JSON.stringify(fromServer(recovered)))}catch(_){}}
 phase='slots';document.querySelectorAll('#view-wallet .main>.notice.ok').forEach(n=>n.remove());renderWallet();setPhase(p.stage==='preopening'&&p.formed!=='yes'?'Step 2 of 2 · Set up your company':'Step 2 of 2 · Fill your Wallet')
 await say('<strong>'+E(loc.wallet.name)+' is live.</strong> '+(saved('entity')?'Your company name is already in. ':'')+'Let’s fill it in, one piece at a time. You can do most of it right here.')
-if(p.venue==='mobile'&&!saved('lease'))mark('lease','later')
+if(p.venue==='mobile'&&!saved('lease'))mark('lease','none')
 metric('journey_wallet_created',{stage:p.stage})
 if(!window.FranGuide)return runSlots()
 /* Signup ends here. A new company starts now or waits on Home; an open store drops in what it has. Every other part is a step in the setup guide. */
@@ -318,18 +319,18 @@ setPhase('Fill your Wallet · '+readyCount()+' of 6 saved');renderWallet();metri
 const last=store().last
 if(await returned())return true
 if(last&&saved(last))await say('<strong>✓ '+E(SLOTS[last].name)+' is saved.</strong> '+(readyCount()<6?'Nice. On to the next one.':'That was the last one.'))
-else if(last&&store().slots?.[last]==='started')await say(trigger==='return'?'Welcome back. '+E(SLOTS[last].name)+' isn’t showing as saved yet. If you finished on the provider’s screen it can take a moment; otherwise we can try another way.':'Welcome back. '+E(SLOTS[last].name)+' isn’t showing as saved yet. Want to finish it, or move on?')
+else if(last&&(trigger==='return'||store().slots?.[last]==='started'))await say(trigger==='return'?'Welcome back. '+E(SLOTS[last].name)+' isn’t showing as saved yet. If you finished on the provider’s screen it can take a moment; otherwise we can try another way.':'Welcome back. '+E(SLOTS[last].name)+' isn’t showing as saved yet. Want to finish it, or move on?')
 else{await say('Welcome back to <strong>'+E(loc.wallet.name)+'</strong>'+(loc.wallet.brand?' ('+E(loc.wallet.brand)+(loc.wallet.state?' · '+E(loc.wallet.state):'')+')':'')+'. '+(readyCount()?readyCount()+' of 6 parts are saved.':'Nothing is saved yet.')+' Where do you want to start?')
- const open=order().filter(x=>!saved(x)),first=nextSlot()||open[0]
+ const open=order().filter(x=>!saved(x)&&status(x)!=='none'),first=nextSlot()||open[0]
  if(open.length>1){const pick=await ask({choices:open.map(x=>({label:SLOTS[x].name,sub:x===first?'Recommended: '+WHY[stage()==='preopening'?'preopening':'operating'][x]:LABEL[status(x)],value:x,primary:x===first,icon:x})),skip:{label:'Not now',value:''}});if(!pick){dialog.close();return true}await runSlots(pick);return true}}
-await runSlots(last&&store().slots?.[last]==='started'&&!saved(last)?last:null);return true}
+await runSlots(last&&(trigger==='return'||store().slots?.[last]==='started')&&!saved(last)?last:null);return true}
 /* One job from the setup guide, in this same window: add the papers and check what was read, invite the person who has them, or connect QuickBooks.
    It ends back on the step it came from. */
 const GUIDE_FILE={entity:['Other','Upload your articles, operating agreement or EIN letter','entity'],lease:['Lease','Upload your signed lease','lease',{types:LEASE_TYPES}],insurance:['Legal & insurance','Upload your policy or declarations page'],accounting:['Financial statements','Upload a recent P&L'],banking:['Financial statements','Upload a recent bank statement']}
 const GUIDE_WHO={entity:['entity','attorney'],accounting:['accounting','accountant or bookkeeper'],payroll:['payroll','payroll provider'],insurance:['insurance','insurance agent']}
 async function runOne(s,what){const who=s==='partner';if(!owned()||!who&&!SLOTS[s]||dialog?.open)return false
 shell();phase='slots';stepKey=who?null:s;log().innerHTML='';clearTurn();dialog.showModal();try{history.pushState({fg:{entity:'company',banking:'bank',accounting:'books'}[s]||s},'')}catch(_){};setPhase((who?'Your people':SLOTS[s].name)+' · '+loc.wallet.name);renderWallet();metric('guide_run',{slot:s,what})
-const r=who?await people(true):what==='file'?await uploadFlow(s,...GUIDE_FILE[s]):what==='invite'?await inviteFlow(s,...GUIDE_WHO[s]):await connectFlow(s,'qbo')
+const r=who?await people(true):s==='payroll'&&what==='file'?await payrollFlow(s):what==='file'?await uploadFlow(s,...GUIDE_FILE[s]):what==='invite'?await inviteFlow(s,...GUIDE_WHO[s]):await connectFlow(s,'qbo')
 if(r==='left')return true
 if(r!=='back'&&dialog.open)await ask({choices:[{label:'Back to my setup guide',value:'go',primary:true,echo:false}]})
 stepKey=null;if(dialog.open)dialog.close();return true}
@@ -337,7 +338,8 @@ async function runSlots(retry){if(stage()==='operating'&&!store().gathered&&!ret
 let s=retry||nextSlot()
 while(s){stepKey=s;save({current:s});renderWallet();let r;do{r=await slot(s)}while(r==='back');if(r==='left')return;s=nextSlot(s)||nextSlot()}
 stepKey=null;renderWallet();if(!store().plan_asked)await planStep();await people();await finish()}
-function leave(slot,status,fn){mark(slot,status);save({last:slot});window.FRAN_HUB?.quiet?.(SLOTS[slot].hub,8000);metric('journey_handoff',{slot,status});dialog.close();setTimeout(fn,60);return 'left'}
+/* Opening a page, a provider's screen or a request isn't progress. A part changes when something is saved, sent or invited. */
+function leave(slot,fn){save({last:slot});window.FRAN_HUB?.quiet?.(SLOTS[slot].hub,8000);metric('journey_handoff',{slot});dialog.close();setTimeout(fn,60);return 'left'}
 const help=service=>()=>dispatchEvent(new CustomEvent('fran:service-profile',{detail:{service}}))
 const formationGuide=()=>dispatchEvent(new CustomEvent('fran:rehearsal-open'))
 const incorporate=path=>()=>dispatchEvent(new CustomEvent('fran:incorporate-open',{detail:{path}}))
@@ -345,8 +347,8 @@ async function laterOrNext(s,reason){mark(s,'later');renderWallet();await say('N
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 
 /* Upload inside the conversation: same signed-upload endpoints as Data rooms, explicit consent first. */
-function filePicker(label,{multiple=false,types=null}={}){return new Promise(resolve=>{const t=turn(),name=loc.wallet.name
- t.innerHTML='<form class="fj-drop"><label class="fj-dropzone"><input type="file"'+(multiple?' multiple':'')+' accept=".pdf,.png,.jpg,.jpeg,.heic,.csv,.xlsx,.xls,.txt,.doc,.docx,.pptx,.dwg"><span class="fj-ci">'+svg('upload')+'</span><strong>'+E(label)+'</strong><small>'+(multiple?'Drop them all here or choose files · PDFs, spreadsheets, photos, plans · up to 25 MB each':'Drop it here or choose a file · PDF, photo, spreadsheet or text · up to 25 MB')+'</small><em data-file></em></label>'+(types?'<fieldset class="fj-doctype"><legend>What is this document?</legend>'+types.map(([v,l])=>'<label><input type="radio" name="fj-doctype" value="'+E(v)+'"> '+E(l)+'</label>').join('')+'</fieldset>':'')+'<label class="fj-consent"><input type="checkbox"> Store it privately with '+E(name)+' and let Fran read it. Nothing is shared.</label><div class="fj-drop-actions"><button type="submit" class="fj-go">Upload</button><button type="button" class="fj-skip" data-back>Choose another way</button></div><p class="fj-err" role="alert"></p></form>'
+function filePicker(label,{multiple=false,types=null,accept='.pdf,.png,.jpg,.jpeg,.heic,.csv,.xlsx,.xls,.txt,.doc,.docx,.pptx,.dwg',note='',consent:agree='',go:goText='Upload',back='Choose another way',drive=true}={}){return new Promise(resolve=>{const t=turn(),name=loc.wallet.name
+ t.innerHTML='<form class="fj-drop"><label class="fj-dropzone"><input type="file"'+(multiple?' multiple':'')+' accept="'+accept+'"><span class="fj-ci">'+svg('upload')+'</span><strong>'+E(label)+'</strong><small>'+(note?E(note):multiple?'Drop them all here or choose files · PDFs, spreadsheets, photos, plans · up to 25 MB each':'Drop it here or choose a file · PDF, photo, spreadsheet or text · up to 25 MB')+'</small><em data-file></em></label>'+(types?'<fieldset class="fj-doctype"><legend>What is this document?</legend>'+types.map(([v,l])=>'<label><input type="radio" name="fj-doctype" value="'+E(v)+'"> '+E(l)+'</label>').join('')+'</fieldset>':'')+'<label class="fj-consent"><input type="checkbox"> '+(agree?E(agree):'Store it privately with '+E(name)+' and let Fran read it. Nothing is shared.')+'</label><div class="fj-drop-actions"><button type="submit" class="fj-go">'+E(goText)+'</button><button type="button" class="fj-skip" data-back>'+E(back)+'</button></div><p class="fj-err" role="alert"></p></form>'
  const f=t.querySelector('form'),input=f.querySelector('input[type=file]'),consent=f.querySelector('.fj-consent input'),go=f.querySelector('.fj-go'),zone=f.querySelector('.fj-dropzone'),err=f.querySelector('.fj-err')
  let file=null;const kind=()=>f.querySelector('[name=fj-doctype]:checked')?.value||'',missing=()=>!file?'Choose a file first.':types&&!kind()?'Pick what kind of document this is.':!consent.checked?'Tick the box so Fran can save a private copy.':'',sync=()=>{if(!missing())err.textContent=''}
  f.querySelectorAll('[name=fj-doctype]').forEach(r=>r.onchange=sync)
@@ -355,7 +357,7 @@ function filePicker(label,{multiple=false,types=null}={}){return new Promise(res
  zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};zone.ondragleave=()=>zone.classList.remove('over');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');take(multiple?e.dataTransfer.files:[e.dataTransfer.files[0]])}
  f.onsubmit=e=>{e.preventDefault();const why=missing();if(why){err.textContent=why;(!file?input:types&&!kind()?f.querySelector('[name=fj-doctype]'):consent).focus();return}{if(types)file.fjType=kind();clearTurn();resolve(file)}}
  f.querySelector('[data-back]').onclick=()=>{clearTurn();resolve(null)}
- if(driveOn()){const b=document.createElement('button');b.type='button';b.className='fj-drive';b.innerHTML=svg('upload')+'<span>Choose from Google Drive</span>';zone.after(b);b.onclick=async()=>{if(types&&!kind()){err.textContent='Choose what kind of document this is first.';f.querySelector('[name=fj-doctype]')?.focus();return}if(!consent.checked){err.textContent='Check the box below first so Fran can save private copies.';consent.focus();return}const picked=kind();clearTurn();const got=await fromDrive();if(!got){resolve(await filePicker(label,{multiple}));return}if(!multiple&&got.length>1)await say('I’ll use '+E(got[0].name)+' for this step.');if(types&&got[0])got[0].fjType=picked;resolve(multiple?got:got[0])}}
+ if(drive&&driveOn()){const b=document.createElement('button');b.type='button';b.className='fj-drive';b.innerHTML=svg('upload')+'<span>Choose from Google Drive</span>';zone.after(b);b.onclick=async()=>{if(types&&!kind()){err.textContent='Choose what kind of document this is first.';f.querySelector('[name=fj-doctype]')?.focus();return}if(!consent.checked){err.textContent='Check the box below first so Fran can save private copies.';consent.focus();return}const picked=kind();clearTurn();const got=await fromDrive();if(!got){resolve(await filePicker(label,{multiple}));return}if(!multiple&&got.length>1)await say('I’ll use '+E(got[0].name)+' for this step.');if(types&&got[0])got[0].fjType=picked;resolve(multiple?got:got[0])}}
  requestAnimationFrame(()=>input.focus({preventScroll:true}));scroll()})}
 /* Google's picker opens on the page, under this dialog; step out of the dialog while it's open, then come back. */
 let driving=false
@@ -369,6 +371,26 @@ async function fromDrive(){driving=true;try{window.FRAN_DRIVE.preload().catch(()
  if(r.skipped.length)await say('I couldn’t copy '+r.skipped.length+' file'+(r.skipped.length===1?'':'s')+': '+r.skipped.map(x=>E(x.name)+' ('+E(x.reason)+')').join(', ')+'.')
  metric('journey_drive_picked',{files:r.files.length,skipped:r.skipped.length});return r.files.length?r.files:null}
 function progress(text){turn().innerHTML='<p class="fj-progress" role="status"><span class="fj-spin" aria-hidden="true"></span>'+E(text)+'</p>';scroll()}
+/* Payroll: read the totals out of a spreadsheet on this device, or type them. Names and pay details never leave the device. */
+async function payrollFlow(s){
+ await say('<span class="fj-step">'+svg('payroll')+'Payroll</span>Add your latest payroll report, from ADP, Paychex, Gusto or any other service.<small class="fj-why">A CSV or Excel file works best. Only the dates and totals are saved. Names and pay details stay on this device.</small>')
+ let runs=[];const file=await filePicker('Choose your payroll report',{accept:'.csv,.xlsx',note:'Drop it here or choose a file · CSV or Excel',consent:'Save the pay dates and totals with '+loc.wallet.name+'. Nothing is shared.',go:'Read the totals',back:'No file? Type the totals',drive:false})
+ if(file){you(file.name);progress('Reading the totals…');try{runs=window.FranCore.payRuns(window.FranCore.parseCSV(await window.FranImport.read(file)))}catch(e){clearTurn();await say(E(e.message))}clearTurn()
+  if(!runs.length)await say('I couldn’t find the pay date, wages and employer taxes in that file. They’re on the summary page of the report. Type them here and we’re done.')}
+ if(runs.length>1){await say('I found <strong>'+runs.length+' pay runs</strong>. Check them against your report.<div class="fj-days">'+runs.slice(0,8).map(r=>'<div><b>'+E(r.date)+'</b><span>'+money(r.gross)+' wages, '+money(r.taxes)+' employer taxes'+(r.benefits?', '+money(r.benefits)+' benefits':'')+'</span></div>').join('')+'</div>'+(runs.length>8?'<p>And '+(runs.length-8)+' more.</p>':''))
+  const c=await ask({choices:[{label:'They’re right. Save them',value:'save',primary:true},{label:'Type one pay run instead',value:'type'}],skip:{label:'Don’t save these',value:'no'}});if(c==='no')return 'back';if(c==='save')return savePay(s,runs)}
+ else if(runs.length)await say('Here’s what I found. Check it against your report and fix anything that’s off.')
+ const one=await payForm(runs.length===1?runs[0]:{});return one?savePay(s,[one]):'back'}
+function payForm(v){return new Promise(resolve=>{const t=turn(),f=(n,l,type,hint,val)=>'<label>'+l+'<input name="'+n+'" '+(type==='money'?'type="text" inputmode="decimal"':'type="'+type+'"')+' value="'+E(val??'')+'" autocomplete="off" maxlength="40"'+(hint?' placeholder="'+E(hint)+'"':'')+'></label>'
+ t.innerHTML='<form class="fj-pay" novalidate>'+f('provider','Payroll service','text','For example, ADP',v.provider)+f('date','Pay date','date','',v.date)+f('gross','Gross wages','money','$ before anything is taken out',v.gross)+f('taxes','Employer taxes','money','$ the company’s share',v.taxes)+f('benefits','Employer benefits, if any','money','$0',v.benefits||'')+'<p class="fj-err" role="alert"></p><div class="fj-drop-actions"><button type="submit" class="fj-go">Save this pay run</button><button type="button" class="fj-skip" data-back>Not now</button></div></form>'
+ const form=t.querySelector('form'),err=t.querySelector('.fj-err'),num=x=>{const c=String(x||'').replace(/[$,\s]/g,'');return c===''?null:Number(c)}
+ form.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form)),g=num(d.gross),x=num(d.taxes),b=num(d.benefits)??0,bad=!d.provider.trim()?['provider','Type the name of your payroll service.']:!d.date?['date','Choose the pay date.']:!(g>0)?['gross','Type the gross wages, like 14250.']:!(x>=0)||x===null?['taxes','Type the employer taxes. Put 0 if there were none.']:!(b>=0)?['benefits','Type a number, or leave it empty.']:null
+  if(bad){err.textContent=bad[1];form.elements[bad[0]].focus();return}you(d.provider.trim()+', '+d.date+', '+money(g)+' wages');clearTurn();resolve({provider:d.provider.trim(),date:d.date,gross:g,taxes:x,benefits:b})}
+ t.querySelector('[data-back]').onclick=()=>{clearTurn();resolve(null)};requestAnimationFrame(()=>form.elements.provider.focus({preventScroll:true}));scroll()})}
+async function savePay(s,runs){const rows=runs.map(r=>({provider:r.provider||'Payroll report',date:r.date,gross:r.gross,taxes:r.taxes,benefits:r.benefits||0,reference:(r.provider||'Payroll report')+' '+r.date}))
+ for(;;){progress('Saving…');try{const r=await api('location','import',{kind:'payroll',rows});try{await window.refreshLocation?.(true)}catch(_){}clearTurn();metric('journey_inline',{slot:s,action:'payroll'});renderWallet()
+   await say(r.saved===0?'That pay run was already saved, so nothing was added twice.':'<strong>✓ Payroll is saved.</strong> '+(rows.length>1?rows.length+' pay runs are':'Your labor cost is')+' on your Payroll page. Add the next report after each payday.');return 'next'}
+  catch(e){clearTurn();await say('That didn’t save ('+E(e.message)+').');const c=await ask({choices:[{label:'Try again',value:'go',primary:true}],skip:{label:'Not now',value:'no'}});if(c==='no')return 'back'}}}
 async function uploadFlow(s,category,label,hint,{track=true,types=null}={}){for(;;){const file=await filePicker(label,{types});if(!file)return 'back'
  const reading=hint&&window.FranDetails?window.FranDetails.readFile(file,hint):null
  progress('Saving '+file.name+' privately…')
@@ -436,7 +458,7 @@ const PROVIDER={qbo:['QuickBooks','accounting reports and company details you au
 async function connectFlow(s,connector){if(connector==='qbo'&&typeof window.qboCall==='function')return qboFlow(s);const [p,reads,cant]=PROVIDER[connector]
  await say('You’ll approve read-only access on '+E(p)+'’s own screen. Fran can read '+E(reads)+'; it can’t '+E(cant)+'. When you’re done, I’ll pick up right here.')
  const c=await ask({choices:[{label:'Continue to '+p,value:'go',primary:true},{label:'Choose another way',value:'back'}]});if(c!=='go')return 'back'
- save({awaiting:s});return leave(s,'started',()=>actions()?.run?.(connector))}
+ save({awaiting:s});return leave(s,()=>actions()?.run?.(connector))}
 
 const QBO_RESULT={
  inuse:'That QuickBooks company is already connected under a different FranWallet login, so I didn’t move it. Sign in with that login to manage it, or connect a different company here.',
@@ -455,8 +477,8 @@ async function qboFlow(s){await say('You’ll approve read-only access on QuickB
  for(;;){const go=await qboButton();if(!go)return 'back';let url
   try{url=(await window.qboCall({action:'start'})).authorize_url}catch(e){go.pop?.close();await say('QuickBooks isn’t available right now ('+E(e.message)+'). You can upload a P&L instead and connect later.');const c=await ask({choices:[{label:'Upload a P&L',value:'up',primary:true,icon:'upload'},{label:'Choose another way',value:'back'}]});return c==='up'?uploadFlow(s,'Financial statements','Upload a recent P&L'):'back'}
   metric('journey_qbo_started',{popup:!!go.pop})
-  if(!go.pop){save({awaiting:s,last:s});mark(s,'started');try{sessionStorage.setItem('fran_journey_return','accounting')}catch(_){}location.href=url;return 'left'}
-  go.pop.location.href=url;mark(s,'started');save({last:s})
+  if(!go.pop){save({awaiting:s,last:s});try{sessionStorage.setItem('fran_journey_return','accounting')}catch(_){}location.href=url;return 'left'}
+  go.pop.location.href=url;save({last:s})
   turn().innerHTML='<p class="fj-progress" role="status"><span class="fj-spin" aria-hidden="true"></span>Waiting for QuickBooks. Finish in the window that opened.</p><button type="button" class="fj-skip" data-cancel>Cancel</button>';turn().querySelector('[data-cancel]').onclick=()=>{try{go.pop.close()}catch(_){}};scroll()
   const r=await oauthResult(go.pop);clearTurn();metric('journey_qbo_result',{result:r})
   if(r==='connected'||r==='moved'){if(r==='moved')await say(QBO_RESULT.moved);if(await confirmBooks()){await say('<strong>✓ Books saved.</strong> QuickBooks is connected to '+E(loc.wallet.name)+'.');renderWallet();return 'next'}
@@ -477,18 +499,18 @@ if(s==='entity'){
  if(store().formed==='unsure'&&!saved('entity')&&store().slots?.entity!=='diy'){await head('You weren’t sure whether the company behind '+E(n)+' has been formed. That’s common. Do you have papers like articles of organization, an operating agreement or an EIN letter?',W)
   const c=await ask({choices:[{label:'I have documents',sub:'Upload them and I’ll read the legal name, EIN, state and owners',value:'up',primary:true,icon:'upload'},{label:'Start preparing a company',sub:'Open questions are flagged, not blocking · about 5 minutes',value:'guide',icon:'entity'},{label:'Ask my attorney',sub:'Invite them to add the documents, free',value:'att',icon:'people',tag:'Free'}],skip:{label:'Later',value:'later'}})
   if(c==='up'){const r=await uploadFlow(s,'Other','Upload your articles, operating agreement or EIN letter','entity');if(r!=='back')return r;return 'back'}
-  if(c==='guide')return leave(s,'started',incorporate('help'))
+  if(c==='guide')return leave(s,incorporate('help'))
   if(c==='att')return inviteFlow(s,'entity','attorney')
   return laterOrNext(s,'until you know more')}
  if(store().formed==='no'&&!saved('entity')&&store().slots?.entity!=='diy'){await head('Let’s set up your company inside '+E(n)+'. Five short steps: name, owners, taxes, addresses, review. I explain each choice as we go, and your answers save after every step, so you can stop and pick it up again from Home.',W)
   const c=await ask({choices:[{label:'Start incorporating',sub:'About 5 minutes · saves as you go · nothing is filed or charged',value:'guide',primary:true,icon:'entity'},{label:'I’ll do it myself',sub:'I’ll give you the three steps',value:'diy'},{label:'My attorney is handling it',sub:'Invite them to add the documents, free',value:'att',icon:'people',tag:'Free'}],skip:{label:'Later',value:'later'}})
-  if(c==='guide')return leave(s,'started',incorporate('new'));
+  if(c==='guide')return leave(s,incorporate('new'));
   if(c==='att')return inviteFlow(s,'entity','attorney')
   if(c==='diy'){mark(s,'diy');await say('Here’s the short version:<ol class="fj-plan"><li><strong>Prepare your filing with your provider</strong><span>Confirm structure, formation state, owners, registered agent and any legal review before filing.</span></li><li><strong>Get your EIN</strong><span>Confirm eligibility and the current application process directly with the IRS; save its official confirmation.</span></li><li><strong>Bring them here</strong><span>Upload them and I’ll read the details.</span></li></ol>');const d=await ask({choices:[{label:'I have them now',value:'up',primary:true,icon:'upload'},{label:'Continue setup',value:'next'}]});if(d==='up'){const r=await uploadFlow(s,'Other','Upload your articles, operating agreement or EIN letter','entity');if(r!=='back')return r}return 'next'}
   return laterOrNext(s,'for when it’s formed')}
  await head(saved('entity')?'Your company name is saved. Add the formation papers or EIN letter and I’ll fill in the EIN, state and owners.':'Let’s add the company behind '+E(n)+'.',W)
  const c=await ask({choices:[{label:'Upload formation documents',sub:'I’ll read the legal name, EIN, state and owners',value:'up',primary:true,icon:'upload'},{label:'Type the details',sub:'Legal name, EIN and owners',value:'type'},{label:'Invite my attorney',sub:'They add it for you',value:'att',icon:'people',tag:'Free'}],skip:{label:saved('entity')?'Good for now':'Later',value:'later'}})
- if(c==='up')return uploadFlow(s,'Other','Upload your articles, operating agreement or EIN letter','entity');if(c==='type')return leave(s,'started',incorporate('existing'));if(c==='att')return inviteFlow(s,'entity','attorney')
+ if(c==='up')return uploadFlow(s,'Other','Upload your articles, operating agreement or EIN letter','entity');if(c==='type')return leave(s,incorporate('existing'));if(c==='att')return inviteFlow(s,'entity','attorney')
  if(saved('entity')){mark(s,'later');return 'next'}return laterOrNext(s)}
 if(s==='lease'){await head('Where are you on the lease for '+E(n)+'?',W)
  const c=await ask({choices:[{label:'It’s signed',sub:'I’ll read the landlord, dates, base rent and CAM',value:'signed',primary:true,icon:'upload'},{label:'Still negotiating',sub:'Upload the LOI or draft',value:'loi'},...(pre?[{label:'Still looking for a site',value:'site'}]:[])],skip:{label:'Later',value:'later'}})
@@ -505,7 +527,7 @@ async function bankStep(){const s='banking',n=loc.wallet.name,pre=stage()==='pre
 {await head('Does the business have its own bank account yet?',W)
  const c=await ask({choices:[{label:'Yes, connect it',sub:'Read-only through Plaid. Fran can’t move money.',value:'plaid',primary:true,icon:'banking'},{label:'Yes, I’ll upload a statement',value:'stmt',icon:'upload'},{label:'Not yet',sub:'I’ll help you get one',value:'no'}],skip:{label:'Later',value:'later'}})
  if(c==='plaid')return connectFlow(s,'bank');if(c==='stmt'){const r=await uploadFlow(s,'Financial statements','Upload a recent bank statement');if(r==='next')await say('Connecting the account through Plaid keeps balances current. You can do that anytime from Finance.');return r}
- if(c==='no'){await say('You’ll need your formation documents and EIN to open one.'+(saved('entity')?'':' That’s why the company comes first.'));const d=await ask({choices:[{label:'Help me choose a bank',sub:'Prepares an editable request for you to review and send. Nothing is applied for.',value:'help',primary:true},{label:'I’ll open one myself',value:'diy'}]});if(d==='help')return leave(s,'drafted',()=>journeyApi()?.draft?.('bank'));mark(s,'diy');return 'next'}
+ if(c==='no'){await say('You’ll need your formation documents and EIN to open one.'+(saved('entity')?'':' That’s why the company comes first.'));const d=await ask({choices:[{label:'Help me choose a bank',sub:'Prepares an editable request for you to review and send. Nothing is applied for.',value:'help',primary:true},{label:'I’ll open one myself',value:'diy'}]});if(d==='help')return leave(s,()=>journeyApi()?.draft?.('bank'));mark(s,'diy');return 'next'}
  return laterOrNext(s)}}
 async function slotRest(s){const n=loc.wallet.name,st=loc.wallet.state||'your state',pre=stage()==='preopening',payrollManual=actions()?.connectorHealth?.('payroll')?.state==='manual'
 const head=(t,why)=>say('<span class="fj-step">'+svg(s)+E(SLOTS[s].name)+'</span>'+t+(why?'<small class="fj-why">'+E(why)+'</small>':''))
@@ -514,15 +536,15 @@ if(s==='accounting'){const qboLive=window.FRAN_HUB?.qboLive?.()!==false;await he
  const c=await ask({choices:[{label:'I use QuickBooks',sub:qboLive?'Connect it in about a minute':'Upload a P&L from QuickBooks for now',value:'qbo',primary:true,icon:'accounting'},{label:'My accountant or bookkeeper',sub:'Invite them to connect it for you',value:'inv',icon:'people',tag:'Free'},{label:'No one yet',sub:'See FranWallet bookkeeping or other options',value:'none'},{label:'Spreadsheets or other software',sub:'Upload a recent P&L',value:'up'}],skip:{label:'Later',value:'later'}})
  if(c==='qbo')return qboLive?connectFlow(s,'qbo'):uploadFlow(s,'Financial statements','Upload a recent P&L from QuickBooks')
  if(c==='inv')return inviteFlow(s,'accounting','accountant or bookkeeper');if(c==='up')return uploadFlow(s,'Financial statements','Upload a recent P&L')
- if(c==='none')return leave(s,'exploring',help('books'));return laterOrNext(s)}
+ if(c==='none')return leave(s,help('books'));return laterOrNext(s)}
 if(s==='payroll'){await head(pre?'Will you have employees on payroll soon?':'How do you run payroll today?',W)
  const c=await ask({choices:[{label:'Gusto',sub:payrollManual?'Import a Gusto report now. Live connection isn’t enabled yet.':'Connect it, read-only',value:'gusto',primary:true,icon:'payroll'},{label:'Another provider',sub:'ADP, Paychex, Square, Toast…',value:'other'},{label:pre?'Not yet. Help me set it up':'I need a payroll provider',sub:'See FranWallet payroll options',value:'help'}],skip:{label:pre?'Later, before my first hire':'Later',value:'later'}})
- if(c==='gusto')return payrollManual?leave(s,'started',()=>actions()?.alternative?.('payroll')):connectFlow(s,'payroll')
- if(c==='other'){const d=await ask({choices:[{label:'Import a payroll report',sub:'Opens the payroll import, which reads pay periods and totals',value:'imp',primary:true},{label:'Invite my payroll provider',sub:'They add reports for you',value:'inv',icon:'people',tag:'Free'},{label:'Back',value:'back'}]});if(d==='imp')return leave(s,'started',()=>actions()?.alternative?.('payroll'));if(d==='inv')return inviteFlow(s,'payroll','payroll provider');return 'back'}
- if(c==='help')return leave(s,'exploring',help('payroll'));return laterOrNext(s,pre?'for before your first hire':'')}
+ if(c==='gusto')return payrollManual?payrollFlow(s):connectFlow(s,'payroll')
+ if(c==='other'){const d=await ask({choices:[{label:'Import a payroll report',sub:'Fran reads the dates and totals, or type them',value:'imp',primary:true},{label:'Invite my payroll provider',sub:'They add reports for you',value:'inv',icon:'people',tag:'Free'},{label:'Back',value:'back'}]});if(d==='imp')return payrollFlow(s);if(d==='inv')return inviteFlow(s,'payroll','payroll provider');return 'back'}
+ if(c==='help')return leave(s,help('payroll'));return laterOrNext(s,pre?'for before your first hire':'')}
 if(s==='insurance'){await head('Is '+E(n)+' insured yet?',W)
  const c=await ask({choices:[{label:'Yes, I have a policy',sub:'Upload the declarations page; I’ll read limits and dates',value:'up',primary:true,icon:'upload'},{label:'My agent has it',sub:'Invite them to add policies',value:'inv',icon:'people',tag:'Free'},{label:'Not yet',sub:'Get coverage options from CoverPanda Insurance',value:'help'}],skip:{label:'Later',value:'later'}})
- if(c==='up')return uploadFlow(s,'Legal & insurance','Upload your policy or declarations page');if(c==='inv')return inviteFlow(s,'insurance','insurance agent');if(c==='help')return leave(s,'exploring',help('insurance'))
+ if(c==='up')return uploadFlow(s,'Legal & insurance','Upload your policy or declarations page');if(c==='inv')return inviteFlow(s,'insurance','insurance agent');if(c==='help')return leave(s,help('insurance'))
  return laterOrNext(s)}
 return 'next'}
 
@@ -599,7 +621,7 @@ for(;;){const c=now?'inv':await ask({choices:[{label:'Invite a business partner'
   const r=await linkTurn(url,'<div class="fj-drop-actions"><button type="button" class="fj-go" data-extra="email">Email the invitation to '+E(email)+'</button></div>')
   if(r==='email'){progress('Sending…');try{await api('location','send_team_invite',{email,invite_id:crypto.randomUUID()});clearTurn();await say('Invitation email sent to '+E(email)+'.')}catch(e){clearTurn();await say('The email didn’t send ('+E(e.message)+'). You can copy the link instead.');await linkTurn(url)}}
   return}catch(e){clearTurn();await say('I couldn’t add that partner ('+E(e.message)+').')}}}
-async function finish(){const s=Object.keys(SLOTS),done=s.filter(saved),open=s.filter(x=>!saved(x))
+async function finish(){const s=Object.keys(SLOTS),done=s.filter(saved),open=s.filter(x=>!saved(x)&&status(x)!=='none')
 setPhase('Your Wallet is set up')
 await say('<strong>'+E(loc.wallet.name)+'’s Wallet is set up.</strong> '+(done.length?done.length+' of 6 parts are saved.':'Nothing is saved yet, and that’s fine.')+(open.length?' The rest are on your list on Home, on any device.':' Every part is in.')+'<ul class="fj-summary">'+s.map(x=>'<li data-state="'+status(x)+'">'+svg(saved(x)?'check':x)+'<span>'+E(SLOTS[x].name)+'</span><em>'+E(LABEL[status(x)])+'</em></li>').join('')+'</ul>')
 await say('Your Wallet is free. <strong>Location Pro</strong> adds written answers from Fran about your records, and your FranWallet team can run your books, payroll or insurance for you. You don’t need either to keep going.')
@@ -696,13 +718,13 @@ window.addEventListener('fran:onboarding-created',e=>{if(!pendingPlan)return;con
 window.addEventListener('fran:connector-result',()=>setTimeout(showPill,200))
 window.addEventListener('fran:formation-status',()=>{if(wantHome)renderHome()})
 document.addEventListener('click',()=>setTimeout(showPill,80))
-const FROM_HUB={company:'entity',lease:'lease',banking:'banking',books:'accounting',payroll:'payroll',insurance:'insurance'},NOTE={connect:'started',file:'started',drive:'started',primary:'started',invite:'invited',help:'exploring'}
-window.FRAN_JOURNEY={create,resume,saved,note:(hubKey,action)=>{const slot=FROM_HUB[hubKey];if(!slot||!loc||!NOTE[action]||saved(slot))return;mark(slot,NOTE[action]);save({last:slot});renderHome();showPill()},ready:()=>loc?readyCount():0,refresh:()=>{renderWallet();showPill();renderHome()},active:()=>!!dialog?.open||!!pendingPlan||driving,state:()=>store(),
+const FROM_HUB={company:'entity',lease:'lease',banking:'banking',books:'accounting',payroll:'payroll',insurance:'insurance'}
+window.FRAN_JOURNEY={create,resume,saved,note:(hubKey,action)=>{const slot=FROM_HUB[hubKey];if(!slot||!loc||saved(slot))return;save({last:slot})},ready:()=>loc?readyCount():0,refresh:()=>{renderWallet();showPill();renderHome()},active:()=>!!dialog?.open||!!pendingPlan||driving,state:()=>store(),
  /* Setup never opens on its own for a location that exists: the Home card carries it. Returning true tells the
     onboarding guide that setup is handled, so it doesn't open its own dialog either. */
  autoResume:()=>{if(pendingPlan||dialog?.open)return true;return owned()},
  driveOn,welcome,
  /* For the setup guide (fran-guide.js): this wallet's record, and where each part stands. */
  info:()=>loc?.wallet?{wallet:loc.wallet,life,owned:owned(),profile:profile(),pre:stage()==='preopening',formed:store().formed==='yes',people:store().people||'',status}:null,
- run:runOne,choose:(slot,status)=>{if(!SLOTS[slot]||!owned())return;if(status)mark(slot,status);else{const slots={...(store().slots||{})};delete slots[slot];save({slots});renderWallet()}renderHome()}}
+ stateName:code=>STATE_FULL[code]||'',run:runOne,choose:(slot,status)=>{if(!SLOTS[slot]||!owned())return;if(status)mark(slot,status);else{const slots={...(store().slots||{})};delete slots[slot];save({slots});renderWallet()}renderHome()}}
 })()

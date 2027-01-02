@@ -80,3 +80,40 @@ test('a partner is added from the step, the page says so, and Back leaves Fran�
   await page.evaluate(() => window.FranGuide.open('partner'));await page.click('[data-do=team]');await page.fill('dialog.fj #fj-in', 'dev@example.test');await turn(page, 'Add partner').click();await turn(page, 'Email the invitation').click();await turn(page, 'Back to my setup guide').click();
   await page.locator('.fg-done', { hasText: 'Partner added' }).waitFor();assert.ok(v.calls.some((c) => c.action === 'send_team_invite'));assert.deepEqual(v.errors, []);await v.done();
 });
+const PREOPEN = { stage: 'preopening', entity: { name: 'Rivera Cookies LLC', stage: 'existing', ein: '12-3456789' } }, parts = (v) => v.db.life[v.W].find((r) => r.kind === 'setup').data.parts;
+test('opening a help window or a connection and closing it changes nothing; a sent request does', { skip }, async () => {
+  const v = await visitor(S, { seed: PREOPEN }), { page } = v;await signIn(S, page);await heading(page, 'open a business bank account');
+  for (const [id, ...acts] of [['bank', 'bank-help', 'bank-connect'], ['insurance', 'insurance-help'], ['books', 'books-help'], ['payroll', 'payroll-help']]) for (const a of acts) {
+    await page.evaluate((id) => window.FranGuide.open(id), id);if (!await page.locator(`[data-do=${a}]`).count()) continue;await page.click(`[data-do=${a}]`);await page.waitForTimeout(350);await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close());window.FranGuide.reset();window.switchTab('home'); });
+    const row = page.locator(`.fg-steps li:has([data-id=${id}])`);await row.waitFor();assert.ok(!/Started|asked for help/.test(await row.innerText()), `${a}: ${await row.innerText()}`);
+  }
+  await page.waitForTimeout(1500);assert.deepEqual(parts(v), {});
+  (v.db.loc[v.W] ??= []).push({ id: 'r1', kind: 'service', record_key: 'r1', wallet_id: v.W, data: { service: 'insurance', consent: true, note: 'Quotes, please' }, created_at: new Date().toISOString() });await page.evaluate(() => window.refreshLocation(true));
+  await page.locator('.fg-steps li:has([data-id=insurance])', { hasText: 'You asked for help' }).waitFor();await v.done();
+});
+test('filing it yourself drops the $297, shows the state fee and asks for the approval papers', { skip }, async () => {
+  const v = await visitor(S, { seed: { stage: 'preopening' } }), { page } = v;await signIn(S, page);await heading(page, 'Start here: set up your company');await page.click('.fg-lead [data-g=open]');await page.click('[data-do=company-diy]');await heading(page, 'File your company yourself');
+  await page.waitForFunction(() => /Utah’s filing fee, about \$59/.test(document.querySelector('.fg-facts')?.innerText));assert.match(await page.innerText('.fg-go'), /Add the papers/);assert.match(await page.getAttribute('.fg-how a', 'href'), /^https:\/\/www\.sba\.gov\//);
+  await page.click('[data-g=home]');await heading(page, 'file your company yourself');assert.ok(!/297/.test(await page.innerText('.fg-lead')));await page.waitForTimeout(1500);assert.equal(parts(v).entity, 'diy');assert.deepEqual(v.errors, []);await v.done();
+});
+test('a state without paid filing never offers it, and a state with it says the price', () => {
+  const closed = plan({ ...NEW, state: 'Idaho', closed: true })[0];assert.ok(!/297/.test(JSON.stringify(closed)));assert.match(closed.how[0], /isn’t open in Idaho/);assert.equal(closed.main[1], 'company-diy');assert.match(plan({ ...NEW, state: 'Utah', fee: '$59' })[0].cost, /\$297/);
+  assert.ok(!/297/.test(JSON.stringify(plan({ ...NEW, state: 'Idaho', closed: true, status: at({ entity: 'diy' }) })[0])));
+});
+test('no leased space: the step reads Not needed, has no date, counts as settled, and setup can finish', { skip }, async () => {
+  const rest = { entity: 'saved', banking: 'saved', insurance: 'saved', accounting: 'saved', payroll: 'saved' }, s = plan({ ...NEW, ein: true, status: at({ ...rest, lease: 'none' }) }), html = homeHtml({ name: 'x', pre: true, steps: s });
+  assert.equal(next(s), null);assert.match(html, /7 of 7 done/);assert.match(html, /Your setup is done/);assert.match(html, /Not needed/);assert.ok(plan({ ...NEW, status: at({ lease: 'later', entity: 'later' }) }).filter((x) => x.state === 'later').every((x) => !x.by && !x.when));
+  const v = await visitor(S, { seed: PREOPEN }), { page } = v;await signIn(S, page);await page.click('.fg-steps [data-id=lease]');await page.click('[data-do=no-lease]');const row = page.locator('.fg-steps li:has([data-id=lease])', { hasText: 'Not needed' });await row.waitFor();assert.ok(!/By |Start now|Set aside/.test(await row.innerText()));assert.match(await page.innerText('#fg-steps'), /3 of 7 done/);
+  await page.click('.fg-steps [data-id=lease]');await page.click('[data-g=again]');await page.click('[data-g=home]');await page.locator('.fg-steps li:has([data-id=lease])', { hasText: 'Start now' }).waitFor();await v.done();
+});
+test('payroll goes in through the same window: one row per person adds up, total rows are left out, and names stay on the device', { skip }, async () => {
+  const v = await visitor(S, { seed: { stage: 'operating', entity: { name: 'Rivera Cookies LLC', stage: 'existing' } } }), { page } = v;await signIn(S, page);await page.click('.fg-steps [data-id=payroll]');await page.click('[data-do=payroll-file]');await page.waitForSelector('dialog.fj input[type=file]', { state: 'attached' });
+  await page.setInputFiles('dialog.fj input[type=file]', { name: 'adp.csv', mimeType: 'text/csv', buffer: Buffer.from('Employee,Pay date,Gross wages,Employer taxes\nAvery Sample,12/24/2026,"1,200.50",90\nRiley Sample,12/24/2026,800,60.25\nTotal,12/24/2026,2000.50,150.25\n') });await page.check('.fj-consent input');await turn(page, 'Read the totals').click();
+  await page.waitForSelector('.fj-pay');assert.equal(await page.inputValue('.fj-pay [name=gross]'), '2000.5');assert.equal(await page.inputValue('.fj-pay [name=date]'), '2026-12-24');await turn(page, 'Save this pay run').click();await page.locator('.fj-err', { hasText: 'payroll service' }).waitFor();await page.fill('.fj-pay [name=provider]', 'ADP');assert.deepEqual(await audit(page), none);await turn(page, 'Save this pay run').click();
+  await turn(page, 'Back to my setup guide').click();await page.waitForSelector('.fg-done');const c = v.calls.find((x) => x.action === 'import');assert.deepEqual(c.rows, [{ provider: 'ADP', date: '2026-12-24', gross: 2000.5, taxes: 150.25, benefits: 0, reference: 'ADP 2026-12-24' }]);assert.ok(!/Avery/.test(JSON.stringify(v.calls)));assert.deepEqual(v.errors, []);await v.done();
+});
+test('the opening plan starts with a few numbers, and says in plain words what they add up to', { skip }, async () => {
+  const v = await visitor(S, { seed: PREOPEN }), { page } = v;await signIn(S, page);await page.click('[data-do=plan]');await page.waitForSelector('#page-bizplan .bp-quick');assert.deepEqual(await audit(page), none);const f = (n, x) => page.fill(`.bp-quick [name=${n}]`, x);
+  await f('start_month', '2027-06');await f('cost', '400000');await page.evaluate(() => window.refreshLocation(true));assert.equal(await page.inputValue('.bp-quick [name=cost]'), '400000', 'a refresh keeps what was typed');await f('equity', '100000');await f('loan', '300000');await f('revenue_start', '70000');await page.click('.bp-quick [type=submit]');
+  await page.locator('#page-bizplan h1', { hasText: 'Your first plan is saved' }).waitFor();assert.ok(!/DSCR|EBITDA/.test(await page.innerText('#page-bizplan')));await page.click('#page-bizplan [data-done]');await page.waitForSelector('#page-home.active .fg-lead');assert.deepEqual(v.errors, []);await v.done();
+});

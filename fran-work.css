@@ -57,3 +57,5 @@
 .fwk-row:hover b,button.fwk-check:hover b{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .fwk-warn{color:var(--rust-deep)}
 .fwk-return{background:var(--ink)}
+/* Work shows one set of jobs at a time. Each button says how many it holds. */
+.fwk-pills button small{margin-left:6px;font-size:15px;font-weight:600;color:var(--soft)}.fwk-pills [aria-pressed=true]{background:var(--ink);border-color:var(--ink)}.fwk-pills [aria-pressed=true] small{color:rgba(255,255,255,.78)}

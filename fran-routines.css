@@ -116,10 +116,6 @@
 
 /* Custom routine */
 .frt-new{background:var(--frt-card);border:1px solid var(--frt-line);border-radius:16px;padding:0}
-.frt-new summary{cursor:pointer;padding:16px 20px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
-.frt-new summary::before{content:"+";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--frt-track);font-weight:700}
-.frt-new[open] summary::before{content:"\2212"}
-.frt-new summary::-webkit-details-marker{display:none}
 .frt-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;padding:0 20px 20px}
 .frt-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--frt-muted)}
 .frt-form label[hidden]{display:none}
@@ -200,3 +196,14 @@
 #view-wallet .frt-hero .frt-h1{color:#fff}#view-wallet .frt-hero .frt-lede{color:rgba(255,255,255,.86)}#view-wallet .frt-hero .frt-eyebrow{color:rgba(255,255,255,.76)}
 #view-wallet .frt-hero .frt-h1{margin:8px 0 10px}
 .one-store-note{margin:0 0 14px;padding:10px 14px;border:1px solid #d9e3dd;border-radius:10px;background:#f5f8f6;color:#173b32;font-size:14px}
+/* Add a custom routine: a plain section, and every choice a row of buttons. */
+.frt-new>h2{margin:0;padding:16px 20px 12px;font-size:16px;font-weight:700}
+.frt-form fieldset[hidden]{display:none}
+.frt-form fieldset.frt-pick{gap:8px}
+.frt-form [data-wide]{grid-column:1/-1}
+.frt-pick label{flex-direction:row;font-size:14px;font-weight:600;color:var(--frt-ink);cursor:pointer}
+.frt-pick input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0}
+.frt-pick span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #d6ddd9;border-radius:999px;background:#fff}
+.frt-pick input:checked+span{background:#173b32;border-color:#173b32;color:#fff}
+.frt-pick input:focus-visible+span{outline:2px solid #1a6b5c;outline-offset:2px}
+.frt-form label.frt-check{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--frt-ink)}.frt-form .frt-check input{flex:none;width:18px;height:18px;padding:0;margin:0}.frt-form .frt-check small{white-space:nowrap;font-weight:500;color:var(--frt-muted)}

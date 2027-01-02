@@ -623,7 +623,7 @@ footer a{color:var(--g500)}
 <link rel="stylesheet" href="fran-workspace.css?v=20270101-round3-4">
 <link rel="stylesheet" href="fran-readiness.css?v=618d4f9d9bc7-2">
 <link rel="stylesheet" href="fran-experience.css?v=a0ed93eb4cdb-2">
-<link rel="stylesheet" href="fran-concierge.css?v=20261231-plain-2">
+<link rel="stylesheet" href="fran-concierge.css?v=20270104-listb-1">
 <style id="fran-action-center-styles">
 .dashboard-outcome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin:2px 0 14px}
 .dashboard-outcome-head .doh-copy{max-width:700px}.dashboard-outcome-head .doh-eyebrow{display:block;font-size:10.5px;font-weight:800;letter-spacing:.75px;text-transform:uppercase;color:var(--coral);margin-bottom:6px}
@@ -895,7 +895,7 @@ footer a{color:var(--g500)}
           <span class="rb-lbl" id="qbo-win-label"></span>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <span class="close-chip hidden" id="qbo-close-chip"></span>
-            <select id="qbo-anchor" class="anchor-sel" aria-label="Reporting month (window ends here)"></select>
+            <select id="qbo-anchor" class="anchor-sel" aria-label="Reporting month (window ends here)" hidden></select><span class="wallet-month-step" id="qbo-anchor-step" role="group" aria-label="Reporting month"><button type="button" data-qbo-step="-1" aria-label="Earlier month">←</button><strong aria-live="polite"></strong><button type="button" data-qbo-step="1" aria-label="Later month">→</button></span>
             <div class="win-toggle" id="qbo-win">
               <button data-win="1">Month</button>
               <button data-win="3">Quarter</button>
@@ -919,7 +919,7 @@ footer a{color:var(--g500)}
     <div class="page" id="page-payroll">
       <div class="main-hdr"><h1>Payroll</h1></div>
       <div id="fw-payroll" class="fw"><p class="fw-loading">Loading payroll workspace…</p></div>
-      <details><summary>Existing Gusto connections</summary><div class="card" id="card-payroll">
+      <section class="payroll-gusto" hidden><div class="card" id="card-payroll">
         <h2>Gusto</h2>
         <p class="sub">Connect Gusto to see your last payroll run and year-to-date labor cost alongside your books.</p>
 
@@ -931,7 +931,7 @@ footer a{color:var(--g500)}
         </div>
         <p class="sub hidden" id="gusto-add-hint">Another location's payroll? Open the switcher at the top left and choose <strong>Add new wallet</strong>.</p>
         <div id="gusto-status" class="notice"></div>
-      </div></details>
+      </div></section>
     </div>
 
     <div class="page fw" id="page-readiness"><div class="main-hdr"><h1>Exit & finance readiness</h1></div><div id="fw-readiness-plan"></div></div>
@@ -1862,7 +1862,7 @@ function renderQboView(){
   document.querySelectorAll('#qbo-tabs .sub-tab').forEach(b=>b.classList.toggle('active', b.dataset.rpt===QBO_RPT));
   document.querySelectorAll('#qbo-fin-pills .sub-tab').forEach(b=>b.classList.toggle('active', b.dataset.fin===QBO_FIN));
   document.querySelectorAll('#qbo-win button').forEach(b=>b.classList.toggle('active', +b.dataset.win===QBO_WIN));
-  if(hasM){ $('qbo-win-label').textContent = winLabel(D.M, QBO_WIN); $('qbo-anchor').value = String(aEnd()); }
+  if(hasM){ $('qbo-win-label').textContent = winLabel(D.M, QBO_WIN); $('qbo-anchor').value = String(aEnd()); qboAnchorStep(); }
   // Trust chip: are the books closed through the month being viewed?
   const chip = $('qbo-close-chip');
   const closeDate = D.portfolio
@@ -2485,6 +2485,9 @@ document.querySelectorAll('#qbo-win button').forEach(b=>b.addEventListener('clic
   QBO_WIN = +b.dataset.win; renderQboView();
   try{ posthog.capture('books_window',{months:QBO_WIN}); }catch(_){}
 }));
+// The reporting month is stepped with two buttons. The old dropdown stays in the page, hidden, because the report code reads its value.
+function qboAnchorStep(){ const sel=$('qbo-anchor'), box=$('qbo-anchor-step'); if(!sel||!box) return; const i=sel.selectedIndex, o=sel.options; box.querySelector('strong').textContent=o[i]?o[i].textContent:''; box.querySelector('[data-qbo-step="-1"]').disabled=i<=0; box.querySelector('[data-qbo-step="1"]').disabled=i<0||i>=o.length-1; }
+document.querySelectorAll('[data-qbo-step]').forEach(b=>b.addEventListener('click',()=>{ const sel=$('qbo-anchor'), i=sel.selectedIndex+Number(b.dataset.qboStep); if(i<0||i>=sel.options.length) return; sel.selectedIndex=i; sel.dispatchEvent(new Event('change')); }));
 $('qbo-anchor').addEventListener('change', (e)=>{
   QBO_ANCHOR = +e.target.value; renderQboView();
   try{ posthog.capture('books_anchor',{month:(QBO_DATA&&QBO_DATA.M)?QBO_DATA.M.months[QBO_ANCHOR]:''}); }catch(_){}
@@ -3742,24 +3745,24 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <script src="fran-revenue.js?v=20261125-brand-1"></script>
 <script src="fran-billing.js?v=f51bb55e5066"></script>
 <script src="fran-experience.js?v=73ea0cdfd0f6-2"></script>
-<script src="fran-concierge.js?v=20270104-faults-5"></script>
+<script src="fran-concierge.js?v=20270104-listb-1"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-4"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270104-lista-2"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-folds-1"><script src="fran-service-commerce.js?v=20270104-lista-2"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20270104-lista-2"><script src="fran-spend-ledger.js?v=20270104-faults-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-4"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270104-faults-3"></script>
-<link rel="stylesheet" href="fran-portfolio.css?v=20270104-lista-2"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270104-lista-2"></script>
+<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-4"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270104-listb-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-listb-1"><script src="fran-service-commerce.js?v=20270104-lista-2"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20270104-lista-2"><script src="fran-spend-ledger.js?v=20270104-faults-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-4"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270104-faults-3"></script>
+<link rel="stylesheet" href="fran-portfolio.css?v=20270104-lista-2"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270104-listb-1"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-3"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
 <link rel="stylesheet" href="fran-sunday-review.css?v=20270101-first-2"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20270101-first-2"></script><script src="fran-sunday-review.js?v=20270101-first-4"></script><script src="fran-labor-agent.js?v=20270101-link-1"></script>
 <link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-2"><script src="fran-onboarding.js?v=20270104-guide-4"></script>
 <script src="fran-public.js?v=20270104-guide-4"></script>
 <script src="fran-setup.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-setup.css?v=20261002-6">
-<link rel="stylesheet" href="fran-ask.css?v=20270104-lista-2"><script src="fran-ask.js?v=20270104-lista-2"></script>
-<link rel="stylesheet" href="fran-conversations.css?v=20261002-2"><script src="fran-conversations.js?v=20261002-2"></script>
+<link rel="stylesheet" href="fran-ask.css?v=20270104-listb-1"><script src="fran-ask.js?v=20270104-listb-1"></script>
+<link rel="stylesheet" href="fran-conversations.css?v=20270104-listb-2"><script src="fran-conversations.js?v=20270104-listb-2"></script>
 <link rel="stylesheet" href="fran-hub.css?v=20270104-guide-5"><script src="fran-hub.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-bizplan.css?v=20270104-guide-5"><script src="fran-bizplan-core.js?v=20261005-journeys-1"></script><script src="fran-bizplan.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-details.css?v=20261010-4"><script src="fran-extract.js?v=20270104-guide-4"></script><script src="fran-details.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-journey.css?v=20270104-guide-5"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1-2"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
-<link rel="stylesheet" href="fran-routines.css?v=20270104-lista-2"><script src="fran-routines.js?v=20270104-lista-2"></script>
+<link rel="stylesheet" href="fran-routines.css?v=20270104-listb-2"><script src="fran-routines.js?v=20270104-listb-1"></script>
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-4"><script src="fran-profile.js?v=20270104-logins-1"></script>
 <link rel="stylesheet" href="fran-bills.css?v=20270104-bills-6"><script src="fran-bills.js?v=20270104-bills-6"></script>
 <link rel="stylesheet" href="fran-desk.css?v=20270104-lista-2"><script src="fran-desk.js?v=20270104-lista-2"></script>
@@ -3771,7 +3774,7 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <link rel="stylesheet" href="fran-store-team.css?v=20270104-logins-2"><script>window.FranStoreTeam.attach();</script>
 <link rel="stylesheet" href="fran-open.css?v=20261231-switch-2"><script src="fran-open.js?v=20261229-1"></script>
 <link rel="stylesheet" href="fran-plain.css?v=20261231-2"><script src="fran-plain.js?v=20270101-1"></script>
-<link rel="stylesheet" href="fran-store-first.css?v=20270104-folds-2"><script src="fran-store-first.js?v=20270104-guide-4"></script>
+<link rel="stylesheet" href="fran-store-first.css?v=20270104-listb-1"><script src="fran-store-first.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-menu.css?v=20270101-2"><script src="fran-menu.js?v=20270104-guide-5"></script>
 <link rel="stylesheet" href="fran-guide.css?v=20270104-guide-4"><script src="fran-guide.js?v=20270104-guide-4"></script>
 <script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20270104-guide-4"></script>

@@ -104,3 +104,4 @@
 @media(max-width:1100px){.sales-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-split{grid-template-columns:1fr}}
 @media(max-width:560px){.sales-tiles{grid-template-columns:1fr}.sales-tile strong{font-size:24px}.sales-bars{gap:2px;height:130px}.sales-bar b{font-size:9.5px}.sales-months .fw-table{overflow-x:auto}.sales-months table{min-width:460px}}
 #sales-history table{width:100%;max-width:760px;border-collapse:collapse}#sales-history :is(th,td){padding:10px 16px 10px 0;text-align:left;border-bottom:1px solid #e1e8e3;font-size:14px}#sales-history th{font-size:12px;font-weight:600;color:#586561}#sales-history :is(th,td):nth-child(3){text-align:right;font-variant-numeric:tabular-nums}#sales-history td:last-child{text-align:right;padding-right:0}
+.concierge-plain>h2{margin:0 0 10px;font-size:16px!important;font-weight:600;color:#173c3b}

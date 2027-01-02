@@ -519,7 +519,7 @@ async function returned(){const q=new URLSearchParams(location.search),r=q.get('
  if(!r||flag!=='accounting')return false;history.replaceState(null,'',location.pathname+location.hash)
  if((r==='connected'||r==='moved')&&await confirmBooks()){await say('<strong>✓ Books saved.</strong> QuickBooks is connected to '+E(loc.wallet.name)+'. On to the next one.');await runSlots(nextSlot('accounting')||nextSlot());return true}
  await say(QBO_RESULT[r]||QBO_RESULT.error);await runSlots('accounting');return true}
-async function slot(s){const n=loc.wallet.name,st=loc.wallet.state||'your state',pre=stage()==='preopening',payrollManual=actions()?.connectorHealth?.('payroll')?.state==='manual'
+async function slot(s){const n=loc.wallet.name,st=loc.wallet.state||'your state',pre=stage()==='preopening'
 const head=(t,why)=>say('<span class="fj-step">'+svg(s)+E(SLOTS[s].name)+'</span>'+t+(why?'<small class="fj-why">'+E(why)+'</small>':''))
 const W=WHY[pre?'preopening':'operating'][s]
 if(s==='entity'){
@@ -557,7 +557,7 @@ async function bankStep(){const s='banking',n=loc.wallet.name,pre=stage()==='pre
  if(c==='plaid')return connectFlow(s,'bank');if(c==='stmt'){const r=await uploadFlow(s,'Financial statements','Upload a recent bank statement');if(r==='next')await say('Connecting the account through Plaid keeps balances current. You can do that anytime from Finance.');return r}
  if(c==='no'){await say('You’ll need your formation documents and EIN to open one.'+(saved('entity')?'':' That’s why the company comes first.'));const d=await ask({choices:[{label:'Help me choose a bank',sub:'Prepares an editable request for you to review and send. Nothing is applied for.',value:'help',primary:true},{label:'I’ll open one myself',value:'diy'}]});if(d==='help')return leave(s,()=>journeyApi()?.draft?.('bank'));mark(s,'diy');return 'next'}
  return laterOrNext(s)}}
-async function slotRest(s){const n=loc.wallet.name,st=loc.wallet.state||'your state',pre=stage()==='preopening',payrollManual=actions()?.connectorHealth?.('payroll')?.state==='manual'
+async function slotRest(s){const n=loc.wallet.name,st=loc.wallet.state||'your state',pre=stage()==='preopening'
 const head=(t,why)=>say('<span class="fj-step">'+svg(s)+E(SLOTS[s].name)+'</span>'+t+(why?'<small class="fj-why">'+E(why)+'</small>':''))
 const W=WHY[pre?'preopening':'operating'][s]
 if(s==='accounting'){const qboLive=window.FRAN_HUB?.qboLive?.()!==false;await head('Who keeps the books for '+E(n)+'?',W)
@@ -566,8 +566,8 @@ if(s==='accounting'){const qboLive=window.FRAN_HUB?.qboLive?.()!==false;await he
  if(c==='inv')return inviteFlow(s,'accounting','accountant or bookkeeper');if(c==='up')return uploadFlow(s,'Financial statements','Upload a recent P&L')
  if(c==='none')return leave(s,help('books'));return laterOrNext(s)}
 if(s==='payroll'){await head(pre?'Will you have employees on payroll soon?':'How do you run payroll today?',W)
- const c=await ask({choices:[{label:'Gusto',sub:payrollManual?'Import a Gusto report now. Live connection isn’t enabled yet.':'Connect it, read-only',value:'gusto',primary:true,icon:'payroll'},{label:'Another provider',sub:'ADP, Paychex, Square, Toast…',value:'other'},{label:pre?'Not yet. Help me set it up':'I need a payroll provider',sub:'See FranWallet payroll options',value:'help'}],skip:{label:pre?'Later, before my first hire':'Later',value:'later'}})
- if(c==='gusto')return payrollManual?payrollFlow(s):connectFlow(s,'payroll')
+ const c=await ask({choices:[{label:'Gusto',sub:'Connect it, read-only',value:'gusto',primary:true,icon:'payroll'},{label:'Another provider',sub:'ADP, Paychex, Square, Toast…',value:'other'},{label:pre?'Not yet. Help me set it up':'I need a payroll provider',sub:'See FranWallet payroll options',value:'help'}],skip:{label:pre?'Later, before my first hire':'Later',value:'later'}})
+ if(c==='gusto')return connectFlow(s,'payroll')
  if(c==='other'){const d=await ask({choices:[{label:'Import a payroll report',sub:'Fran reads the dates and totals, or type them',value:'imp',primary:true},{label:'Invite my payroll provider',sub:'They add reports for you',value:'inv',icon:'people',tag:'Free'},{label:'Back',value:'back'}]});if(d==='imp')return payrollFlow(s);if(d==='inv')return inviteFlow(s,'payroll','payroll provider');return 'back'}
  if(c==='help')return leave(s,help('payroll'));return laterOrNext(s,pre?'for before your first hire':'')}
 if(s==='insurance'){await head('Is '+E(n)+' insured yet?',W)

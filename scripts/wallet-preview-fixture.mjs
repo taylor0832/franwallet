@@ -248,9 +248,22 @@ export function respond(fx, { method, path, query, body }) {
     if (fn === 'spend-ledger') return action === 'load' ? fx.ledger : { ok: true };
     if (fn === 'ramp') return { summary: null, businesses: [] };
     if (fn === 'plaid') return { ok: true, synced: 'preview' };
+    if (fn === 'gusto-mcp-sync') return gustoStatus(fx, process.env.GUSTO_PREVIEW);
     if (fn === 'gusto' || fn === 'qbo') return { production: true, can_connect: true };
     if (fn === 'routines') return { scope: { kind: 'store', wallet_id: fx.WALLET, name: fx.wallet.name, role: 'owner', stores: 1 }, stores: [{ id: fx.WALLET, name: fx.wallet.name }], now: new Date().toISOString(), timezone: 'America/Denver', routines: [], bundles: [], team: [], channels: { email: 'ready', slack: 'not_configured', sms: 'not_configured', reminders: 'enabled' }, automations: { items: [] } };
     return {};
   }
   return {};
+}
+
+/** The Gusto connection as the real function answers it. GUSTO_PREVIEW: none (the default), ok, lost, failed, late, setup, co or co-lost. */
+export function gustoStatus(fx, kind = 'none') {
+  const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString(), pay = ago(-144).slice(0, 10), stores = fx.wallets.filter((w) => !w.wallet_type || w.wallet_type === 'location');
+  const row = (w, i) => ({ wallet_id: w.id, company_uuid: 'company-' + i, enabled_at: ago(120), last_success_at: ago(40 - i / 6), last_error: null, connected: true, newest_payday: pay, ...(i ? {} : { lost: { connected: false, last_error: 'GUSTO_SIGN_IN_REQUIRED' }, 'co-lost': { connected: false }, failed: { last_error: 'GUSTO_HTTP_502' }, late: { last_success_at: ago(200) } }[kind]) });
+  const day = new Date();do day.setUTCDate(day.getUTCDate() + 1);while (![2, 4].includes(day.getUTCDay()));day.setUTCHours(13, 0, 0, 0);
+  const base = { status: 'active', sign_in_again: kind === 'lost', wallets: stores.map(({ id, name }) => ({ id, name, wallet_type: 'location' })), companies: stores.map((w, i) => ({ company_uuid: 'company-' + i, name: w.name + ' LLC', suggested_wallet_id: w.id })), stores: stores.map(row), shared: [], next_refresh: day.toISOString() };
+  if (kind === 'none') return { ...base, status: 'not_connected', companies: [], stores: [] };
+  if (kind === 'setup') return { ...base, stores: [] };
+  if (!kind.startsWith('co')) return base;
+  return { ...base, status: 'not_connected', wallets: [], companies: [], stores: [], shared: [{ managed_by: 'pa•••@example.test', status: 'active', stores: base.stores.map(({ company_uuid, ...s }, i) => ({ ...s, name: stores[i].name })) }] };
 }

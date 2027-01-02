@@ -3055,16 +3055,6 @@ async function renderGusto(){
     ul.innerHTML = '<li><div class="item-label"><span>Not connected yet. Link Gusto to see payroll at a glance.</span></div></li>';
     $('connect-gusto').classList.remove('hidden'); $('gusto-add-hint').classList.add('hidden');
     $('refresh-gusto').classList.add('hidden');
-    try{
-      const availability = await gustoCall({action:'status'});
-      if(renderEpoch!==WALLET_EPOCH)return;
-      $('connect-gusto').disabled = !availability.can_connect;
-      $('connect-gusto').textContent = availability.can_connect ? (availability.production?'Connect Gusto':'Connect Gusto test account') : 'Gusto connection not yet available';
-      if(!availability.production){
-        if(__pg) __pg.classList.add('hidden');
-        ul.innerHTML = '<li><div class="item-label"><span>Live Gusto connections are awaiting provider approval. Request payroll help in Marketplace in the meantime.</span></div></li>';
-      }
-    }catch(_){ /* The Connect action will report a temporary availability failure. */ }
     return;
   }
   $('connect-gusto').classList.add('hidden');
@@ -3121,17 +3111,8 @@ async function renderGusto(){
   });
   ul.innerHTML = `<li><details style="flex:1"><summary>Run detail by company</summary><ul class="checklist">${html}</ul></details></li>`;
 }
-$('connect-gusto').addEventListener('click', async ()=>{
-  if(needsWallet(gustoStatus)) return;
-  try{
-    const { authorize_url } = await gustoCall({action:'start'});
-    try{ posthog.capture('gusto_connect_started'); }catch(_){}
-    window.location.href = authorize_url;
-  }catch(e){
-    if(e.status===404 || e.status===503){ gustoStatus('Live payroll connections are not available yet. You can request payroll help in Marketplace.', 'err'); }
-    else gustoStatus('Could not start Gusto connection: '+e.message, 'err');
-  }
-});
+/* Connecting happens on one page for every store: /gusto-connect (fran-gusto.js). This card is the older connection. */
+$('connect-gusto').addEventListener('click', ()=>FranGusto.open());
 $('refresh-gusto').addEventListener('click', async ()=>{
   gustoStatus('Refreshing payroll…');
   try{ await gustoCall({action:'snapshot'}); await renderGusto(); gustoStatus('Payroll refreshed.'); renderOverview(); }
@@ -3745,17 +3726,18 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <script src="fran-concierge.js?v=20270104-faults-5"></script>
 <script src="fran-activation.js?v=1bda3a591b93"></script>
 <script src="fran-onboarding-email.js?v=20261223-wallet2"></script>
-<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-4"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270104-folds-2"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-folds-1"><script src="fran-service-commerce.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-2"><script src="fran-spend-ledger.js?v=20270104-faults-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-4"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270104-faults-3"></script>
-<link rel="stylesheet" href="fran-portfolio.css?v=20270104-faults-4"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270104-faults-4"></script>
+<script src="fran-plan-core.js?v=20270101-round3-3"></script><script src="fran-plan.js?v=20270101-round4-1"></script><script src="fran-navigation.js?v=20270105-gusto-2"></script><link rel="stylesheet" href="fran-plan.css?v=4f3758e73982-2"><script src="fran-design.js?v=20270101-menu-1"></script><link rel="stylesheet" href="fran-design.css?v=ae1f8d49ec7b"><script src="fran-partners.js?v=20270101-payroll-3"></script><script src="fran-sections.js?v=20270102-plain-1"></script><link rel="stylesheet" href="fran-sections.css?v=f36985d9fb89-2"><script src="fran-ecosystem.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-ecosystem.css?v=20261224-all-4"><script src="fran-sales-evidence.js?v=20261023-inspection-2"></script><script src="fran-wallet-model.js?v=20270102-plain-1"></script><script src="fran-store-labor.js?v=20270104-guide-4"></script><script src="fran-wallet-experience.js?v=20270105-gusto-1"></script><link rel="stylesheet" href="fran-wallet-experience.css?v=20270104-folds-1"><script src="fran-service-commerce.js?v=20270104-guide-4"></script><link rel="stylesheet" href="fran-service-commerce.css?v=20261109-handoff-2"><script src="fran-spend-ledger.js?v=20270104-faults-3"></script><link rel="stylesheet" href="fran-spend-ledger.css?v=20261224-all-4"><link rel="stylesheet" href="fran-health.css?v=20270104-faults-5"><script src="fran-health.js?v=20270105-gusto-1"></script>
+<link rel="stylesheet" href="fran-portfolio.css?v=20270104-faults-4"><script src="fran-portfolio-model.js?v=20261007-test-1"></script><script src="fran-portfolio.js?v=20270105-gusto-2"></script>
 <link rel="stylesheet" href="fran-payroll-agent.css?v=20260923-client-3"><script src="fran-payroll-agent.js?v=20261125-audit-1"></script>
+<style>.fgu{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border:1px solid #dce5df;border-radius:12px;background:#fff}.fgu p{margin:0;font-size:14px;line-height:1.5;flex:1 1 240px}.fgu.bad{border-color:#f0c4bd;background:#fff6f4}.fgu .wallet-button{min-height:44px;margin:0}#page-payroll.hub-hero-on .fgu.plain,#page-payroll:has(.payroll-connect-preview) .fgu.plain{display:none}</style><script src="fran-gusto.js?v=20270105-2"></script>
 <link rel="stylesheet" href="fran-sunday-review.css?v=20270101-first-2"><script src="fran-sunday-hours.js?v=20261230-sunday"></script><script src="fran-sunday-review-core.js?v=20270101-first-2"></script><script src="fran-sunday-review.js?v=20270101-first-4"></script><script src="fran-labor-agent.js?v=20270101-link-1"></script>
-<link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-2"><script src="fran-onboarding.js?v=20270104-guide-4"></script>
+<link rel="stylesheet" href="fran-onboarding.css?v=20261002-hub-2"><script src="fran-onboarding.js?v=20270105-gusto-1"></script>
 <script src="fran-public.js?v=20270104-guide-4"></script>
 <script src="fran-setup.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-setup.css?v=20261002-6">
 <link rel="stylesheet" href="fran-ask.css?v=20261224-all-4"><script src="fran-ask.js?v=20261224-all-3"></script>
 <link rel="stylesheet" href="fran-conversations.css?v=20261002-2"><script src="fran-conversations.js?v=20261002-2"></script>
-<link rel="stylesheet" href="fran-hub.css?v=20270104-guide-5"><script src="fran-hub.js?v=20270104-guide-4"></script>
+<link rel="stylesheet" href="fran-hub.css?v=20270104-guide-5"><script src="fran-hub.js?v=20270105-gusto-1"></script>
 <link rel="stylesheet" href="fran-bizplan.css?v=20270104-guide-5"><script src="fran-bizplan-core.js?v=20261005-journeys-1"></script><script src="fran-bizplan.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-details.css?v=20261010-4"><script src="fran-extract.js?v=20270104-guide-4"></script><script src="fran-details.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-journey.css?v=20270104-guide-5"><link rel="stylesheet" href="fran-invite.css?v=20261005-i1-2"><script src="fran-invite.js?v=20261125-audit-1"></script><script src="fran-drive.js?v=20261006-paged-1"></script>
@@ -3763,7 +3745,7 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <link rel="stylesheet" href="fran-profile.css?v=20261224-all-4"><script src="fran-profile.js?v=20270104-logins-1"></script>
 <link rel="stylesheet" href="fran-bills.css?v=20270104-bills-6"><script src="fran-bills.js?v=20270104-bills-6"></script>
 <link rel="stylesheet" href="fran-desk.css?v=20270101-bills-2"><script src="fran-desk.js?v=20270102-bills-4"></script>
-<link rel="stylesheet" href="fran-home.css?v=20270104-logins-3"><script src="fran-home.js?v=20270104-guide-4"></script>
+<link rel="stylesheet" href="fran-home.css?v=20270104-logins-3"><script src="fran-home.js?v=20270105-gusto-2"></script>
 <link rel="stylesheet" href="fran-work.css?v=20270102-work-2"><script src="fran-jobs.js?v=20270101-4"></script><script src="fran-work.js?v=20270102-work-2"></script>
 <link rel="stylesheet" href="fran-capital.css?v=20270101-15"><script src="fran-capital.js?v=20270104-faults-3"></script>
 <link rel="stylesheet" href="fran-year-plan.css?v=20270102-talk-6"><script src="fran-plan-kit.js?v=20270102-talk-6"></script><script src="fran-year-plan.js?v=20270102-talk-6"></script>
@@ -3774,7 +3756,7 @@ sb.auth.onAuthStateChange((evt, session)=>{ if(evt==='SIGNED_IN' || evt==='SIGNE
 <link rel="stylesheet" href="fran-store-first.css?v=20270104-folds-2"><script src="fran-store-first.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-menu.css?v=20270101-2"><script src="fran-menu.js?v=20270104-guide-5"></script>
 <link rel="stylesheet" href="fran-guide.css?v=20270104-guide-4"><script src="fran-guide.js?v=20270104-guide-4"></script>
-<script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20270104-guide-4"></script>
+<script src="fran-brands.js?v=20261226-signup-1"></script><script src="fran-journey.js?v=20270105-gusto-1"></script>
 <script src="fran-bloomfield-pilot.js?v=20261021-1"></script>
 <script src="fran-rehearsal-core.js?v=20261028-rehearsal-1"></script><script>if(new URLSearchParams(location.search).get('rehearsal')==='1')document.write('<script src="fran-formation-rehearsal.js?v=20261106-after-inc-1"><\/script>');</script>
 </body>

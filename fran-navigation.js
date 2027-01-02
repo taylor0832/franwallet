@@ -55,6 +55,8 @@ function land(){if(typeof ME==='undefined'||!ME?.id||typeof WALLETS==='undefined
  const own=WALLETS.filter(w=>!w.access_role&&!w.team_role),ownStores=own.filter(w=>!['management','holding'].includes(w.wallet_type));
  /* Grant-only access: the portfolio view only rolls up owned stores, so open a store they can see. */
  if(!own.length&&WALLETS.length&&(WALLET_ID==='all'||!WALLETS.some(w=>w.id===WALLET_ID)))WALLET_ID=WALLETS[0].id;
+ /* A page that sent someone away can name the view to come back to: one store's id, or all. Used once, so a later reload doesn't switch stores. */
+ try{const u=new URL(location.href),back=u.searchParams.get('store');if(back){u.searchParams.delete('store');history.replaceState(history.state,'',u);if(back==='all'?own.length>1:WALLETS.some(w=>w.id===back)){WALLET_ID=back;return}}}catch(_){}
  if(!fresh)return;
  const q=new URLSearchParams(location.search);if(DEEP.some(p=>q.has(p))||window.FranEntry?.routeContext?.(location.search,location.hash)?.kind!=='home')return;
  try{if(localStorage.getItem('fran-service-route'))return}catch(_){}

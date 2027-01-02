@@ -251,12 +251,11 @@ if(prior)window.switchTab=function(name,...args){const out=prior.call(this,name,
 
 /* Route the older entry points on each page to the same sheet, so every "get started" button behaves alike. */
 document.addEventListener('click',e=>{if(!owned())return
-const t=e.target.closest('.fran-empty-start [data-start], [data-wallet-setup], [data-payroll-connect], #fran-onboarding [data-source], #fran-onboarding [data-open-library]');if(!t)return
+const t=e.target.closest('.fran-empty-start [data-start], [data-wallet-setup], #fran-onboarding [data-source], #fran-onboarding [data-open-library]');if(!t)return
 let key=null
 if(t.matches('[data-open-library]')){e.preventDefault();e.stopImmediatePropagation();return openDirectory('connectors','home')}
 if(t.matches('[data-start]')){const page=t.closest('.page');key=ROUTE_AREA[page?.id?.replace('page-','')]}
 else if(t.matches('[data-wallet-setup]'))key=SETUP_AREA[t.dataset.walletSetup]
-else if(t.matches('[data-payroll-connect]'))key='payroll'
 else if(t.matches('[data-source]'))key=SOURCE_AREA[t.dataset.source]
 if(!key||!AREAS[key])return
 e.preventDefault();e.stopImmediatePropagation();openArea(key,'page_button')},true)

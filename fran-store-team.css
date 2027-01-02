@@ -14,4 +14,6 @@
 /* Pay by person */
 .fst-days{margin:10px 0 12px}.fst-wide{margin-top:6px}.fst-days,.fst-acts{display:flex;flex-wrap:wrap;gap:8px}.fst-days [aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}.fst-wide{width:100%;overflow-x:auto}.fst-wide th:not(:first-child),.fst-wide td{padding-left:14px}@media(max-width:480px){.fst-wide table{font-size:14.5px}.fst-wide th:not(:first-child),.fst-wide td{padding-left:8px}.fst-wide th[scope=col]{font-size:13px}}.fst-wide td,.fst-wide th[scope=col]{white-space:nowrap}.fst .fst-line{grid-column:1/-1}.fst-people li{flex-wrap:wrap}
 /* Someone on the store team only: the menu holds their pages and nothing else. */
-.store-team-only .sidebar .nav-item:not([data-page=home]):not([data-page=stores]):not([data-page=email]):not([data-page=today]),.store-team-only .sidebar .sb-caret,.store-team-only #sb-plan{display:none!important}.store-team-only #sb-ws{pointer-events:none}
+.store-team-only .sidebar .nav-item:not([data-page=home]):not([data-page=stores]):not([data-page=week]):not([data-page=email]):not([data-page=today]),.store-team-only .sidebar .sb-caret,.store-team-only #sb-plan{display:none!important}.store-team-only #sb-ws{pointer-events:none}
+/* Next week, to read only */
+.fst-plan{width:100%;border:1px solid #cbd8d5;border-radius:18px;padding:16px 20px;display:grid;gap:4px}.fst section>.fst-top{margin:8px 0 14px}.fst-top small{color:var(--soft);font-size:14px}.fst-top small.late{color:var(--rust)}

@@ -62,3 +62,50 @@ test('the new Today is not for a limited login: a saved page or ?view=now opens 
   const html = readFileSync(new URL('../wallet.html', import.meta.url), 'utf8');
   assert.ok(html.indexOf('fran-store-team.js') < html.indexOf('fran-work.js'));assert.ok(html.indexOf('FranStoreTeam.attach()') > html.indexOf('src="fran-home.js'));
 });
+
+// ---------- next week, to read only ----------
+const days = (pub, plan) => pub.map((h, i) => ({ date: '2027-01-0' + (4 + i), open: true, published_hours: h, planned_hours: plan[i] }));
+const week = (id, name, pub, plan, more = {}) => ({ wallet_id: id, name, status: 'draft', missing: [], goal_percent: 25, labor_shown: false, last_week: { start: '2026-12-28', end: '2027-01-02', sales: 5000, worked_hours: 88, scheduled_hours: 90, labor_percent: null, closed_dates: ['2027-01-01'], unapproved_entries: 1 },
+  next_week: { start: '2027-01-04', end: '2027-01-09', expected_sales: 9000, goal_hours: 110, planned_hours: plan && plan.reduce((a, b) => a + b, 0), published_hours: pub && pub.reduce((a, b) => a + b, 0), labor_percent: null, days: pub && plan ? days(pub, plan) : [] }, ...more });
+const six = (h) => Array(6).fill(h);
+test('next week starts with the store that needs the most, and says why', () => {
+  const ok = { status: 'approved' }, plan = { stores: [week('a', 'Alpha', six(18), six(18), ok), week('b', 'Crumbl — Beta', six(0), six(18)), week('c', 'Cedar', six(22), six(18), ok), week('d', 'Delta', [18, 18, 0, 18, 18, 18], six(18)), week('e', 'Elm', null, null, { status: 'missing', missing: ['There are not yet three full weeks of saved sales.'] })] };
+  const html = F.core.weekHtml({ plan });assert.match(html, /Start with Elm\.<\/b> There are not yet three full weeks/);assert.match(html, /Not complete<\/dd><small class="late">1 store not set yet/);assert.match(html, /1 store not read/);assert.doesNotMatch(html, /<dd>432</, 'hours totals never cover different stores');
+  assert.deepEqual([...html.matchAll(/data-st="week-open" data-id="(\w)"><b>/g)].map((m) => m[1]), ['e', 'b', 'd', 'c', 'a']);
+  for (const t of ['No plan yet', 'No shifts published', '1 open day without shifts', '24 hours over the plan', 'On plan']) assert.ok(html.includes(t), t);
+  assert.match(F.core.weekHtml({ plan: { stores: [plan.stores[0]] } }), /close to its plan/);
+});
+test('next week never shows an unread figure as zero, and a failed read says so', () => {
+  const html = F.core.weekHtml({ plan: { stores: [week('e', 'Elm', null, null)] } });assert.match(html, /Not read/);assert.doesNotMatch(html, /\$0|>0</);
+  assert.match(F.core.weekHtml({ plan: null }), /couldn’t be read just now/);assert.match(F.core.weekHtml({}), /Reading the plan/);
+});
+test('labor shows only where the server says it may, and nothing on the page can change or send the plan', () => {
+  const hidden = week('a', '<b>Alpha', six(18), six(18)), shown = { ...hidden, labor_shown: true, last_week: { ...hidden.last_week, labor_percent: 31 } }, page = (s) => F.core.weekHtml({ plan: { stores: [s] }, at: 'a' });
+  hidden.last_week.labor_percent = 31;assert.doesNotMatch(page(hidden), /31%|Labor/);assert.match(page(shown), /31% of sales/);assert.match(page(shown), /Goal 25%/);
+  for (const html of [page(shown), F.core.weekHtml({ plan: { stores: [shown] } })]) { assert.doesNotMatch(html, /<select|<details|<input|<textarea|<form|<b>Alpha<|<b>Alpha<\/h1/);assert.doesNotMatch([...html.matchAll(/data-st="([^"]+)"/g)].map((m) => m[1]).filter((a) => !['week', 'week-open'].includes(a)).join(), /./); }
+  assert.match(page(shown), /1 timesheet entry isn’t approved/);assert.match(page(shown), /Closed Jan 1/);
+});
+test('a store still waiting for a choice says so, and its first option isn’t treated as the plan to match', () => {
+  const s = week('a', 'Alpha', six(22), six(18), { status: 'waiting', missing: ['Someone still has to choose the hours for this week.'] }), html = F.core.weekHtml({ plan: { stores: [s] }, at: 'a' });
+  assert.match(html, /Waiting for an answer/);assert.match(html, /The owner still has to choose the hours for this week\. Leave the schedule as it is/);assert.doesNotMatch(html, /over the plan|Planned hours/);
+  delete s.goal_percent;delete s.next_week.goal_hours;delete s.next_week.labor_percent;delete s.last_week.labor_percent;assert.doesNotMatch(F.core.weekHtml({ plan: { stores: [s] }, at: 'a' }), /undefined|Goal|Labor/);
+});
+test('planned hours the server holds back read as not set, never as a failed read or as zero', () => {
+  const held = (pub) => { const s = week('a', 'Alpha', six(pub), six(18), { status: 'waiting', missing: ['Someone still has to choose the hours for this week.'] });s.next_week.planned_hours = null;for (const d of s.next_week.days) d.planned_hours = null;return s; };
+  const list = F.core.weekHtml({ plan: { stores: [held(20)] } }), one = F.core.weekHtml({ plan: { stores: [held(20)] }, at: 'a' });
+  for (const html of [list, one]) { assert.match(html, /Waiting for an answer/);assert.match(html, /Not set/);assert.doesNotMatch(html, /Not read|No plan yet|null|close to its plan/); }
+  const bare = F.core.weekHtml({ plan: { stores: [held(0)] } });assert.match(bare, /Nothing is published in When I Work yet\. The owner still has to choose/);assert.doesNotMatch(bare, /The plan is|The suggestion is/);
+});
+test('hours nobody has approved are called suggested, and only an approved plan asks for a change to the schedule', () => {
+  const page = (pub, status, more = {}) => F.core.weekHtml({ plan: { stores: [week('a', 'Alpha', six(pub), six(18), { status, ...more })] }, at: 'a' });
+  assert.match(page(22, 'approved'), /24 hours over the plan.*Take 24 hours off the schedule in When I Work/s);assert.match(page(16, 'approved'), /Add 12 hours to the schedule/);assert.match(page(18, 'approved'), /On plan.*, approved.*Planned hours/s);
+  const draft = page(22, 'draft');assert.match(draft, /24 hours over the suggestion.*hasn’t approved it yet, so leave the schedule as it is/s);assert.match(draft, /not approved yet.*Suggested hours/s);assert.doesNotMatch(draft, /Take |Planned hours|the plan/);
+  const list = F.core.weekHtml({ plan: { stores: [week('a', 'Alpha', six(22), six(18))] } });assert.doesNotMatch(list, /Start with|class="late"/);assert.match(list, /aren’t final until the owner approves/);
+  assert.match(F.core.weekHtml({ plan: { stores: [week('a', 'Alpha', six(18), six(18))] } }), /close to what’s suggested/);
+});
+test('a store whose labor is held back says so beside stores that show it, and a week still running isn’t called last week', () => {
+  const a = week('a', 'Alpha', six(18), six(18)), b = week('b', 'Beta', six(18), six(18), { labor_shown: true }), note = /share of sales isn’t shown for this store/, at = (id, stores, today) => F.core.weekHtml({ plan: { stores }, at: id, today });
+  assert.match(at('a', [a, b]), note);assert.doesNotMatch(at('b', [a, b]), note);assert.doesNotMatch(at('a', [a]), note, 'nobody is told about labor they were never given');
+  const running = at('a', [a], '2027-01-02');assert.match(running, /This week, Dec 28 to Jan 2.*show here once the week is over\. 90 hours are scheduled/s);assert.doesNotMatch(running, /Last week|Worked hours<|Not saved/);
+  assert.match(at('a', [a], '2027-01-03'), /Last week, Dec 28 to Jan 2.*Worked hours/s);
+});

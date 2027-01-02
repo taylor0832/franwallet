@@ -23,5 +23,5 @@ test('company setup still lives in the panel the focus rule names', () => {
 
 test('Home keeps an unfinished company as the next step instead of counting it as saved', () => {
   assert.match(fs.readFileSync('fran-incorporate.js', 'utf8'), /publishStatus\(\{[^}]*unfinished/);
-  assert.match(fs.readFileSync('fran-journey.js', 'utf8'), /slot==='entity'&&companyOpen\(\)\)return false/);
+  assert.match(fs.readFileSync('fran-journey.js', 'utf8'), /slot==='entity'&&store\(\)\.slots\?\.entity!=='diy'&&companyOpen\(\)\)return false/);
 });

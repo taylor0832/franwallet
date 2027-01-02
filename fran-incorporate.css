@@ -1,5 +1,5 @@
 /* Incorporate · FranWallet evergreen, burnt-orange actions, DM Sans (DESIGN.md). Scoped to .finc. */
-.finc{--finc-evergreen:#164f43;--finc-ink:#173b32;--finc-muted:#566b63;--finc-action:#a94425;--finc-action-hover:#90371e;--finc-line:#dce5df;--finc-field:#b8cabe;--finc-canvas:#f5f7f4;--finc-tint:#edf3ef;--finc-tint-text:#3d6555;--finc-attn:#fff2e8;--finc-attn-text:#9e492c;--finc-error:#a34226;--finc-focus:#298783;
+.finc{--finc-evergreen:#164f43;--finc-ink:#173b32;--finc-muted:#566b63;--finc-action:#c2410c;--finc-action-hover:#9a3412;--finc-line:#dce5df;--finc-field:#b8cabe;--finc-canvas:#f5f7f4;--finc-tint:#edf3ef;--finc-tint-text:#3d6555;--finc-attn:#fff2e8;--finc-attn-text:#c2410c;--finc-error:#c2410c;--finc-focus:#298783;
  display:block;container-type:inline-size;margin:0 0 28px;padding:28px;background:#fff;border:1px solid var(--finc-line);border-radius:12px;color:var(--finc-ink);font-family:'DM Sans',system-ui,sans-serif;font-size:14px;line-height:1.65}
 .finc *{box-sizing:border-box}
 .finc p{margin:6px 0 12px;max-width:68ch}
@@ -34,13 +34,13 @@
 .finc-steps ol{display:flex;gap:6px;margin:0;padding:0;list-style:none}
 .finc-steps li{flex:1;min-width:0}
 .finc-steps button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 6px 10px;background:none;border:0;border-bottom:3px solid var(--finc-line);font:inherit;font-size:13px;font-weight:600;color:var(--finc-muted);cursor:pointer;text-align:left}
-.finc-steps button small{display:block;font-weight:500;font-size:11px;color:var(--finc-attn-text)}
+.finc-steps button small{display:block;font-weight:500;font-size:11px;color:#9a3412}
 .finc-dot{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--finc-field);font-size:12px}
 .finc-steps .is-done button{color:var(--finc-ink);border-bottom-color:var(--finc-evergreen)}
 .finc-steps .is-done .finc-dot{background:var(--finc-evergreen);border-color:var(--finc-evergreen);color:#fff}
 .finc-steps .is-open button{border-bottom-color:#e3b9a4}
 .finc-steps .is-current button{color:var(--finc-ink);border-bottom-color:var(--finc-action)}
-.finc-steps .is-current .finc-dot{border-color:var(--finc-action);color:var(--finc-action)}
+.finc-steps .is-current .finc-dot{border-color:var(--finc-action);color:#9a3412}
 
 /* Layout: form + live company card */
 .finc-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}
@@ -63,7 +63,7 @@
 .finc-field small,.finc-hint{font-size:12px;color:var(--finc-muted);line-height:1.5;margin:0 0 4px}
 .finc input[type=text],.finc input[type=number],.finc select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--finc-field);border-radius:8px;background:#fff;color:var(--finc-ink);font:inherit;font-size:15px}
 .finc [aria-invalid=true]{border-color:var(--finc-error)!important;box-shadow:0 0 0 1px var(--finc-error)}
-.finc-error{margin:2px 0 0!important;color:var(--finc-error);font-size:13px;font-weight:500}
+.finc-error{margin:2px 0 0!important;color:#9a3412;font-size:13px;font-weight:500}
 .finc-name-row{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px}
 .finc-preview{margin:-8px 0 16px!important;font-size:13px;color:var(--finc-muted)}
 .finc-choices{border:0;padding:0;margin:0 0 18px;display:grid;gap:8px}
@@ -73,7 +73,7 @@
 .finc-choice input{margin-top:4px;width:18px;height:18px;accent-color:var(--finc-evergreen);flex:none}
 .finc-choice strong{display:block;font-weight:600}
 .finc-choice small{display:block;color:var(--finc-muted);font-size:13px;line-height:1.5}
-.finc-tag{font-style:normal;font-size:11px;font-weight:600;color:var(--finc-attn-text);background:var(--finc-attn);padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:1px}
+.finc-tag{font-style:normal;font-size:11px;font-weight:600;color:#9a3412;background:var(--finc-attn);padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:1px}
 .finc-check{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;cursor:pointer}
 .finc-check input{width:18px;height:18px;margin-top:3px;accent-color:var(--finc-evergreen);flex:none}
 
@@ -86,7 +86,7 @@
 .finc-pct-wrap span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--finc-muted)}
 .finc-owner .finc-link{min-height:44px}
 .finc-add{margin:0 0 12px}
-.finc-total{font-weight:600;color:var(--finc-muted)}.finc-total.is-ok{color:var(--finc-evergreen)}.finc-total.is-warn{color:var(--finc-attn-text)}
+.finc-total{font-weight:600;color:var(--finc-muted)}.finc-total.is-ok{color:var(--finc-evergreen)}.finc-total.is-warn{color:#9a3412}
 
 /* Taxes and addresses */
 .finc-default{padding:14px 16px;margin:0 0 18px;background:var(--finc-canvas);border:1px solid var(--finc-line);border-radius:10px}
@@ -102,11 +102,11 @@
 .finc-rv dl{margin:4px 0 0;display:grid;gap:6px}
 .finc-rv dl div{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px}
 .finc-rv dt{color:var(--finc-muted)}.finc-rv dd{margin:0;font-weight:500;word-break:break-word}
-.finc-need{color:var(--finc-attn-text);font-weight:600}
-.finc-gaps{padding:14px 16px;margin:0 0 6px;background:var(--finc-attn);border-radius:10px;color:var(--finc-attn-text)}
+.finc-need{color:#9a3412;font-weight:600}
+.finc-gaps{padding:14px 16px;margin:0 0 6px;background:var(--finc-attn);border-radius:10px;color:#9a3412}
 .finc-gaps p{margin:0 0 4px!important}.finc-gaps ul{margin:0;padding-left:18px}
-.finc-gaps .finc-link{color:var(--finc-attn-text);padding:2px 0}
-.finc-alert{padding:12px 14px;margin:0 0 12px;background:var(--finc-attn);border-radius:10px;color:var(--finc-attn-text)}
+.finc-gaps .finc-link{color:#9a3412;padding:2px 0}
+.finc-alert{padding:12px 14px;margin:0 0 12px;background:var(--finc-attn);border-radius:10px;color:#9a3412}
 .finc-costs{width:100%;border-collapse:collapse;font-size:13px}
 .finc-costs th,.finc-costs td{padding:8px 0;border-bottom:1px solid var(--finc-line);text-align:left;font-weight:500}
 .finc-costs td{text-align:right;color:var(--finc-muted)}
@@ -126,7 +126,7 @@
 /* Pills, actions, status */
 .finc-pill{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:.02em;background:var(--finc-tint);color:var(--finc-tint-text);white-space:nowrap;vertical-align:1px}
 .finc-pill.is-ok{background:var(--finc-evergreen);color:#fff}
-.finc-pill.is-attn{background:var(--finc-attn);color:var(--finc-attn-text)}
+.finc-pill.is-attn{background:var(--finc-attn);color:#9a3412}
 .finc-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 4px}
 .finc-actions .btn-primary{background:var(--finc-action);border-color:var(--finc-action);color:#fff;min-height:44px}
 .finc-actions .btn-primary:hover:not(:disabled){background:var(--finc-action-hover)}
@@ -135,9 +135,9 @@
 .finc-link{background:none;border:0;padding:4px 0;color:var(--finc-evergreen);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .finc-status{min-height:1.5em;margin:10px 0 0!important;font-size:13px;color:var(--finc-tint-text)}
 .finc-status:empty{margin:0!important}
-.finc-status.is-error{color:var(--finc-error);font-weight:500}
+.finc-status.is-error{color:#9a3412;font-weight:500}
 .finc-summary{padding:14px 16px;margin:0 0 18px;border:2px solid var(--finc-error);border-radius:10px}
-.finc-summary:focus{outline:none}.finc-summary ul{margin:6px 0 0;padding-left:18px}.finc-summary a{color:var(--finc-error)}
+.finc-summary:focus{outline:none}.finc-summary ul{margin:6px 0 0;padding-left:18px}.finc-summary a{color:#9a3412}
 .finc-main[aria-busy=true] button{pointer-events:none;opacity:.7}
 
 @media (max-width:600px){.finc{padding:20px 16px}}
@@ -173,8 +173,8 @@
 #finc-home p{margin:0 0 12px;color:#e4eee8;font-size:14px;line-height:1.55;max-width:62ch}
 .finc-home-bar{height:6px;max-width:360px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}
 .finc-home-bar i{display:block;height:100%;background:#fff;border-radius:3px}
-.finc-home-go{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:8px;background:#a94425;color:#fff;font:600 15px/1 'DM Sans',system-ui,sans-serif;cursor:pointer}
-.finc-home-go:hover{background:#90371e}
+.finc-home-go{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:8px;background:#c2410c;color:#fff;font:600 15px/1 'DM Sans',system-ui,sans-serif;cursor:pointer}
+.finc-home-go:hover{background:#9a3412}
 .finc-home-go:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 /* The entity record that follows the setup (styles carried over from the retired fran-formation.css). */
@@ -208,7 +208,7 @@
 .finc-price{margin:0 0 18px;padding:12px 14px;background:var(--finc-tint);border:1px solid var(--finc-line);border-radius:10px;color:var(--finc-ink)}
 .finc-price b{display:block;font-size:16px;font-weight:600}
 .finc-price span{font-size:13px;color:var(--finc-muted)}
-.finc-price.is-closed{background:var(--finc-attn)}.finc-price.is-closed :is(b,span){color:var(--finc-attn-text)}
+.finc-price.is-closed{background:var(--finc-attn)}.finc-price.is-closed :is(b,span){color:#9a3412}
 .finc-gaps li{margin:4px 0}.finc .finc-use{min-height:36px;padding:6px 12px;margin-left:8px;font-size:13px}
 .finc-fold>summary{cursor:pointer;font-size:15px;font-weight:600;min-height:32px}
 .finc-more{display:flex;flex-wrap:wrap;gap:4px 20px}
@@ -271,7 +271,7 @@
 .finc-road .is-later{align-items:start;padding:5px 0}.finc-road .is-later .finc-tick{border-style:dashed;margin-top:3px}
 .finc-tick{display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--finc-field);border-radius:50%;font-size:11px;font-weight:700;color:#fff}
 .finc-road .is-done .finc-tick{background:var(--finc-evergreen);border-color:var(--finc-evergreen)}
-.finc-road .is-now{font-weight:600}.finc-road .is-now .finc-tick{border-color:var(--finc-action)}.finc-road .is-now small{color:var(--finc-attn-text)}
+.finc-road .is-now{font-weight:600}.finc-road .is-now .finc-tick{border-color:var(--finc-action)}.finc-road .is-now small{color:#9a3412}
 .finc-receipt dl{display:grid;gap:8px;margin:8px 0 0}
 .finc-receipt dl div{display:flex;justify-content:space-between;gap:18px}
 .finc-receipt dt{color:var(--finc-muted)}.finc-receipt dd{margin:0;text-align:right;overflow-wrap:anywhere}

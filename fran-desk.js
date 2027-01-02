@@ -298,7 +298,7 @@ function emailHtml(ui) {
 }
 // ---------- the work list: business email and plain to-dos as one list, each given to a person by name ----------
 const WORK = [['fresh', 'New'], ['open', 'To do'], ['given', 'Handed off'], ['waiting', 'Waiting on others'], ['stores', 'Stores']], REST = [['projects', 'Projects'], ['quiet', 'No action needed'], ['done', 'Done this week']];
-const HUE = ['#0A3D3D', '#2F6690', '#A94425', '#6B4E8A', '#7A5C1E', '#3E6B4F'];
+const HUE = ['#0A3D3D', '#2F6690', '#c2410c', '#6B4E8A', '#7A5C1E', '#3E6B4F'];
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const face = (b, id) => { const i = b.names.findIndex((n) => n.id === id), n = b.names[i];return n ? `<span class="fdk-face" style="--c:${HUE[i % HUE.length]}" aria-hidden="true">${E(n.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span>` : ''; };
 /** Email nobody has dealt with yet. A server that doesn't know the difference keeps one list. */

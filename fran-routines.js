@@ -22,7 +22,7 @@ const dueLabel = (ms) => fmt(ms, { weekday: 'short' }) + ' ' + timeLabel(ms);
 const rel = (ms, now) => { const d = Math.round((ms - now) / 60000); if (Math.abs(d) < 60) return d >= 0 ? 'in ' + d + ' min' : d * -1 + ' min ago'; const h = Math.round(d / 60); if (Math.abs(h) < 24) return h >= 0 ? 'in ' + h + ' h' : -h + ' h ago'; return fmt(ms, { month: 'short', day: 'numeric' }); };
 const remindLabel = (m) => m === 0 ? 'Reminder at due time' : m < 60 ? 'Reminder ' + m + ' min before' : m < 1440 ? 'Reminder ' + Math.round(m / 60) + ' h before' : 'Reminder ' + Math.round(m / 1440) + ' day' + (m >= 2880 ? 's' : '') + ' before';
 const initials = (n) => String(n || '?').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
-const AVATAR = ['#1a6b5c', '#a94425', '#7c5cff', '#3b82f6', '#2f8a64', '#b7791f'];
+const AVATAR = ['#1a6b5c', '#c2410c', '#7c5cff', '#3b82f6', '#2f8a64', '#b7791f'];
 const avatarColor = (n) => AVATAR[[...String(n || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR.length];
 
 // ---------- data ----------

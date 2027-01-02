@@ -2090,6 +2090,7 @@ body.demo-active .main{padding-top:104px}
 #s-landing .fw-simple-copy>p{color:#566b63}
 #s-landing .fw-start{background:#a94425;color:#fff;border-radius:12px;font-size:17px;font-weight:700;padding:16px 26px}
 #s-landing .fw-start:hover{background:#8f3719}
+#s-landing .fw-two{display:flex;flex-wrap:wrap;gap:16px}#s-landing .fw-two>div{display:grid;gap:8px;justify-items:start}#s-landing .fw-two strong{color:#173b32;font-size:16px}#s-landing .land-final-cta .fw-two{justify-content:center;margin-top:20px}#s-landing .land-final-cta .fw-two strong{color:#fff}@media(max-width:760px){#s-landing .fw-two>div{width:100%}}
 #s-landing .fw-simple-copy .fw-start-note,#s-landing .fw-start-note{color:#566b63;font-size:14px}
 #s-landing .fw-quiet-link{color:#164f43;font-size:15px;font-weight:600}
 #s-landing .fw-simple-section h2{color:#173b32}
@@ -2144,8 +2145,11 @@ body.demo-active .main{padding-top:104px}
     <div class="fw-simple-copy">
       <h1 id="fw-start-title">One Wallet for your franchise.</h1>
       <p>See each store’s cash, books, payroll and company papers in one place, with the next step already drafted for you.</p>
-      <a class="fw-start" href="/assess/?journey=launch&amp;source=website">Get my free launch plan</a>
-      <p class="fw-start-note">No account or card needed for your assessment.</p>
+      <div class="fw-two">
+        <div><strong>Opening a store?</strong><a class="fw-start" href="/assess/?journey=launch&amp;source=website">Get my free launch plan</a></div>
+        <div><strong>Already open?</strong><a class="fw-start" href="/assess/?journey=operate&amp;source=website">Get my operating check</a></div>
+      </div>
+      <p class="fw-start-note">Both are free. No account or card needed for your assessment.</p>
       <a class="fw-quiet-link" href="/wallet">Open a free Wallet</a>
     </div>
     <figure class="fw-shot">
@@ -2328,7 +2332,10 @@ body.demo-active .main{padding-top:104px}
   <section class="fw-discovery" aria-labelledby="franchise-services-heading"><h2 id="franchise-services-heading">Franchise services for the stage you are in.</h2><p>Start with entity setup, understand your accounting, or organize records for the next decision. FranWallet software and professional services have separate scope and pricing.</p><div class="fw-cards"><a class="fw-card" href="/franchise-entity-setup/"><h3>Entity setup and incorporation</h3><p>Organize formation information, EIN records and the steps toward opening.</p><span class="fw-card-link">Explore</span></a><a class="fw-card" href="/franchise-accounting/"><h3>Accounting and bookkeeping</h3><p>Review financial reports and understand separately scoped accounting support.</p><span class="fw-card-link">Explore</span></a><a class="fw-card" href="/franchise-services/"><h3>Franchise services</h3><p>Find the right next step for company setup, payroll, documents and debt.</p><span class="fw-card-link">Explore</span></a><a class="fw-card" href="/franchise-debt-tracking/"><h3>Debt and loan records</h3><p>Keep recorded balances, payments and statement dates with the location.</p><span class="fw-card-link">Explore</span></a><a class="fw-card" href="/franchise-data-room/"><h3>Buyer and lender documents</h3><p>Prepare the information for your next professional conversation.</p><span class="fw-card-link">Explore</span></a><a class="fw-card" href="/franchising/"><h3>Franchising resources</h3><p>Find practical guides for buying, setting up and running a franchise.</p><span class="fw-card-link">Explore</span></a></div><a href="/insights/">Read the franchise insights</a></section>
   <div class="land-final-cta">
     <h2>Ready to get started?</h2>
-    <a class="fw-start" href="/assess/?journey=launch">Get my free launch plan</a>
+    <div class="fw-two">
+      <div><strong>Opening a store?</strong><a class="fw-start" href="/assess/?journey=launch">Get my free launch plan</a></div>
+      <div><strong>Already open?</strong><a class="fw-start" href="/assess/?journey=operate">Get my operating check</a></div>
+    </div>
   </div>
 
   <!-- FOOTER -->
@@ -6404,7 +6411,8 @@ window.go = function(id){
 };
 window.addEventListener('popstate', (e)=>{
   const id = (e.state && e.state.screen) || (window.location.hash ? window.location.hash.slice(1) : 's-landing');
-  if(document.getElementById(id)){
+  /* A link to a part of this page, such as Pricing, is not a screen of its own. Treating it as one left the page blank. */
+  if(document.getElementById(id)?.classList.contains('screen')){
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     window.scrollTo(0,0);
@@ -7548,7 +7556,7 @@ document.addEventListener('DOMContentLoaded',()=>{ setTimeout(startScarcityTicke
 </div>
 
 <script src="fran-experience.js"></script>
-<script src="fran-public.js?v=20270101-light-2"></script>
+<script src="fran-public.js?v=20270104-guide-4"></script>
 <link rel="stylesheet" href="fran-landing.css?v=20261004-l2"><script src="fran-landing.js?v=20270101-light-2"></script>
 <link rel="stylesheet" href="fran-showcase.css?v=20261004-s1"><script src="fran-showcase.js?v=20261004-s1"></script>
 </body>

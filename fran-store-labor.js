@@ -60,7 +60,7 @@ async function load(state){
  const tell=(status,labor)=>{if(mine!==ticket)return;state.labor=labor;state.laborStatus=status;root.dispatchEvent(new CustomEvent('fran:store-labor',{detail:state}));};
  state.laborStatus='loading';let timer;
  try{const labor=await Promise.race([root.FranLaborAgent.api('store_labor',{wallet_id:state.wallet.id}),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('The current records took too long to load.')),30000);})]);
-  if(mine!==ticket||labor.wallet_id!==state.wallet.id)return;if(!useful(labor))return tell('none',null);apply(state,labor);state.payPeople={};tell('ready',labor);
+  if(mine!==ticket)return;if(labor?.wallet_id!==state.wallet.id)return tell('failed',null);if(!useful(labor))return tell('none',null);apply(state,labor);state.payPeople={};tell('ready',labor);
  }catch(_){tell('failed',null);}finally{clearTimeout(timer);}
 }
 root.addEventListener?.('fran:location',e=>{load(e.detail);});

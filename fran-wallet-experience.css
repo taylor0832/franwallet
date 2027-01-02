@@ -144,6 +144,7 @@ body.wallet-refined #page-insurance>.main-hdr{display:none!important}
 .wallet-labor-awaiting strong{font-size:14px}
 .wallet-labor-awaiting p{margin:5px 0 12px;font-size:12px}
 .wallet-labor-awaiting button,.wallet-labor-goal button{border:0;background:none;color:#164f43;font:inherit;font-weight:700;cursor:pointer;padding:5px 0}
+.wallet-labor-awaiting .btn-primary{padding:11px 20px;border-radius:10px;background:var(--wl-action,#a84424);color:#fff}
 .wallet-labor-goal{border-top:1px solid #d9e4dc;margin-top:16px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#365b49}
 @media(max-width:600px){.wallet-labor-progress{padding:16px}.wallet-labor-progress>header{display:block}.wallet-labor-progress>header>div:last-child{text-align:left;margin-top:14px}.wallet-labor-history{gap:5px}.wallet-labor-history article{padding:10px}.wallet-labor-history strong{font-size:19px}.wallet-labor-history small{font-size:10px}}
 

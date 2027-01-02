@@ -45,7 +45,7 @@
 .hub-btn.primary:hover{background:#923a1f}
 .hub-link{margin-top:8px;padding:6px 0;border:0;background:none;color:var(--ev);font-weight:600!important;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9fbbae}
 .hub-trust{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
-.hub-trust summary{cursor:pointer;font-weight:600;color:var(--ev);padding:4px 0}
+.hub-trust h3{font-size:15px;font-weight:600;color:var(--ink);margin:0}
 .hub-trust dl{display:grid;gap:8px;margin:8px 0 0}.hub-trust dl div{display:grid;grid-template-columns:110px 1fr;gap:12px}
 .hub-trust dt{font-weight:600;color:var(--ink)}.hub-trust dd{margin:0;color:var(--mut)}
 .hub-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--line);background:var(--canvas)}

@@ -64,7 +64,7 @@ function payrollCard(now, run = null) {
   const plan = { act: 'Plan next week', go: { attr: 'data-la-open' } }, one = (v) => String(Math.round(v * 10) / 10);
   if (now.connect) return { label: 'Labor and payroll', figure: 'Not connected', words: true, need: 'Connect payroll to see each week’s labor next to its sales. Fran reads payroll. It never runs or changes it.', act: 'Connect payroll', go: { attr: 'data-payroll-connect' } };
   if (now.loading) return { label: 'Labor last week', figure: 'Reading it now', words: true, calm: 'Sales, hours and payroll are loading.', ...plan };
-  const label = now.why ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
+  const label = now.why || now.older ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
   // No sales to compare with yet, but a report is on file: show what that pay run cost.
   if (now.percent === null && run) return { label: `Labor cost, pay run of ${nice(run.date)}`, figure: money(run.cost), note: 'Wages, employer taxes and benefits, from the report you added.', calm: 'It shows as a share of sales once your sales are in too.', act: 'See my pay runs', go: { click: '#payroll-tabs [data-workspace="runs"]' } };
   if (now.percent === null) return { label, figure: 'Not ready yet', words: true, need: now.why || 'This week is waiting for its sales and hours.', ...plan };

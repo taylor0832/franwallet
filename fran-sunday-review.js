@@ -21,7 +21,7 @@
   const shift = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   // The operator's own calendar day: Sunday evening in the US is already Monday in UTC.
   const today = () => { const n = new Date(); return [n.getFullYear(), String(n.getMonth() + 1).padStart(2, "0"), String(n.getDate()).padStart(2, "0")].join("-"); };
-  const nextMonday = () => shift(today(), (8 - new Date().getDay()) % 7 || 7), isOver = (start) => shift(start, 6) < today();
+  const nextMonday = () => shift(today(), (8 - new Date().getDay()) % 7 || 7), isOver = (start) => shift(start, 5) < today();
   const agent = () => window.FranLaborAgent, find = (id) => whole.stores.find((s) => s.wallet_id === id), plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"), of = (id) => (choice[id] ??= { sales: null, pace: {} });
   const when = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not read yet"), signed = (v) => (Math.abs(v) < 0.05 ? "same" : (v > 0 ? "+" : "−") + H(Math.abs(v))), off = () => (busy ? " disabled" : "");
   const draft = (s) => C.draftOf(s, of(s.wallet_id)), problem = (key) => (errors[key] ? '<p class="sr-error" role="alert">' + E(plainly(errors[key])) + "</p>" : ""), sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -118,10 +118,10 @@
     return open + head + (d.reasons.length ? '<p class="sr-reason">' + E(d.reasons.join(" ")) + "</p>" : "") + options + (d.days ? strip(s, d) : "") + notes.map((n) => '<p class="sr-note">' + E(n) + "</p>").join("") + (actions ? '<div class="sr-actions">' + actions + "</div>" : "") + why + problem(s.wallet_id) + "</section>";
   }
   function hoursStep(groups) {
-    const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0;
+    const total = data.stores.length, done = groups.find((g) => g.key === "approved")?.stores.length || 0, lead = groups.find((g) => TEXT[g.key][2] || g.key === "waiting")?.key, look = (g) => '<button class="btn ' + (g.key === lead ? "btn-primary" : "btn-ghost") + '"';
     return step(3, "Hours, day by day", done === total ? "Every store is approved." : done ? done + " of " + total + " stores approved. The change from the published schedule is under each day." : "The change from the published schedule is under each day.", groups.map((g) => {
       const [title, lead, verb] = TEXT[g.key], n = g.stores.length, unpicked = g.key === "judgment" ? g.stores.filter((x) => !x.d.picked && !x.d.edited).length : 0;
-      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + plural(unpicked, "store still needs", "stores still need") + " a pick." + "</p>" : "") + "</div>" + (verb ? '<button class="btn btn-primary" data-sr-group="' + g.key + '"' + off() + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? '<button class="btn btn-primary" data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
+      return '<div class="sr-group ' + g.key + '"><div class="sr-ghead"><div><h3>' + title + " <span>" + n + "</span></h3>" + (lead ? "<p>" + lead + "</p>" : "") + (unpicked ? "<p>" + plural(unpicked, "store still needs", "stores still need") + " a pick." + "</p>" : "") + "</div>" + (verb ? look(g) + ' data-sr-group="' + g.key + '"' + off() + ">" + (n === 1 ? "Approve this store" : verb + " " + n) + "</button>" : g.key === "waiting" ? look(g) + ' data-sr-goto="2">Answer now</button>' : "") + "</div>" + g.stores.map(card).join("") + "</div>";
     }).join("") + '<p class="sr-note">Shifts and names are set in When I Work. <a class="sr-link" href="https://app.wheniwork.com/" target="_blank" rel="noopener noreferrer">Open When I Work</a></p>', ["4", "Next: messages", groups.every((g) => ["approved", "missing"].includes(g.key))]);
   }
 
@@ -129,7 +129,7 @@
   function messages() {
     const m = notes(), box = (x) => { const e = edits[x.key], text = e && e.base === x.text ? e.text : x.text; return '<div class="sr-message"><label for="msg-' + E(x.key) + '"><b>' + E(x.to || x.stores[0]) + "</b> <span>" + E(x.to ? C.list(x.stores) : "to the manager") + '</span></label><textarea id="msg-' + E(x.key) + '" data-sr-message="' + E(x.key) + '" rows="' + (text.split("\n").length + 3) + '">' + E(text) + '</textarea><button class="btn btn-ghost" data-sr-copy="' + E(x.key) + '">Copy message</button></div>'; };
     const waiting = m.held.map((x) => "<li><b>" + E(x.to || x.stores[0]) + "</b> " + E(x.to ? "waits for " + C.list(x.left) : "waits for your approval") + "</li>").join("");
-    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + (owned().length ? '<p class="sr-note"><button type="button" class="sr-link" data-sr-goto="setup">Change who each message is for</button></p>' : ""));
+    return step(4, "Messages for your area managers", "Edit anything, then copy it into a text or email. FranWallet does not send these.", m.ready.map(box).join("") + (waiting ? '<ul class="sr-held">' + waiting + "</ul>" : "") + (m.own.length ? '<p class="sr-note"><b>Your own stores:</b> ' + E(C.list(m.own)) + ". No message needed.</p>" : "") + (owned().length ? '<p class="sr-note"><button type="button" class="sr-link" data-sr-goto="setup">Change who each message is for</button></p>' : ""), m.held.length && !m.ready.length ? ["3", "Approve hours first", true] : null);
   }
   const owned = () => data.stores.filter((s) => (data.owner_of || []).includes(s.wallet_id));
   function settings() {
@@ -150,7 +150,7 @@
     const s = data.sources, b = data.stores.map((x) => x.this_week.basis).filter(Boolean), saved = data.stores.filter((x) => x.last_week.labor_basis === "estimate"), dated = saved.map((x) => x.last_week.labor_basis_as_of).filter(Boolean).sort()[0], paid = data.stores.map((x) => x.last_week.labor_pay_dates).filter(Boolean);
     return step("about", "About these numbers", "", '<ul class="sr-sources">' + [
       "Sales: net sales from the Crumbl dashboard, saved daily. Last saved " + when(s.sales_read_at) + ".", "Hours and shifts: When I Work, with unpaid breaks taken out of both. Schedule last read " + when(s.schedule_read_at) + ", timesheets " + when(s.hours_read_at) + ".",
-      "Expected sales: the last three full weeks" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. A day that was closed or near zero last year is left out and takes the change the other days show" : "; last year's matching week is not saved well enough to use") + ". Recent weeks shortened by a closed day are skipped. Real weeks often land outside both estimates, so treat this as a starting point and look again once Monday's sales are in.",
+      "Expected sales: the last four weeks, with the newest counting most" + (b.some((x) => x.last_year_week) ? ", averaged with the same week last year adjusted for this year's trend. Last year can move the figure only so far from recent weeks" : "; last year's matching week is not saved well enough to use") + ". In a week with a closed day, only the open days are measured. Real weeks often land outside both estimates, so treat this as a starting point and look again once Monday's sales are in.",
       "Goal hours: what expected sales pay for at the store's labor goal, never below its minimum crew or above its saved maximum.",
       ...(paid.length ? ["Labor: crew pay per hour from Gusto pay dates " + C.span(paid.map((d) => d.start).sort()[0], paid.map((d) => d.end).sort().at(-1)) + ", without tips, employer taxes or salaried people. Shifts worked by a salaried manager count as hours but add no crew pay. The store's saved manager salary and its saved percent of sales for payroll tax and delivery are added, so it compares with the full labor goal."] : []),
       ...(saved.length ? ["Labor marked estimate uses the store's saved hourly cost" + (dated ? ", some of it from " + C.span(dated, dated).split("–")[0] : "") + ", because no recent payroll is saved."] : []),
@@ -188,6 +188,16 @@
     const left = data.stores.filter((s) => s.status === "missing").map((s) => s.name), n = notes();
     return box("Done", left.length ? "Every store that can be planned is approved" : many ? "Every store is approved" : "This week is approved", (left.length ? C.list(left) + " cannot be planned yet. " : "") + (n.ready.length ? "The messages for your managers are written." : n.held.length ? "The manager’s message waits for their other stores." : ""), go("4", many ? "Get the messages" : "Get the message"), null);
   }
+  /** After the first days of a week: how they compare with the plan, and the hours that would follow. It only suggests; each store is changed by hand. */
+  function pace() {
+    const m = C.midweek(whole.stores, choice); if (!m || !m.off) return "";
+    const mine = m.rows.filter((r) => r.move && (!only || r.s.wallet_id === only)), much = Math.round(Math.abs(m.pace - 1) * 100) + "%", under = m.pace < 1, say = (r) => (r.move < 0 ? "about " + H(-r.move) + " fewer hours from " + m.from : "room for about " + H(r.move) + " more hours from " + m.from);
+    const title = m.days + " ran " + much + (under ? " under" : " over") + " the plan", how = m.stores + " stores took " + money(m.took) + " against " + money(m.expected) + " expected. If the rest of the week runs the same way, ";
+    const text = only ? (mine.length ? how + "this store sells about " + money(mine[0].sales) + ". That means " + say(mine[0]) + "." : "") : how + (mine.length ? (mine.length === 1 ? "one store’s hours no longer fit." : mine.length + " stores’ hours no longer fit.") : "every store’s hours still fit.");
+    if (!text) return "";
+    const act = only ? '<button type="button" class="btn btn-primary" data-sr-goto="3">Change the hours</button>' : mine.sort((a, b) => a.move - b.move).map((r) => '<button type="button" class="sr-choice" data-sr-store="' + E(r.s.wallet_id) + '"><b>' + E(r.s.name) + "</b><span>" + E(say(r).replace(/^./, (c) => c.toUpperCase())) + "</span></button>").join("");
+    return '<section class="sr-first" aria-labelledby="sr-pace"><p class="sr-kicker">Suggestion, nothing has changed</p><h2 id="sr-pace">' + E(title) + "</h2><p>" + E(text) + "</p>" + (act ? '<div class="sr-actions">' + (only ? act : '<div class="sr-choices">' + act + "</div>") + "</div>" : "") + "</section>";
+  }
   function plan() {
     const move = turn("data-sr-week", -7, "Previous week", "←") + turn("data-sr-week", 7, "Next week", "→"), dates = C.span(data.stores[0].this_week.start, data.stores.map((s) => s.this_week.end).sort().at(-1)), name = only ? data.stores[0].name + ", " + dates : "Labor plan, " + dates;
     if (later) {
@@ -196,14 +206,16 @@
       const cells = (r) => cell("Sales", r.sales, money) + cell("Hours worked", r.hours, big) + cell("Scheduled", r.published, big) + cell("Labor cost", r.cost, money) + cell("Labor", r.percent, pct);
       return wrap(head(name, "This week is finished. Here is how it went.", move, coming) + table(["Store", "Sales", "Hours worked", "Scheduled", "Labor cost", "Labor"], rows.map((r) => "<tr>" + storeLink(r.s) + cells(r) + "</tr>").join("") + (rows.length > 1 ? '<tr class="sr-total"><th scope="row">All ' + rows.length + "</th>" + cells(t) + "</tr>" : "")));
     }
+    // The plan is finished first. The pace of the week speaks up once nothing else here waits for a person.
+    const lead = () => (data.stores.every((s) => s.status === "approved" || s.status === "missing") && pace()) || first(C.grouped(data.stores, choice));
     const { rows, total: t } = C.weekRows(data.stores, choice), done = rows.filter((x) => x.d.group === "approved").length, all = done === rows.length, asks = rows.some((x) => x.d.group === "waiting"), settle = '<button type="button" class="sr-link" data-sr-goto="1">Review last week</button>';
     if (only) {
       const x = rows[0], s = x.s, d = x.d, change = x.published && x.hours !== null && d.group !== "missing" ? Math.round((x.hours - x.published) * 10) / 10 : null;
-      return wrap(head(name, C.storeLine(s, d), move, settle) + first(C.grouped(data.stores, choice)) + five([["Expected sales", known(x.sales, money), d.sales && Math.round(d.sales.high - d.sales.low) >= 50 ? "its two estimates: " + money(d.sales.low) + " and " + money(d.sales.high) : ""], ["Recommended hours", known(x.hours, H), change === null ? "" : Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published"],
+      return wrap(head(name, C.storeLine(s, d), move, settle) + lead() + five([["Expected sales", known(x.sales, money), d.sales && Math.round(d.sales.high - d.sales.low) >= 50 ? "its two estimates: " + money(d.sales.low) + " and " + money(d.sales.high) : ""], ["Recommended hours", known(x.hours, H), change === null ? "" : Math.abs(change) < 0.05 ? "as published" : signed(change) + " from published"],
         ["Published hours", x.published === null ? '<span class="sr-unknown">Not read yet</span>' : E(shifts(x.published)), "in When I Work"], ["Labor cost", known(x.cost, money), ""], ["Labor", known(x.percent, pct), s.goal_percent === null ? "" : "goal " + H(s.goal_percent) + "%"]]) + (x.draft.days ? strip(s, x.draft, true) : ""));
     }
     const cells = (r) => cell("Expected sales", r.sales, money) + cell("Recommended", r.hours, big) + cell("Published", r.published, (v) => (v ? big(v) : "None yet"), "Not read yet") + cell("Labor cost", r.cost, money) + cell("Labor", r.percent, pct);
-    return wrap(head(name, all ? "Every store is approved." : done + " of " + rows.length + " stores approved." + (asks ? " Figures assume stores with an unanswered day are open." : ""), move, settle) + first(C.grouped(data.stores, choice)) +
+    return wrap(head(name, all ? "Every store is approved." : done + " of " + rows.length + " stores approved." + (asks ? " Figures assume stores with an unanswered day are open." : ""), move, settle) + lead() +
       table(["Store", "Expected sales", "Recommended", "Published", "Labor cost", "Labor", "Status"], C.byNeed(rows).map((x) => "<tr>" + storeLink(x.s) + cells(x) + '<td class="sr-status"><b>' + E(x.d.group === "missing" ? "Not planned yet" : x.status) + "</b> " + E(x.d.group === "approved" ? "" : x.d.group === "waiting" ? C.blank(x.s) : C.storeLine(x.s, x.d).replace("This one needs your choice. ", "")) + "</td></tr>").join("") + (t.stores > 1 ? '<tr class="sr-total"><th scope="row">All ' + t.stores + "</th>" + cells(t) + "<td></td></tr>" : "")));
   }
   function monthPlan() {

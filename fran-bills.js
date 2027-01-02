@@ -129,13 +129,18 @@ async function save(r) {
 function mount(host, wallet, opts = {}) {
   if (!host) return null;
   const demo = !!opts.demo || demoWanted(), view = {};// A co-admin is never given checking to do; the owner is.
-  const helper = () => !demo && typeof WALLETS !== 'undefined' && !!WALLETS.find((w) => w.id === wallet)?.co_admin;let answer = null, ticket = 0;const skipped = new Set();
-  const show = () => { host.innerHTML = '<div class="fbl">' + html(sort(answer), soon(answer, new Date().toLocaleDateString('en-CA')), { skipped, helper: helper() }) + '</div>'; };
-  const fail = (message) => { host.innerHTML = '<div class="fbl"><p class="fbl-problem" role="alert">' + E(message) + '</p><button type="button" class="fbl-btn" data-act="retry">Try again</button></div>'; };
+  const helper = () => !demo && typeof WALLETS !== 'undefined' && !!WALLETS.find((w) => w.id === wallet)?.co_admin;let answer = null, ticket = 0, reading = 0;const skipped = new Set();
+  // Only the store now open may draw here; a slow answer for the one just left is dropped.
+  host.fblView = view;const open = () => host.fblView === view;
+  const show = () => { if (open()) host.innerHTML = '<div class="fbl">' + html(sort(answer), soon(answer, new Date().toLocaleDateString('en-CA')), { skipped, helper: helper() }) + '</div>'; };
+  const fail = (message) => { if (open()) host.innerHTML = '<div class="fbl"><p class="fbl-problem" role="alert">' + E(message) + '</p><button type="button" class="fbl-btn" data-act="retry">Try again</button></div>'; };
   view.refresh = async (quiet) => {
+    // Already reading this store: that answer is on its way, so a second read would only make the person wait longer.
+    if (!open() || (quiet && reading)) return;
     const mine = ++ticket;if (!demo && !wallet) { host.innerHTML = '<div class="fbl"><h2>Bills</h2><p class="fbl-sub">Choose one store to check its bills.</p></div>';return; }
     if (!answer) host.innerHTML = '<div class="fbl"><p class="fbl-sub" role="status">Loading bills…</p></div>';
-    try { const next = demo ? answer || demoAnswer() : await load(wallet);if (mine !== ticket || (quiet && host.querySelector('form'))) return;answer = next;show(); } catch (e) { if (mine === ticket && !(quiet && answer)) fail(e.message); }
+    reading++;
+    try { const next = demo ? answer || demoAnswer() : await load(wallet);if (mine !== ticket || (quiet && host.querySelector('form'))) return;answer = next;show(); } catch (e) { if (mine === ticket && !(quiet && answer)) fail(e.message); } finally { reading--; }
   };
   const decide = async (b, status, values) => {
     const r = row(wallet || 'demo', b, status, values);

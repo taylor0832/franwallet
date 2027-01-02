@@ -229,3 +229,17 @@ test('the status on the day’s own bill wins over a line that only shares its n
   const m = mixed(), c = { ...m.c, steps: m.c.steps.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, status: 'expected' })) })) }, n = plain(need({ check: c, lines: m.lines, floor: 0, until: '2027-01-13' }));
   assert.equal(n.kinds.confirmed, 0);assert.equal(n.kinds.expected, 180000);
 });
+/* The cash check counts a late bill today, while its line keeps the day it was expected. */
+const overdue = (x = {}) => check([step('2027-01-01', -400, [{ item: 'Rent', amount: 2400, status: 'expected', late: true, expected_date: '2026-12-31', ...x }]), step('2027-01-04', 100)], { as_of: '2027-01-01' });
+test('a late estimated bill with no line of its own still counts, and the page still draws', () => {
+  for (const lines of [[], [{ item: 'Food supplies', date: '2027-01-04', amount: 50, cash_out: true, status: 'expected', low: 40, high: 60 }]]) {
+    const n = plain(need({ check: overdue({ expected_date: undefined }), lines, floor: 100000, until: '2027-01-14' }));
+    assert.equal(n.short, 140000);assert.deepEqual(n.detail, [{ name: 'Rent', cents: 240000, date: '2027-01-01', status: 'expected', low: null, high: null, from: 'Estimate' }]);assert.ok(n.adds);
+  }
+  const x = { today: '2027-01-01', days: 14, bills: [], late: {}, companies: [{ id: 'c', name: 'C', owners: [{ name: 'A', percent: 100 }], calls: [], stores: [{ id: 's', name: 'S', floor_cents: 100000 }] }], checks: { s: { check: overdue({ expected_date: undefined }), lines: [] } } };
+  assert.match(window.FranCapital.core.listHtml(x, {}), /\$1,400 needed/);
+});
+test('a late bill keeps the range and reason from the day it was expected', () => {
+  const lines = [{ item: 'Rent', date: '2026-12-31', late: true, last_amount: 2400, cash_out: true, status: 'expected', low: 2300, high: 2600, reason: 'Due under the lease' }], n = plain(need({ check: overdue(), lines, floor: 100000, until: '2027-01-14' }));
+  assert.equal(n.short, 140000, 'the ask does not change');assert.equal(n.more, 20000);assert.match(n.detail[0].from, /^Estimate, \$2,300 to \$2,600\. Due under the lease$/);assert.equal(n.kinds.unranged, 0);
+});

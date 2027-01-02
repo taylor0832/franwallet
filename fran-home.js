@@ -110,7 +110,7 @@ function deskStarts(box, mine, today, team = null) {
 }
 /** Someone who runs stores gets their own work and the schedule. Banks, books and policies are other people's jobs, so they never show as something to do. */
 const RUNS = ['schedule'];
-const starts = (x) => [...(x.rows ? storeStarts(x.rows, x.today).filter((s) => !x.runs || RUNS.includes(s.id)) : []), ...(x.one ? [...oneStarts(x.one.name, x.one.list), ...(x.one.short || []), ...(x.one.more || [])] : []), ...(x.setup || []), ...(x.desk || [])].sort((a, b) => b.rank - a.rank);
+const starts = (x) => [...(x.rows ? storeStarts(x.rows, x.today).filter((s) => !x.runs || RUNS.includes(s.id)) : []), ...(x.one ? [...oneStarts(x.one.name, x.one.list), ...(x.one.short || []), ...(x.one.more || [])] : []), ...(x.setup || []), ...(x.gusto || []), ...(x.desk || [])].sort((a, b) => b.rank - a.rank);
 
 /** The one job to start with: the same on Home and on Today. Something put off until later doesn't count. */
 const firstJob = (x, off = {}) => starts(x).find((s) => !off[s.id]) || null;
@@ -288,7 +288,7 @@ function attach() {
   /** On one store's Home, only that store's email and to-dos. */
   const atStore = (b) => { const here = !isDemo && !everyone() && b?.places?.find((p) => p.wallet_id === wallet());return here ? { ...b, open: b.open.filter((t) => (t.store || t.hint?.store) === here.name) } : b; };
   const data = () => {
-    const x = { today: today(), P: window.FranPortfolioModel, demo: isDemo, people: [], box, desk: [], left: 0 }, d = deskStarts(atStore(box), mine, x.today, seeAs || runner() ? null : team);x.desk = d.out;x.left = d.left;
+    const x = { today: today(), P: window.FranPortfolioModel, demo: isDemo, people: [], box, desk: [], left: 0, gusto: isDemo || seeAs || runner() ? [] : [window.FranGusto?.home?.()].filter(Boolean) }, d = deskStarts(atStore(box), mine, x.today, seeAs || runner() ? null : team);x.desk = d.out;x.left = d.left;
     x.people = box?.names?.length && box.lead ? box.names : team?.people?.length > 1 ? team.people : [];
     if (seeAs || runner()) x.runs = true;
     if (seeAs) { // the owner looking at what someone who runs stores will open to
@@ -341,7 +341,7 @@ function attach() {
       if (mineToSee && landed !== person() && (state || everyone() || !asked.has('view'))) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);early = starting();return switchOn('home'); } }soon();
     });
   });
-  window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });for (const e of ['fran:portfolio', 'fran:store-labor']) window.addEventListener(e, soon);window.addEventListener('fran:ledger', (e) => { ledger = e.detail;soon(); });window.addEventListener('fran:team', (e) => { if (team && e.detail?.items) { team = e.detail;soon(); } });window.addEventListener('fran:formation-status', soon);
+  window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });for (const e of ['fran:portfolio', 'fran:store-labor']) window.addEventListener(e, soon);window.addEventListener('fran:ledger', (e) => { ledger = e.detail;soon(); });window.addEventListener('fran:team', (e) => { if (team && e.detail?.items) { team = e.detail;soon(); } });window.addEventListener('fran:formation-status', soon);window.addEventListener('fran:gusto', soon);
 }
 window.FranHome = { mount, demo, core: { starts, scheduleGaps, firstJob, goLabel, moreLabel, oneMore, afterClosing, oneWeek, monthSales, storeStarts, oneStarts, oneShort, weekOfPay, deskStarts, insights, storeInsights, runInsights, scheduleGaps, weekStart, oneInsights, sources, about, pageHtml, claudeLink } };attach();
 })();

@@ -65,6 +65,6 @@ window.addEventListener('fran:open-ticket',e=>{if(state&&e.detail?.wallet_id===s
 window.addEventListener('fran:support-open',()=>{view='messages';render()});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-service-choice]');if(b&&state){e.preventDefault();e.stopImmediatePropagation();profile(b.dataset.serviceChoice)}},true);
-window.addEventListener('fran:service-message',e=>{if(state){const key=e.detail?.service||'support';if(e.detail?.note)compose(key,e.detail.note);else openService(key);}});
+window.addEventListener('fran:service-message',e=>{if(state){const key=e.detail?.service||'support';const open=e.detail?.reply&&requests().find(r=>r.data.service===key&&r.ticket?.status!=='resolved');if(open){drafts.set(state.wallet.id+open.id,e.detail.note);thread(open.id);}else if(e.detail?.note)compose(key,e.detail.note);else openService(key);}});
 window.addEventListener('fran:service-profile',e=>{if(state)profile(e.detail?.service||'books')});
 })();

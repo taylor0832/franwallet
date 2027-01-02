@@ -1,0 +1,8 @@
+/* Month end (fran-month-end.js). The cards, buttons and type come from fran-work.css. */
+.fme .fwk-two{margin-top:8px}.fme .fwk-lede{margin-bottom:20px!important}.fme .fwk-two>section:last-child{flex:1 1 380px}
+.fme .fme-card{border-radius:20px 20px 0 0;box-shadow:none}.fme .fme-found{margin-top:14px;max-width:62ch}.fme .fme-found b{font-weight:600}
+.fme .fme-letter{margin:20px 0 0;padding:16px 18px;border-radius:14px;background:#fff;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.fme .fme-sent{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:14px}.fme .fme-only{max-width:820px;margin-top:12px}
+.fme .fme-row{align-items:flex-start;gap:6px 20px}.fme .fme-row>span:first-child{flex:999 1 230px}.fme .fme-row small+small{margin-top:3px}
+.fme .fme-state{flex:0 0 auto;font-weight:600;font-size:16px;color:var(--soft)}.fme .fme-state .fwk-link{min-height:44px;margin-top:-10px}.fme .fme-state.need{color:#9a3412}.fme .fme-state.ok{color:#1f6b62}
+.fme .fme-foot{margin-top:16px}

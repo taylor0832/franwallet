@@ -509,3 +509,7 @@ body.portfolio-home-active .portfolio-active-page>*:not(#portfolio-home){display
 #portfolio-home .pfx-rest{margin:10px 2px 0;font-size:13px;color:var(--pfx-muted)}
 #portfolio-home .pfx-rest button{margin-left:6px;padding:0;border:0;background:none;color:#164f43;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:24px}
 #portfolio-home .pfx-radar-more{margin-top:10px;width:100%;text-align:center}
+
+/* Payroll store list: three figures under the status line on a phone, so a store is one short card. */
+#portfolio-home .pf-pay-for{margin:-4px 0 10px}
+@media(max-width:700px){#portfolio-home .pfx-tight4 .pf-pay-stores tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}#portfolio-home .pfx-tight4 .pf-pay-stores tbody td[data-label]::before{min-height:0}}

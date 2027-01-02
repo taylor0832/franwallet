@@ -142,7 +142,7 @@ function loanOf(m, loans = []) {
 }
 /** Who an email is from, as a person would say it. A name worked out from the address is a guess, so the page shows the address next to it. */
 const ROLE = /^(no-?reply|do-?not-?reply|billing|invoices?|accounts? ?(receivable|payable)|accounting|customer ?(service|care|support)|support|service|info|notifications?|payments?|statements?|admin|office|mail)$/i;
-const ENDS = /(credit|capital|bank|finance|funding|insurance|plumbing|electric|energy|services|service|supply|supplies|group|realty|properties|management|legal|foods|media|solutions|systems)$/;
+const ENDS = /(credit|capital|bank|finance|funding|insurance|plumbing|electric|energy|services|service|supply|supplies|group|realty|properties|management|legal|foods|media|solutions|systems|payments?)$/;
 function senderOf(m, t, loans = []) {
   const given = String(m.from || '').trim();if (given && !given.includes('@') && !ROLE.test(given)) return { name: given, sure: true };
   const email = m.email || (given.includes('@') ? given : ''), house = houseOf(email), key = squash(house), up = (v) => v.split(/[\s._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');

@@ -41,3 +41,19 @@
 .fwk-check i{flex:0 0 22px;height:22px;margin-top:2px;border-radius:50%;position:relative}.fwk-check .fwk-ok{background:#2d7d74}.fwk-check .fwk-ok:after{content:"";position:absolute;left:7.5px;top:4px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.fwk-check .fwk-you{background:var(--rust)}.fwk-check .fwk-you:after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}.fwk-check :is(.fwk-part,.fwk-none){box-shadow:inset 0 0 0 2.5px #9fb0b2}
 .fwk .fwk-group{display:flex;align-items:baseline;gap:10px;margin:30px 0 2px;font-size:22px;letter-spacing:-.01em}.fwk-group span{font-size:16px;font-weight:500;color:var(--soft)}.fwk-pills+.fwk-group{margin-top:8px}
 .fwk-acts .fwk-link{min-height:52px;padding:0 6px}.fwk .fwk-go:disabled{opacity:.6;cursor:default}
+/* Orange is for the one thing to press on a screen, and for what needs you. Everything else around it is ink on white, so it stands out. */
+.fwk{--rust:#c2410c;--rust-deep:#9a3412}
+.fwk .fwk-go:hover{background:var(--rust-deep)}
+.fwk .fwk-alt{background:#fff;color:var(--ink);border:1.5px solid rgba(18,41,43,.22)}
+.fwk .fwk-alt:hover{background:#f3f6f6;border-color:rgba(18,41,43,.45)}
+.fwk .fwk-link{color:var(--ink);text-decoration:underline;text-decoration-color:rgba(18,41,43,.35);text-underline-offset:4px}
+.fwk .fwk-link:hover{text-decoration-color:var(--ink)}
+.fwk-pocket{background:var(--ink);box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 6.5px rgba(255,255,255,.28)}
+.fwk .fwk-pock{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
+.fwk-add .fwk-go{background:#fff;color:var(--ink);border:1.5px solid rgba(18,41,43,.22)}
+.fwk-add .fwk-go:hover{background:#f3f6f6;border-color:rgba(18,41,43,.45)}
+.fwk-head nav button[aria-current]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(18,41,43,.18),0 1px 2px rgba(18,41,43,.06)}
+.fwk-bars .on,.fwk-steps .on:before{background:var(--ink)}
+.fwk-row:hover b,button.fwk-check:hover b{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.fwk-warn{color:var(--rust-deep)}
+.fwk-return{background:var(--ink)}

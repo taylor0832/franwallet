@@ -39,3 +39,6 @@ test('totals too long for a phone column are marked so they can take two rows', 
   assert.match(read('fran-portfolio.js'), /M\(m\.total\)\.length>8\)\?' long':''/);
   assert.match(css, /\.pfx-cols\.long/);
 });
+test('an empty wallet keeps its setup button as the one main action', () => {
+  assert.match(css, /body:not\(\.fran-empty-wallet\) &:has\(#page-dashboard\.active \.sx-hero-next\) \.fj-btn\.primary/);
+});

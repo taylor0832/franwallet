@@ -114,7 +114,7 @@ button:is(.sx-card,.pfx-card):hover{background:var(--c-hover);border-color:#b9cb
 :is(#wallet-home,.sx-rail,.sx-company) .wallet-button,.fj-btn{border-radius:var(--r-control);font-size:14px;font-weight:600}
 :is(#wallet-home,.sx-rail,.sx-company) .wallet-button>svg,.pfx-arrow{width:16px!important;height:16px!important;flex-basis:16px}
 /* One solid action per page: while the summary panel has it, setup keeps an outline. */
-&:has(#page-dashboard.active .sx-hero-next) .fj-btn.primary{background:#fff;border-color:#c8d9cf;color:var(--c-link)}
+body:not(.fran-empty-wallet) &:has(#page-dashboard.active .sx-hero-next) .fj-btn.primary{background:#fff;border-color:#c8d9cf;color:var(--c-link)}
 
 /* ---------- Side column ---------- */
 .sx-actions,.pfx-actions,.sx-team.sx-team{gap:0;margin-inline:-8px}

@@ -149,6 +149,8 @@ function classify(text,name){const n=String(name||'').toLowerCase(),s=(n+' '+nor
   :/payroll|pay period|gross pay|employer taxes/.test(s)?'payroll'
   :/profit (?:and|&) loss|balance sheet|income statement|tax return|form 1120|form 1065|statement of cash flows|bank statement/.test(s)?'financials':'other')
  if(type==='entity'&&/franchise agreement/.test(s.slice(0,600)))type='franchise'
+ /* A scan or photo gives no text, so the file's own name is the only clue to what it is. */
+ if(type==='other'&&norm(text).length<40)type=/polic(?:y|ies)|insurance|\bcoi\b/.test(n)?'insurance':/articles|operating.?agreement|bylaws|(?:^|[^a-z])ein(?:[^a-z]|$)|formation/.test(n)?'entity':/(?:^|[^a-z])lease(?:[^a-z]|$)/.test(n)?'lease':type
  return {type,label:TYPES[type][0],category:TYPES[type][1],details:['lease','loan','entity'].includes(type)}}
 const api={detect,classify,entity,lease,loan,schedule,payment,balanceOn,parseDate,addMonths,textOf,read,STATES}
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FranExtract=api

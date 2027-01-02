@@ -131,7 +131,9 @@ function foot(route) {
   // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
   if (route === 'payroll') {
     const plan = page.querySelector('.main-hdr>[data-la-open]');
-    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card')) plan?.remove();
+    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card [data-la-open]')) plan?.remove();
+    // fran-labor-agent.js puts the button back unless the card or the foot holds it, so a card without it sends it to the foot.
+    else if (plan && page.querySelector('.fsf-card')) bits.push(plan);
     bits.push(...page.querySelectorAll('.main-hdr>button:not([data-la-open]):not(.eco-support):not(.hub-setup-chip):not(.setup-entry),#wallet-payroll>.wallet-heading>:is(button,.fran-page-guide)'));
   }
   let f = page.querySelector(':scope>.fsf-foot');

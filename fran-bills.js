@@ -17,17 +17,19 @@ function sort(answer) {
   const saved = answer.saved_bills || [], answered = new Set(saved.map((b) => b.bill_key));
   // Two payments on different schedules can share one name (a weekly and a monthly royalty). One answer would overwrite the other, so neither is asked about.
   const mixed = new Set((answer.lines || []).filter((l) => l.bill_key && !answered.has(l.bill_key) && first.get(l.bill_key).repeats !== l.repeats).map((l) => l.bill_key));
+  // A company wallet lists several stores. An answer belongs to one store, so nothing is asked or changed there.
+  const several = new Set((answer.lines || []).map((l) => l.store).filter(Boolean)).size > 1;if (several) return { several, mixed: new Set(), ask: [], saved: [], stopped: [] };
   return { mixed, ask: [...first.values()].filter((l) => !answered.has(l.bill_key) && !mixed.has(l.bill_key)), saved: saved.filter((b) => b.status !== 'stopped').map((b) => ({ ...b, next: first.get(b.bill_key) || null })), stopped: saved.filter((b) => b.status === 'stopped') };
 }
 // The next 14 days as three separate lists. Firm: the owner fixed the amount, or the forecast read both amount and date from a record (status confirmed). Guess: anything worked out from past payments.
 // Unknown: no date or no amount. The firm total and the guess are never added together.
 function soon(answer, today) {
-  const end = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 864e5).toISOString().slice(0, 10), fixed = new Map((answer.saved_bills || []).filter((b) => b.status !== 'stopped' && b.amount_basis === 'fixed' && b.amount > 0).map((b) => [b.bill_key, b]));
+  const end = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 864e5).toISOString().slice(0, 10), fixed = (answer.saved_bills || []).filter((b) => b.status !== 'stopped' && b.amount_basis === 'fixed' && b.amount > 0);
   const firm = [], guess = [], varies = [], unknown = [];
   // A bill paid by card leaves the bank with the card payment, so only bank payments count here.
   for (const l of answer.lines || []) {
     if (!l.cash_out || (l.date && l.date > end)) continue;
-    const own = l.label === 'Confirmed' && l.bill_key && fixed.get(l.bill_key), soFar = l.amount_status === 'so far' ? l.amount : null;
+    const own = l.label === 'Confirmed' && l.bill_key && fixed.find((b) => b.bill_key === l.bill_key && (!b.store || !l.store || b.store === l.store)), soFar = l.amount_status === 'so far' ? l.amount : null;
     if (!l.date) unknown.push(l);
     else if (own) firm.push({ ...l, payee: own.vendor || l.payee, value: Number(own.amount) });
     else if (l.status === 'confirmed' && Number(l.low ?? l.amount) > 0 && Number(l.low ?? l.amount) === Number(l.high ?? l.amount)) firm.push({ ...l, value: Number(l.low ?? l.amount), why: l.reason || l.source });
@@ -51,7 +53,7 @@ function row(wallet_id, bill, status, form) {
 }
 
 // ---------- page ----------
-const title = (b) => E(b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase())) + (b.payee || b.vendor ? ' <span>' + E(b.payee || b.vendor) + '</span>' : '');
+const title = (b, store) => E(b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase())) + (b.payee || b.vendor ? ' <span>' + E(b.payee || b.vendor) + '</span>' : '') + (store && b.store ? ' <span>' + E(b.store) + '</span>' : '');
 const amount = (b) => b.amount_basis === 'fixed' ? usd(b.amount) : (b.next || b).last_amount ? usd((b.next || b).last_amount) + ' <small>last paid</small>' : '<small>Amount not known</small>';
 function form(b) {
   const pick = (name, label, list, value) => '<fieldset><legend>' + label + '</legend><div class="fbl-picks">' + Object.entries(list).map(([k, v]) => '<label><input type="radio" name="' + name + '" value="' + k + '"' + (k === value ? ' checked' : '') + '><span>' + v + '</span></label>').join('') + '</div></fieldset>';
@@ -78,7 +80,7 @@ function html(s, next, ui = {}) {
   const often = (l) => REPEATS[l.repeats] ? ' · ' + REPEATS[l.repeats].toLowerCase() : '';
   const when = (l) => due(l) + (l.due_date && l.due_date !== l.date ? ', pay by ' + E(day(l.date)) : '') + often(l) + (l.late ? ', not seen in the bank yet' : '');
   const key = (l) => l.bill_key && !placed.has(l.bill_key) && (asks.has(l.bill_key) || answers.has(l.bill_key)) ? l.bill_key : '';
-  const line = (l, right, note) => li(key(l), title(l), note, right, under(l.bill_key));
+  const line = (l, right, note) => li(key(l), title(l, s.several), note, right, under(l.bill_key));
   const range = (l) => l.low != null && l.high != null ? whole(l.low) + ' to ' + whole(l.high) : 'About ' + whole(l.value) + '<small>' + (l.low != null ? whole(l.low) + ' charged so far' : 'paid last time') + '</small>';
   const part = (cls, h, total, sub, list) => '<section class="' + cls + '"><h3>' + h + '</h3>' + (total ? '<p class="fbl-total">' + total + '</p>' : '') + '<p class="fbl-sub">' + sub + '</p>' + (list.length ? '<ul>' + list.join('') + '</ul>' : '') + '</section>';
   const known = next?.firm.lines.some((l) => l.status === 'confirmed'), ranged = next?.guess.lines.filter((l) => l.low != null && l.high != null) || [], bare = (next?.guess.lines.length || 0) - ranged.length, add = (k) => ranged.reduce((n, l) => n + Number(l[k]), 0);
@@ -91,8 +93,8 @@ function html(s, next, ui = {}) {
   const rest = [...ask, ...s.saved].filter((b) => !placed.has(b.bill_key)).map((b) => { const l = b.next || b, card = l.cash_out === false || b.paid_by === 'card';return li(b.bill_key, title(b), (l.date ? due(l) : asks.has(b.bill_key) ? 'No date yet. ' + E(b.reason || '') : 'Nothing due soon') + often(b) + (card ? ' · paid by card' : ''), amount(b), under(b.bill_key)); });
   const gone = s.stopped.map((b) => li(b.bill_key, title(b), '', '', '<div class="fbl-acts">' + btn('edit', 'Put it back') + '</div>'));
   const question = unsure ? '<div class="fbl-ask" role="group" aria-label="One question" data-bill="' + E(unsure.bill_key) + '"><p>Is ' + E(name(unsure)) + (unsure.last_amount ? ' still' : '') + ' a bill for this store?</p><p class="fbl-note">' + (unsure.last_amount ? 'Last paid ' + usd(unsure.last_amount) + (unsure.last_date ? ' on ' + E(day(unsure.last_date)) : '') + '. We can’t tell when the next one is due.' : 'We found no regular payment for it.') + '</p><div class="fbl-acts">' + btn('edit', 'Yes, add the date', true) + btn('stop', 'No') + btn('later', 'Ask me later') + '</div></div>' : '';
-  return '<header><h2>Bills</h2><p class="fbl-sub">What this store has coming up. If one looks wrong, press Change.</p></header>'
-    + question + (ask.length || s.saved.length || s.mixed?.size ? '' : '<p class="fbl-done" role="status">No bills found yet. They appear once this store’s bank account has a few months of payments.</p>')
+  return '<header><h2>Bills</h2><p class="fbl-sub">' + (s.several ? 'What these stores have coming up in the next two weeks. Open one store to see its later bills or change one.' : 'What this store has coming up. If one looks wrong, press Change.') + '</p></header>'
+    + question + (ask.length || s.saved.length || s.mixed?.size || s.several ? '' : '<p class="fbl-done" role="status">No bills found yet. They appear once this store’s bank account has a few months of payments.</p>')
     + top + (rest.length ? part('fbl-rest', 'Paid by card or due later', '', 'Not in the totals above. Card bills leave the bank with the card payment.', rest) : '') + (gone.length ? part('fbl-gone', 'Stopped', '', 'Left off your calendar.', gone) : '');
 }
 

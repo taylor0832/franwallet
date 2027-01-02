@@ -196,19 +196,20 @@ function automationList(a) {
 }
 function form(data) {
   if (data.scope.role !== 'owner') return '';
-  const stores = data.stores || [], storeSel = data.scope.kind === 'store' ? '<input type="hidden" name="wallet_id" value="' + E(data.scope.wallet_id) + '">' : '<label>Where<select name="wallet_id"><option value="">All stores</option>' + stores.map((s) => '<option value="' + E(s.id) + '">' + E(s.name) + '</option>').join('') + '</select></label>';
-  const dayOpts = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map((d, i) => '<option value="' + d + '">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i] + '</option>').join('');
-  return '<details class="frt-new" id="frt-new"><summary>Add a custom routine</summary><form class="frt-form" novalidate>'
+  // Every choice is a row of buttons (radio inputs), so nothing is picked from a dropdown and nothing is folded away.
+  const pick = (name, legend, opts, on, more = '') => '<fieldset class="frt-pick"' + more + '><legend>' + legend + '</legend>' + opts.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + E(v) + '"' + (String(v) === String(on) ? ' checked' : '') + '><span>' + E(l) + '</span></label>').join('') + '</fieldset>';
+  const stores = data.stores || [], storeSel = data.scope.kind === 'store' ? '<input type="hidden" name="wallet_id" value="' + E(data.scope.wallet_id) + '">' : pick('wallet_id', 'Where', [['', 'All stores'], ...stores.map((s) => [s.id, String(s.name).replace(/^Crumbl — /, '')])], '', ' data-wide');
+  return '<section class="frt-new" id="frt-new" aria-labelledby="frt-new-h"><h2 id="frt-new-h">Add a custom routine</h2><form class="frt-form" novalidate>'
     + '<label class="frt-wide">What needs to happen<input name="title" required maxlength="140" placeholder="Count the safe and log the deposit"></label>' + storeSel
-    + '<label>Repeats<select name="freq"><option value="weekly">Weekly</option><option value="monthly_nth">Monthly, on a weekday</option><option value="monthly_day">Monthly, on a date</option></select></label>'
-    + '<label data-for="weekly monthly_nth">Day<select name="day">' + dayOpts + '</select></label>'
-    + '<label data-for="monthly_nth" hidden>Which<select name="nth"><option value="1">First</option><option value="2">Second</option><option value="3">Third</option><option value="4">Fourth</option><option value="-1">Last</option></select></label>'
+    + pick('freq', 'Repeats', [['weekly', 'Weekly'], ['monthly_nth', 'Monthly, on a weekday'], ['monthly_day', 'Monthly, on a date']], 'weekly', ' data-wide')
+    + pick('day', 'Day', ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map((d, i) => [d, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i]]), 'SU', ' data-wide data-for="weekly monthly_nth"')
+    + pick('nth', 'Which', [['1', 'First'], ['2', 'Second'], ['3', 'Third'], ['4', 'Fourth'], ['-1', 'Last']], '1', ' data-wide data-for="monthly_nth" hidden')
     + '<label data-for="monthly_day" hidden>Date<input name="monthday" type="number" min="1" max="28" value="1"></label>'
     + '<label>Time (MT)<input name="time" type="time" value="09:00" required></label>'
-    + '<label>Owner’s email<input name="assignee_email" type="email" placeholder="Leave blank to remind you" list="frt-team"></label><datalist id="frt-team">' + (data.team || []).map((t) => '<option value="' + E(t.email) + '">' + E(t.name) + '</option>').join('') + '</datalist>'
-    + '<label>Remind<select name="remind"><option value="15">15 min before</option><option value="60" selected>1 hour before</option><option value="180">3 hours before</option><option value="1440">1 day before</option></select></label>'
+    + '<label>Owner’s email<input name="assignee_email" type="email" placeholder="Leave blank to remind you"></label>'
+    + pick('remind', 'Remind', [['15', '15 min before'], ['60', '1 hour before'], ['180', '3 hours before'], ['1440', '1 day before']], '60', ' data-wide')
     + '<fieldset class="frt-wide"><legend>Send reminders by</legend>' + ['email', 'slack', 'sms'].map((c) => '<label class="frt-check"><input type="checkbox" name="ch" value="' + c + '"' + (c === 'email' ? ' checked' : '') + '> ' + CH[c] + (data.channels[c] === 'ready' ? '' : ' <small>(not set up)</small>') + '</label>').join('') + '</fieldset>'
-    + '<p class="frt-form-err" role="alert" hidden></p><div class="frt-wide frt-form-actions"><button type="submit" class="frt-btn frt-done">Save routine</button></div></form></details>';
+    + '<p class="frt-form-err" role="alert" hidden></p><div class="frt-wide frt-form-actions"><button type="submit" class="frt-btn frt-done">Save routine</button></div></form></section>';
 }
 
 // ---------- page ----------
@@ -237,14 +238,14 @@ function wire(view) {
     const art = b.closest('[data-routine]');
     try {
       if (b.dataset.bundle) { b.disabled = true; b.textContent = 'Adding…'; await mutate(view, { action: 'add_template', bundle: b.dataset.bundle, wallet_id: view.key === 'portfolio' ? null : view.key }); return; }
-      if (b.dataset.act === 'new') { const d = host.querySelector('#frt-new'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); d.querySelector('input[name=title]')?.focus(); } return; }
+      if (b.dataset.act === 'new') { const d = host.querySelector('#frt-new'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); d.querySelector('input[name=title]')?.focus(); } return; }
       if (art && (b.dataset.act === 'complete' || b.dataset.act === 'reopen')) { b.disabled = true; await mutate(view, { action: b.dataset.act, routine_id: art.dataset.routine, due_at: art.dataset.due }); }
     } catch (err) { b.disabled = false; toast(host, err.message); }
   };
   host.onchange = async (e) => {
     const t = e.target;
     if (t.matches('input[data-act=remind]')) { const art = t.closest('[data-routine]'); try { await mutate(view, { action: 'remind', routine_id: art.dataset.routine, enabled: t.checked }); } catch (err) { t.checked = !t.checked; toast(host, err.message); } }
-    if (t.matches('select[name=freq]')) host.querySelectorAll('.frt-form [data-for]').forEach((l) => { l.hidden = !l.dataset.for.split(' ').includes(t.value); });
+    if (t.matches('input[name=freq]')) host.querySelectorAll('.frt-form [data-for]').forEach((l) => { l.hidden = !l.dataset.for.split(' ').includes(t.value); });
   };
   const f = host.querySelector('.frt-form');
   if (f) f.onsubmit = async (e) => {

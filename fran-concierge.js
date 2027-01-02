@@ -18,7 +18,7 @@ const setupLabel=document.createElement('summary');setupLabel.textContent='Setup
 const settleSetup=()=>{const guide=$('activation-guide');if(guide&&guide.parentElement!==setup)setup.append(guide);};
 new MutationObserver(settleSetup).observe(document.querySelector('#view-wallet .main'),{childList:true});
 settleSetup();
-const providerCard=$('tool-grid')?.closest('.card');if(providerCard){const d=document.createElement('details');d.className='concierge-cloud';const s=document.createElement('summary');s.textContent='Browse provider websites';d.append(s);providerCard.before(d);d.append(providerCard);}
+const providerCard=$('tool-grid')?.closest('.card');if(providerCard){const d=document.createElement('section');d.className='concierge-cloud concierge-plain';const s=document.createElement('h2');s.textContent='Provider websites';d.append(s);providerCard.before(d);d.append(providerCard);}
 const call=$('book-call')?.closest('.card');if(call)$('page-services')?.append(call);
 const requests=document.createElement('section');requests.id='concierge-requests';requests.className='concierge-requests';home?.querySelector('#fw-readiness')?.after(requests);
 const labels={payroll:'Payroll',books:'Bookkeeping',insurance:'Insurance',debt:'Financing preparation'};

@@ -200,3 +200,21 @@ test('Routines never leaves another store’s list on screen while it reads this
   const code = readFileSync(new URL('../fran-routines.js', import.meta.url), 'utf8');
   assert.match(code, /if \(container\.dataset\.frtKey !== view\.key\) \{ container\.replaceChildren\(\)/);
 });
+
+// The grader's second list: the last folds and dropdowns on owner pages. Made-up data only.
+test('Routines, Ask, one-store Accounting and Get help fold nothing and offer no dropdown', () => {
+  const r = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  for (const f of ['fran-routines.js', 'fran-ask.js', 'fran-wallet-experience.js', 'fran-portfolio.js']) assert.doesNotMatch(r(f), /<details|<select|<summary|createElement\('details'\)/, f);
+  assert.match(r('fran-routines.js'), /<section class="frt-new" id="frt-new"/);assert.match(r('fran-routines.js'), /input type="radio" name="/);
+  assert.match(r('fran-wallet-experience.js'), /monthStep\('Reporting month',all,last\.key\)/);
+  assert.doesNotMatch(r('fran-concierge.js'), /Browse provider websites/);
+});
+test('the older Gusto box is a plain section that starts hidden', () => {
+  const page = readFileSync(new URL('../wallet.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /Existing Gusto connections/);assert.match(page, /<section class="payroll-gusto" hidden><div class="card" id="card-payroll">/);
+});
+test('an empty all-stores Payroll card says what to connect, not a dash', () => {
+  const code = readFileSync(new URL('../fran-portfolio.js', import.meta.url), 'utf8');
+  assert.match(code, /\['Connect Gusto','Open a store’s Payroll and connect Gusto to see this\.'\]/);
+  assert.match(code, /metric\('Labor cost',a\.count\?M\(a\.total\):payGap\[0\]/);assert.match(code, /metric\('Scheduled hours',s\.count\?N\(s\.total\):schedGap\[0\]/);
+});

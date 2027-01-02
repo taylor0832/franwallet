@@ -53,7 +53,11 @@ function row(wallet_id, bill, status, form) {
 }
 
 // ---------- page ----------
-const title = (b, store) => E(b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase())) + (b.payee || b.vendor ? ' <span>' + E(b.payee || b.vendor) + '</span>' : '') + (store && b.store ? ' <span>' + E(b.store) + '</span>' : '');
+// Banks write payees in capitals. A name that has any small letter was typed by a person and is left alone.
+const calm = (n) => /[a-z]/.test(n) ? n : n.replace(/[^\s]+/g, (w) => /[&\d]/.test(w) || /^(LLC|INC|LP|LLP|USA|US|ACH|DTE|APS|CDE|AT|TN|CA|AZ|MI)$/.test(w) || (w.length < 5 && !/[AEIOUY]/.test(w)) ? w : w.charAt(0) + w.slice(1).toLowerCase());
+const PLAIN = /^(weekly|monthly|quarterly|yearly|recurring|regular|every .+) (payment|bill)$/i;
+const label = (b) => { const who = b.payee || b.vendor || '', item = b.item === 'Payroll debit' ? 'Payroll' : b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase());return who && PLAIN.test(item) ? [calm(who), ''] : [item, calm(who)]; };
+const title = (b, store) => { const [name, who] = label(b);return E(name) + (who ? ' <span>' + E(who) + '</span>' : '') + (store && b.store ? ' <span>' + E(b.store) + '</span>' : ''); };
 const amount = (b) => b.amount_basis === 'fixed' ? usd(b.amount) : (b.next || b).last_amount ? usd((b.next || b).last_amount) + ' <small>last paid</small>' : '<small>Amount not known</small>';
 function form(b) {
   const pick = (name, label, list, value) => '<fieldset><legend>' + label + '</legend><div class="fbl-picks">' + Object.entries(list).map(([k, v]) => '<label><input type="radio" name="' + name + '" value="' + k + '"' + (k === value ? ' checked' : '') + '><span>' + v + '</span></label>').join('') + '</div></fieldset>';
@@ -71,14 +75,14 @@ function html(s, next, ui = {}) {
   const ask = [...s.ask].sort(byDate), asks = new Map(ask.map((b) => [b.bill_key, b])), answers = new Map(s.saved.map((b) => [b.bill_key, b])), placed = new Set();
   // Only a bill Franwallet can't put a date on is worth a question, the biggest first and one at a time. A co-admin is asked nothing.
   const unsure = ui.helper ? null : ask.filter((b) => !(b.date && b.repeats) && !ui.skipped?.has(b.bill_key)).sort((a, b) => (Number(b.last_amount) || 0) - (Number(a.last_amount) || 0))[0];
-  const name = (b) => b.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase());
+  const name = (b) => label(b)[0];
   const under = (key) => {
     if (!key || placed.has(key)) return '';placed.add(key);const b = asks.get(key) || answers.get(key);
     if (!b) return s.mixed?.has(key) ? '<p class="fbl-note">Two payments share this name, so they can’t be changed here yet.</p>' : '';
     return (answers.has(key) && b.amount_basis !== 'fixed' ? '<p class="fbl-note">You checked this. The amount can change, so it stays an estimate.</p>' : '') + '<button type="button" class="fbl-change" data-act="edit" aria-label="Change ' + E(name(b)) + '">Change</button>';
   };
   const often = (l) => REPEATS[l.repeats] ? ' · ' + REPEATS[l.repeats].toLowerCase() : '';
-  const when = (l) => due(l) + (l.due_date && l.due_date !== l.date ? ', pay by ' + E(day(l.date)) : '') + often(l) + (l.late ? ', not seen in the bank yet' : '');
+  const when = (l) => (l.late ? 'Was due ' : '') + due(l) + (!l.late && l.due_date && l.due_date !== l.date ? ', pay by ' + E(day(l.date)) : '') + often(l) + (l.late ? ', not seen in the bank yet' : '');
   const key = (l) => l.bill_key && !placed.has(l.bill_key) && (asks.has(l.bill_key) || answers.has(l.bill_key)) ? l.bill_key : '';
   const line = (l, right, note) => li(key(l), title(l, s.several), note, right, under(l.bill_key));
   const range = (l) => l.low != null && l.high != null ? whole(l.low) + ' to ' + whole(l.high) : 'About ' + whole(l.value) + '<small>' + (l.low != null ? whole(l.low) + ' charged so far' : 'paid last time') + '</small>';

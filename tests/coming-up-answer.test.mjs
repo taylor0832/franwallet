@@ -34,3 +34,11 @@ test('Bills: an amount one store fixed is never used for another store', () => {
   const rent = (store, last_amount) => ({ store, item: 'Rent', bill_key: 'rent', repeats: 'monthly', label: 'Confirmed', date: '2027-01-05', cash_out: true, last_amount }), a = { lines: [rent('A', 5000), rent('B', 7000)], saved_bills: [{ store: 'A', bill_key: 'rent', item: 'Rent', status: 'corrected', amount: 5200, amount_basis: 'fixed' }] };
   const s = plain(soon(a, answer.today));assert.deepEqual([s.firm.total, s.firm.lines.map((l) => l.store), s.guess.lines.map((l) => [l.store, l.value])], [5200, ['A'], [['B', 7000]]]);
 });
+test('Bills: names read like a person wrote them, and a late rent says when it was due', () => {
+  const out = draw(answer);assert.doesNotMatch(out, /Payroll debit|Monthly payment|SAMPLE LINEN|pay by Dec/);
+  assert.match(out, /<b>Payroll<\/b>/);assert.match(out, /<b>Sample Linen Service<\/b>/);assert.match(out, /Was due Jan 1 · every month, not seen in the bank yet/);
+  const one = (l) => draw({ ...answer, lines: [{ ...answer.lines[7], ...l }] });
+  assert.match(one({ payee: null }), /<b>Monthly payment<\/b>/, 'no payee keeps the plain name');assert.match(one({ payee: 'SDG&E METER 1', item: 'Utility: electric' }), /<b>Electric <span>SDG&amp;E Meter 1<\/span>/);
+  assert.match(one({ payee: 'McDonald Plumbing LLC' }), /<b>McDonald Plumbing LLC<\/b>/, 'a name already in normal case is left alone');
+  const rent = { ...answer.lines[2], late: undefined, date: '2027-01-08', due_date: '2027-01-10' };assert.match(draw({ ...answer, lines: [rent] }), /Jan 10, pay by Jan 8/);
+});

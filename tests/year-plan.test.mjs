@@ -138,3 +138,8 @@ test('every question the page makes itself has a real date, today or later', () 
 test('the fee note under profit ends in one period', async () => {
   const base = demo('2027-04-12', 'april'), { host } = await open({ today: '2027-04-12', stage: 'april', change: { view: async () => { const v = await base.view();v.plans[0].prep = { below_line_note: 'The fee is added back.' };return v; } } });assert.match(host.innerHTML, /QuickBooks\. The fee is added back\.</);
 });
+test('an empty read of the notes says which kind of empty it was, and the plan says it covers every store', async () => {
+  for (const [r, say] of [[{ added: 0, meetings: 0, known: 2, other: 1 }, /Nothing new in your meeting notes since the last read/], [{ added: 0, meetings: 0, known: 0, other: 3 }, /none are clearly about these stores/], [{ added: 0, meetings: 0, known: 0, other: 0 }, /No meeting notes from the last 30 days/]]) {
+    const { host, press } = await open({ change: { notes: async () => r } });assert.match(host.innerHTML, /This plan covers all 4 stores together/);await press('begin');for (let i = 0;i < 6 && !/Here’s your 2027/.test(h1(host));i++) await press('skip');await press('read-notes');assert.match(host.innerHTML, say);
+  }
+});

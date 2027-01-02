@@ -71,7 +71,7 @@ const STEPS = {
     name: v.pre ? 'Find and sign your location' : 'Add your lease', title: v.pre ? 'Find and sign your location' : 'Add your lease', when: 'Start now',
     why: v.pre ? 'Rent is one of your biggest fixed costs, and the lease sets when you have to open.' : 'Rent, the end date and your renewal window in one place.',
     time: v.pre ? 'Often the longest step, so start early' : 'About 2 minutes', cost: v.pre ? 'Rent, a deposit and an attorney’s review' : 'Free to add here',
-    have: v.pre ? ['What your franchise agreement says about territory and approving a site', 'Your franchisor’s size, parking and layout rules', 'The most rent your plan can carry'] : ['The signed lease and any amendments, as a PDF or photos'],
+    have: v.pre ? ['What your franchise agreement says about territory and approving a site', 'Your franchisor’s size, parking and layout rules', 'A monthly rent you can afford. Ask your franchisor what share of sales its other owners pay in rent'] : ['The signed lease and any amendments, as a PDF or photos'],
     how: v.pre ? ['Ask your franchisor who helps with sites, and which local brokers their other owners used.', 'Look at a few spaces, then send your favorite to the franchisor. Most have to approve it before you sign.', 'Have an attorney read the lease before you sign. Sign as the company. If the landlord wants you to guarantee the rent yourself, ask the attorney about that first.', 'Once it’s signed, upload it here. Fran reads the landlord, dates and rent, and you check them.'] : ['Upload the lease.', 'Fran reads the landlord, dates and rent.', 'Check them, fix anything that’s wrong, and save.'],
     done: 'The rent and end date show here.',
     main: [v.pre ? 'It’s signed. Upload the lease' : 'Upload the lease', 'lease-file'], aside: v.pre ? 'I’m still looking' : '', more: [...(v.drive ? [['Pick it from Google Drive', 'lease-drive']] : []), ['I don’t need a space', 'no-lease']]
@@ -104,9 +104,9 @@ const STEPS = {
     main: v.payroll ? ['Connect Gusto', 'payroll-connect'] : ['Add a payroll report', 'payroll-file'], more: [...(v.payroll ? [['Add a payroll report instead', 'payroll-file']] : []), ['Ask my payroll provider to do it', 'invite-payroll'], ['Help me set up payroll', 'payroll-help']]
   })
 };
-const LABEL = { done: 'Done', none: 'Not needed', wait: 'Opens when your state approves the company', later: 'Set aside', invited: 'With someone you invited', requested: 'You asked for help with this', started: 'Started', exploring: 'Started', drafted: 'Started', diy: 'You’re filing it yourself' };
+const LABEL = { done: 'Done', none: 'Not needed', wait: 'Opens when your state approves the company', later: 'Set aside', invited: 'With someone you invited', requested: 'You asked for help with this', started: 'Started', working: 'You’re working on it', exploring: 'Started', drafted: 'Started', diy: 'You’re filing it yourself' };
 /** Steps that are waiting on someone else, or that the owner set aside, don't come up as the next one. */
-const PARKED = ['done', 'none', 'wait', 'later', 'invited', 'requested'];
+const PARKED = ['done', 'none', 'wait', 'later', 'working', 'invited', 'requested'];
 
 /** Finished, or not needed for this business. Both count toward a finished setup. */
 const settled = (s) => s.state === 'done' || s.state === 'none';
@@ -116,6 +116,8 @@ function plan({ pre, status, ein, f, formed = false, legal = '', qbo = true, pay
   const filing = !!(f && f.withTeam), v = { pre, formed, legal, qbo, payroll, drive, state: place, fee, closed, diy: status('entity') === 'diy' }, company = status('entity') === 'saved' && !filing;
   return (pre ? PRE : OPEN).map((id) => {
     let state = id === 'ein' ? (ein ? 'done' : 'todo') : status(SLOT[id]);if (state === 'saved') state = 'done';if (state === 'empty') state = 'todo';
+    // "I'm still opening it" and "I'm still looking" are real progress: the step keeps its place and date, and the next one comes up.
+    if (pre && state === 'exploring' && ['bank', 'lease'].includes(id)) state = 'working';
     // "Later" to the company during signup means not this minute. Everything else needs it, so it stays the next step.
     if (id === 'company' && !company) state = filing ? 'filing' : ['done', 'later'].includes(state) ? (state === 'done' ? 'started' : 'todo') : state;
     if (pre && !company && (id === 'ein' || id === 'bank') && state !== 'done' && (filing || PARKED.includes(status('entity'))) && status('entity') !== 'later') state = 'wait';
@@ -137,27 +139,27 @@ const row = (s, n, isNext) => `<li data-state="${s.state}"${isNext ? ' data-next
 function homeHtml({ name, pre, steps, extras = [], waiting = [] }) {
   const n = next(steps), done = steps.filter(settled).length, filing = steps.find((s) => s.state === 'filing');
   const lead = n ? `<h1 tabindex="-1">${E(n.own ? n.title : done || filing ? 'Next: ' + n.title.charAt(0).toLowerCase() + n.title.slice(1) : 'Start here: ' + n.title.charAt(0).toLowerCase() + n.title.slice(1))}</h1><p>${E(n.why)}</p>${n.own ? '' : `<dl class="fg-facts"><div><dt>Time</dt><dd>${E(n.time)}</dd></div><div><dt>Cost</dt><dd>${E(n.cost)}</dd></div></dl>`}<div class="fhm-acts">${n.own ? B('do', E(n.main[0]), 'fhm-go', `data-do="${n.main[1]}" data-id="${n.id}"`) : B('open', 'Show me how', 'fhm-go', `data-id="${n.id}"`)}</div>`
-    : `<h1 tabindex="-1">${done === steps.length ? 'Your setup is done' : 'Nothing needs you right now'}</h1><p>${done === steps.length ? 'Every step is in. Home changes to your daily list from here.' : 'What’s left is set aside or with someone else. Open a step to pick it back up.'}</p>`;
+    : `<h1 tabindex="-1">${done === steps.length ? 'Your setup is done' : 'Nothing needs you right now'}</h1><p>${done === steps.length ? 'Every step is in. Home changes to your daily list from here.' : 'What’s left is under way, set aside or with someone else. Open a step to finish it.'}</p>`;
   return `<div class="fhm fg ph-no-capture"><div class="fg-two"><section class="fg-lead" aria-label="Your next step"><p class="fg-where">${E(name)}</p>${lead}${filing && n !== filing ? `<p class="fg-filing"><b>${E(filing.title)}.</b> ${E(filing.why)} ${B('do', E(filing.main[0]), 'plain', 'data-do="form" data-id="company"')}</p>` : ''}</section>
     <section aria-labelledby="fg-steps"><h2 id="fg-steps">${pre ? 'Get the business ready' : 'Your setup'}, ${done} of ${steps.length} done</h2><ol class="fg-steps">${steps.map((s, i) => row(s, i + 1, s === n)).join('')}</ol>${pre ? '<p class="fhm-quiet">These dates are a guide and move with your state. Your franchisor’s opening schedule covers training, equipment and build-out, and your city covers permits.</p>' : ''}</section></div>
     ${waiting.length ? `<section class="fg-more" aria-labelledby="fg-wait"><h2 id="fg-wait">Also waiting for you</h2><ul class="fhm-list">${waiting.slice(0, 3).map((s) => `<li><button type="button" data-h="start" data-id="${E(s.id)}"><b>${E(s.title)}</b><small class="${s.late ? 'late' : ''}">${E(s.why)}</small></button></li>`).join('')}</ul></section>` : ''}
     <section class="fg-more" aria-labelledby="fg-any"><h2 id="fg-any">Any time</h2><ul class="fhm-list">${extras.map((x) => `<li><button type="button" data-g="do" data-do="${x.do}"><b>${E(x.title)}</b><small>${E(x.why)}</small></button></li>`).join('')}</ul></section></div>`;
 }
 /** Where a step stands when something has been done but it isn't finished. */
-const SOFAR = { started: 'You’ve started this one. “Done when” below says what finishes it.', invited: 'You invited someone to do this. It’s done when their part is in. You can still do it yourself.', requested: 'You asked the FranWallet team about this. The conversation is under Support, in All pages.' };
+const SOFAR = { working: 'You’re working on this one. It keeps its place here until it’s done.', started: 'You’ve started this one. “Done when” below says what finishes it.', invited: 'You invited someone to do this. It’s done when their part is in. You can still do it yourself.', requested: 'You asked the FranWallet team about this. The conversation is under Support, in All pages.' };
 /** One step on its own page: what it is, what to have ready, how to do it, and how you know it's done. */
 function stepHtml(s, steps, ui = {}) {
   const after = next(steps.filter((o) => o !== s)), at = steps.indexOf(s), company = steps.find((o) => o.id === 'company'), early = s.state !== 'done' && ['ein', 'bank'].includes(s.id) && s.by && company.state !== 'done';
   const go = s.ein ? `<form class="fg-ein" data-g-form="ein" novalidate><label for="fg-ein">Your EIN</label><div><input id="fg-ein" name="ein" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="12-3456789"${ui.problem ? ' aria-invalid="true" aria-describedby="fg-problem"' : ''}><button class="fhm-btn ${s.link ? '' : 'fhm-go'}"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Saving…' : 'Save EIN'}</button></div></form>` : B('do', E(s.main[0]), early ? '' : 'fhm-go', `data-do="${s.main[1]}" data-id="${s.id}"`);
   const list = (tag, items) => `<${tag}>${items.map((t) => `<li>${E(t)}</li>`).join('')}</${tag}>`;
-  return `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">${E(s.title)}</h1><p class="fg-why">${E(s.why)}</p>
+  return `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', ui.daily ? '‹ Home' : '‹ All steps', 'plain')}<h1 tabindex="-1">${E(s.title)}</h1><p class="fg-why">${E(s.why)}</p>
     ${s.state === 'done' ? `<p class="fg-done" role="status"><b>✓ Done.</b> ${s.id === 'ein' && ui.tail ? `The EIN ending in ${E(ui.tail)} is saved.` : s.id === 'company' ? 'If owners or papers are still missing, the company record shows which.' : 'This is saved in your wallet.'}</p>${after ? `<div class="fhm-acts">${B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`)}${s.id === 'company' ? B('do', 'Open the company record', '', 'data-do="company-page"') : ''}${s.ein ? '' : B('do', 'Add another file', '', `data-do="${s.id}-file" data-id="${s.id}"`)}</div>` : ''}` : s.state === 'none' ? `<p class="fg-done" role="status"><b>Not needed.</b> You said this business doesn’t need a leased space, so this counts as settled.</p><div class="fhm-acts">${after ? B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`) : ''}${B('again', 'I do need a space', '', `data-id="${s.id}"`)}</div>` : s.state === 'filing' ? `<div class="fhm-acts">${go}</div>` : `
     ${early ? `<p class="fg-early">You need your state’s approval first. ${company.state === 'filing' ? 'We’ll email you when it comes.' : B('open', 'Go to company setup', 'fhm-go', 'data-id="company"')}</p>` : ''}
     ${SOFAR[s.state] ? `<p class="fg-early" role="status">${SOFAR[s.state]}</p>` : ''}
     <dl class="fg-facts"><div><dt>Time</dt><dd>${E(s.time)}</dd></div><div><dt>Cost</dt><dd>${E(s.cost)}</dd></div>${s.by && !s.past ? `<div><dt>Aim for</dt><dd>${day(s.by)}</dd></div>` : ''}</dl>
     <div class="fg-how"><section><h2>Have ready</h2>${list('ul', s.have)}</section><section><h2>How to do it</h2>${list('ol', s.how)}${s.link ? `<a class="fhm-btn ${early || s.main ? '' : 'fhm-go'}" href="${s.link[1]}" target="_blank" rel="noopener noreferrer">${E(s.link[0])}<span class="fg-sr"> (new tab)</span></a>` : ''}</section></div>
     <div class="fg-go">${go}${ui.problem ? `<p class="late" id="fg-problem" role="alert">${E(ui.problem)}</p>` : ''}<p class="fhm-quiet"><b>Done when:</b> ${E(s.done)}</p></div>
-    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' ? '' : s.state === 'later' ? B('again', 'Put it back on my list', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
+    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' ? '' : ['later', 'working'].includes(s.state) ? B('again', s.state === 'later' ? 'Put it back on my list' : 'Make it my next step again', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
     <p class="fhm-quiet fg-help">Stuck on step ${at + 1}? ${B('do', 'Message the FranWallet team', 'plain', `data-do="message" data-id="${s.id}"`)}</p></div></div>`;
 }
 /** A note for a partner, written from where the steps really stand. */
@@ -197,12 +199,12 @@ const extras = (i) => [{ do: 'plan', title: window.FranBizPlan?.saved?.() ? 'Ope
 /** Home's page while setup leads, or null when the everyday Home should show. A step that was opened stays open until the person leaves it. */
 function html(waiting = []) {
   const i = here();if (!i) return null;const list = steps(i), s = list.find((x) => x.id === ui.at);
-  if (s) return stepHtml(s, list, { ...ui, tail: String(entity(i).ein || '').slice(-4) });
+  if (s) return stepHtml(s, list, { ...ui, daily: !active(), tail: String(entity(i).ein || '').slice(-4) });
   if (ui.at === 'partner') return partnerHtml(i.pre ? shareText(i.wallet.name, list) : '', i.people === 'inv');
   return active() ? homeHtml({ name: i.wallet.name, pre: i.pre, steps: list, extras: extras(i), waiting }) : null;
 }
 /** What is still to set up, for the everyday Home: same steps, same order, same words. */
-const jobs = () => { const i = here();if (!i || !small() && !i.pre) return null;return steps(i).filter((s) => !['done', 'none', 'wait', 'later'].includes(s.state)).map((s, n) => ({ id: 'setup-' + s.id, rank: 45 - n, title: s.title, why: s.time, say: s.why, act: 'Show me how', read: `Not in ${i.wallet.name} yet`, run: () => open(s.id) })); };
+const jobs = () => { const i = here();if (!i || !small() && !i.pre) return null;return steps(i).filter((s) => !['done', 'none', 'wait', 'invited', 'requested', 'working', 'filing'].includes(s.state)).map((s, n) => ({ id: 'setup-' + s.id, rank: (s.state === 'later' ? 12 : 45) - n, title: s.title, why: s.state === 'later' ? 'Set aside. Pick it up any time' : s.time, say: s.why, act: 'Show me how', read: `Not in ${i.wallet.name} yet`, run: () => open(s.id) })); };
 const first = () => next(steps());
 
 const DO = {
@@ -232,7 +234,7 @@ async function saveEin() {
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('.fg [data-g]');if (!b) return;const { g, id } = b.dataset;
-  if (g === 'home') return home();if (g === 'open') return open(id);if (g === 'later' || g === 'again') { J()?.choose?.(SLOT[id], g === 'later' ? 'later' : null);return g === 'later' ? home() : paint(); }
+  if (g === 'home') return home();if (g === 'open') return open(id);if (g === 'later' || g === 'again') { J()?.choose?.(SLOT[id], g === 'later' ? steps().find((s) => s.id === id)?.aside ? 'exploring' : 'later' : null);return g === 'later' ? home() : paint(); }
   if (g === 'copy') { const said = document.querySelector('[data-g-said]');try { await navigator.clipboard.writeText(document.querySelector('.fg-note').textContent);said.textContent = 'Copied. Paste it into a text or email.'; } catch { said.textContent = 'Copying didn’t work. Select the note above instead.'; }return; }
   const a = b.dataset.do, s = steps().find((x) => x.id === id);metric('guide_action', { action: a });
   /* The way back sits on top of whichever page this leads to. Jobs done in Fran's own window come back here by themselves. */
@@ -250,6 +252,6 @@ function menu() {
   return ['home', ...(i.pre ? ['plan'] : []), 'company', 'documents', ...(on.get('bank') ? ['banking'] : []), ...(on.get('books') ? ['books', 'dashboard'] : []), ...(on.get('payroll') ? ['payroll'] : []), ...(on.get('insurance') ? ['insurance'] : []), 'settings'];
 }
 /** How far along, in the same count Home shows. */
-const count = () => { const i = here();if (!i || !active()) return null;const s = steps(i);return { done: s.filter(settled).length, of: s.length }; };
+const count = () => { const i = here();if (!i || !i.pre && !small()) return null;const s = steps(i);return { done: s.filter(settled).length, of: s.length }; };
 window.FranGuide = { core, count, active, html, jobs, first, open, menu, keep, reset: () => { ui.at = null;ui.problem = ''; }, at: () => ui.at };
 })();

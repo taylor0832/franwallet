@@ -6404,7 +6404,8 @@ window.go = function(id){
 };
 window.addEventListener('popstate', (e)=>{
   const id = (e.state && e.state.screen) || (window.location.hash ? window.location.hash.slice(1) : 's-landing');
-  if(document.getElementById(id)){
+  /* A link to a part of this page, such as Pricing, is not a screen of its own. Treating it as one left the page blank. */
+  if(document.getElementById(id)?.classList.contains('screen')){
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     window.scrollTo(0,0);

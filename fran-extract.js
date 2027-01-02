@@ -62,21 +62,24 @@ function entityPass(t){const out={}
  // Owners: member / partner / shareholder tables and lists with ownership percentages.
  const owners=[],seen=new Set();const ownerRe=/(?:^|\n|;|,|•|-)\s*(?:member|partner|shareholder|owner)?\s*:?\s*([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){1,3}|[A-Z][A-Za-z0-9&.' -]{2,60}?,?\s+(?:LLC|Inc\.|LP|Trust))\s*(?:\(|\||-|–|:|,|\.{2,}|\s{2,}|\t)?\s*(?:[^\n%]{0,60}?)(\d{1,3}(?:\.\d{1,2})?)\s*%/g;let m
  const section=(()=>{const i=t.search(/schedule a|exhibit a|members? and (?:their )?(?:ownership|percentage)|capital contributions|ownership interests?|partners and (?:their )?interests/i);return i>=0?t.slice(i,i+4000):t})()
- while((m=ownerRe.exec(section))){const name=clean(m[1]),pct=+m[2];if(!isName(name)||pct<=0||pct>100||/percent|total|interest|capital|units?/i.test(name))continue;const key=name.toLowerCase();if(seen.has(key))continue;seen.add(key);owners.push({name,percentage:pct,evidence:evidence(section,m.index,m[0].length)})}
+ /* On one line with the shares: "Members: Ana Ruiz, 60%; Ben Cole, 40%". Read first, since a list like that is complete. */
+ const line=/(?:^|\n)[^\n:%]{0,60}\b(?:members?|partners|shareholders|owners?|ownership)\b[^\n:%]{0,30}:\s*([^\n]*%[^\n]*)/i.exec(t)
+ if(line)for(const p of line[1].matchAll(/([A-Z][A-Za-z0-9&.' -]{2,60}?(?:,?\s+(?:LLC|Inc\.?|LP|Trust))?)\s*[,(:–-]*\s*(\d{1,3}(?:\.\d{1,2})?)\s*%/g)){const name=clean(p[1].replace(/^(?:and|&)\s+/i,'')),pct=+p[2];if(!isName(name)||pct<=0||pct>100||/percent|total|interest|capital|units?/i.test(name)||seen.has(name.toLowerCase()))continue;seen.add(name.toLowerCase());owners.push({name,percentage:pct,evidence:evidence(t,line.index+1,line[0].length-1)})}
+ if(!owners.length)while((m=ownerRe.exec(section))){const name=clean(m[1].replace(/^(?:members?|partners|shareholders|owners?)\s+/i,'')),pct=+m[2];if(!isName(name)||pct<=0||pct>100||/percent|total|interest|capital|units?/i.test(name))continue;const key=name.toLowerCase();if(seen.has(key))continue;seen.add(key);owners.push({name,percentage:pct,evidence:evidence(section,m.index,m[0].length)})}
  if(!owners.length){const list=/(?:members?|partners|shareholders|organizers?)\s*(?:are|is|:)\s*([A-Z][^\n.]{3,200})/i.exec(t);if(list)for(const part of list[1].split(/,|\band\b/)){const name=clean(part.replace(/\(.*?\)/g,''));if(isName(name)&&/^[A-Z][a-z]+(?:\s+[A-Z][A-Za-z.'-]+){1,3}$/.test(name)&&!seen.has(name.toLowerCase())){seen.add(name.toLowerCase());owners.push({name,percentage:null,evidence:evidence(t,list.index,list[0].length)})}}}
  out.owners=owners.slice(0,20)
  return out}
 
 /* ---------- lease: landlord, contact, dates, rent, CAM ---------- */
 function leasePass(t){const out={}
- out.landlord=find(t,/(?:^|\n|between|by)\s*([A-Z][A-Za-z0-9&.,' -]{2,100}?)\s*,?\s*(?:a [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:referred to as\s+)?(?:the\s+)?"?(?:Landlord|Lessor)"?\s*\)/,1,party)
+ out.landlord=find(t,/(?:^|\n|between|by)\s*([A-Z][A-Za-z0-9&.,' -]{2,100}?)\s*,?\s*(?:\ban? [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:referred to as\s+)?(?:the\s+)?"?(?:Landlord|Lessor)"?\s*\)/,1,party)
   ||find(t,/(?:^|\n)\s*(?:landlord|lessor)\s*(?:name)?\s*:\s*([^\n]{2,100})/i,1,clean)
  if(out.landlord&&!isName(out.landlord.value))out.landlord=null
- out.tenant=find(t,/(?:and|,)\s*([A-Z][A-Za-z0-9&.,' -]{2,100}?)\s*,?\s*(?:a [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:referred to as\s+)?(?:the\s+)?"?(?:Tenant|Lessee)"?\s*\)/,1,party)||find(t,/(?:^|\n)\s*(?:tenant|lessee)\s*(?:name)?\s*:\s*([^\n]{2,100})/i,1,clean)
+ out.tenant=find(t,/(?:and|,)\s*([A-Z][A-Za-z0-9&.,' -]{2,100}?)\s*,?\s*(?:\ban? [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:referred to as\s+)?(?:the\s+)?"?(?:Tenant|Lessee)"?\s*\)/,1,party)||find(t,/(?:^|\n)\s*(?:tenant|lessee)\s*(?:name)?\s*:\s*([^\n]{2,100})/i,1,clean)
  const c=contactNear(t,'landlord|lessor|property manager');if(c)out.landlord_contact={value:{name:c.name,email:c.email,phone:c.phone},evidence:c.evidence}
  out.premises=find(t,/(?:premises|property|leased premises)\s*(?:address)?\s*(?:located at|commonly known as|:)\s*([^\n]{6,160})/i,1,x=>clean(x).replace(/\.$/,''))
  out.effective_date=find(t,new RegExp('(?:commencement date|lease commencement|effective date|term (?:shall )?(?:commence|begin)s?(?: on)?|commencing on|beginning on|rent commencement date)[^\\n]{0,40}?'+DATE_RE.source,'i'),1,parseDate)
- out.expiration_date=find(t,new RegExp('(?:expiration date|termination date|expire(?:s)? on|end(?:ing)? on|terminat(?:e|ing) on|through and including)[^\\n]{0,40}?'+DATE_RE.source,'i'),1,parseDate)
+ out.expiration_date=find(t,new RegExp('(?:expiration date|termination date|expir(?:es?|ing)(?: on)?|end(?:s|ing)? on|term ends|terminat(?:e|ing) on|through and including)[^\\n]{0,40}?'+DATE_RE.source,'i'),1,parseDate)
  out.term_months=find(t,/(?:lease term|term of (?:this lease|the lease)|initial term|term)\s*(?:shall be|of|is|:)?\s*(?:for\s+)?(?:a period of\s+)?([a-z-]+\s*\(\d{1,3}\)\s*(?:years?|months?)|\d{1,3}\s*(?:-|\s)?(?:years?|months?)|[a-z-]+\s+(?:years?|months?))/i,1,termMonths)
  if(!out.expiration_date&&out.effective_date&&out.term_months)out.expiration_date={value:dayBefore(addMonths(out.effective_date.value,out.term_months.value)),evidence:'Calculated from the commencement date and a '+out.term_months.value+'-month term.',calculated:true}
  const rent=find(t,new RegExp('(?:base rent|minimum (?:annual |monthly )?rent|fixed rent|monthly rent|annual rent)[^\\n$]{0,80}?'+MONEY+'([^\\n]{0,60})','i'),0,x=>x)
@@ -90,7 +93,7 @@ function leasePass(t){const out={}
 
 /* ---------- loan: lender, contact, amount, rate, term, payment, schedule ---------- */
 function loanPass(t){const out={}
- out.lender=find(t,/([A-Z][A-Za-z0-9&.,' -]{2,100}?(?:Bank|Credit Union|Capital|Financial|Lending|Bancorp|N\.A\.|Funding)[A-Za-z.,' -]{0,30}?)\s*,?\s*(?:a [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:the\s+)?"?Lender"?\s*\)/,1,party)
+ out.lender=find(t,/([A-Z][A-Za-z0-9&.,' -]{2,100}?(?:Bank|Credit Union|Capital|Financial|Lending|Bancorp|N\.A\.|Funding)[A-Za-z.,' -]{0,30}?)\s*,?\s*(?:\ban? [^(]{0,80})?\(\s*(?:hereinafter\s+)?(?:the\s+)?"?Lender"?\s*\)/,1,party)
   ||find(t,/(?:^|\n)\s*(?:lender|bank|payee)\s*(?:name)?\s*:\s*([^\n]{2,100})/i,1,clean)
   ||find(t,/(?:payable to the order of|promises to pay to)\s+([A-Z][A-Za-z0-9&.,' -]{2,100}?)(?:\s*\(|,|\s+the principal|\s+at)/,1,clean)
  if(out.lender&&!isName(out.lender.value))out.lender=null

@@ -237,7 +237,7 @@ function mount(host, { data, go, give, today, store, guide }) {
   const fresh = { to: null, due: '', letter: null, said: '' }, soonest = (s) => { const d = new Date(Date.parse(today()) + (s.late ? 1 : 3) * DAY);while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);const day = d.toISOString().slice(0, 10);return s.by && s.by < day ? s.by < today() ? today() : s.by : day; };
   const open = (id, kept) => { const s = starts(data()).find((o) => o.id === id) || kept;if (!s) return home();Object.assign(ui, fresh, { at: id, kept: s, asked: false, away: false, copied: '', problem: '' });paint(true); };
   const copied = async (text, what) => { try { await navigator.clipboard.writeText(text);ui.said = what;ui.problem = ''; } catch { ui.problem = 'Copying didn’t work. Select the words instead.'; }paint(); };
-  const begin = (s, i = 0) => { if (s.run) return s.run();const l = s.list?.[i];return s.mail ? go('email', null, s.title, s) : go(l?.route || s.route, l?.here ? null : l?.wallet, s.title, s); };
+  const begin = (s, i = 0) => { if (s.run) { Object.assign(ui, { at: null, kept: null, asked: false, all: false });return s.run(); }const l = s.list?.[i];return s.mail ? go('email', null, s.title, s) : go(l?.route || s.route, l?.here ? null : l?.wallet, s.title, s); };
   const acts = {
     home, all: () => { ui.all = true;paint(true); }, start: (b) => open(b.dataset.id), email: () => go('email'), board: (b) => go(b.dataset.route, null, ui.asked ? ui.q : null),
     go: (b) => { const s = b.dataset.id ? starts(data()).find((o) => o.id === b.dataset.id) : ui.kept;if (!s) return home();return begin(s, +b.dataset.i || 0); },

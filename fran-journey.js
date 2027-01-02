@@ -165,11 +165,12 @@ function ask({choices=[],input=null,skip=null,note=''}){return new Promise(resol
 function renderWallet(){if(!dialog)return
 const w=dialog.querySelector('.fj-wallet'),name=loc?.wallet?.name||draft.name||'Your wallet',brand=draft.brand||loc?.wallet?.brand||(draft.candidates?.length?'Comparing '+draft.candidates.join(', '):Object.prototype.hasOwnProperty.call(draft||{},'brand')||loc?'Brand not decided yet':''),sub=[brand,loc?.wallet?.state||draft.state].filter(Boolean).join(' · ')
 const o=CANON
+const n=loc?readyCount():0,count=loc?window.FranGuide?.count?.()||null:null
+const einRow=()=>{const on=!!(life?.records||[]).find(r=>r.kind==='entity')?.data?.ein;return '<li class="fj-slot" data-state="'+(loc&&on?'saved':'empty')+'"><span class="fj-slot-icon">'+svg(loc&&on?'check':'entity')+'</span><span class="fj-slot-name">EIN</span><span class="fj-slot-state">'+(loc?on?LABEL.saved:LABEL.empty:'')+'</span></li>'}
 const rows=o.map(s=>{const st=loc?status(s):(s==='entity'&&draft.legal?'pending':'empty'),cur=s===stepKey
- return '<li class="fj-slot" data-state="'+st+'"'+(cur?' aria-current="step"':'')+'><span class="fj-slot-icon">'+svg(st==='saved'?'check':s)+'</span><span class="fj-slot-name">'+E(SLOTS[s].name)+'</span><span class="fj-slot-state">'+E(cur&&st==='empty'?'Up next':st==='pending'?'Ready to save':LABEL[st]||'')+'</span></li>'}).join('')
+ return '<li class="fj-slot" data-state="'+st+'"'+(cur?' aria-current="step"':'')+'><span class="fj-slot-icon">'+svg(st==='saved'?'check':s)+'</span><span class="fj-slot-name">'+E(SLOTS[s].name)+'</span><span class="fj-slot-state">'+E(cur&&st==='empty'?'Up next':st==='pending'?'Ready to save':LABEL[st]||'')+'</span></li>'+(s==='entity'&&count?einRow():'')}).join('')
 const have=s=>loc&&(s==='any'?Object.keys(SLOTS).some(saved):saved(s))
 const unlocks=UNLOCKS.map(u=>{const on=u.any?u.needs.some(have):u.needs.every(have);return '<span class="fj-unlock'+(on?' on':'')+'">'+(on?'✓ ':'')+E(u.name)+'</span>'}).join('')
-const n=loc?readyCount():0,count=loc?window.FranGuide?.count?.()||null:null
 w.innerHTML='<div class="fj-card'+(draft.name||loc?' named':'')+'"><div class="fj-card-head"><span class="fj-card-mark">FRANWALLET</span><span class="fj-card-count">'+(count&&count.done?count.done+' of '+count.of:n&&!count?n+' of 6':'Just started')+'</span></div><h2>'+E(name)+'</h2><p>'+E(sub||'Private workspace for your franchise business')+'</p><div class="fj-meter" aria-hidden="true"><i style="width:'+Math.round(count?count.done/count.of*100:n/6*100)+'%"></i></div><ol class="fj-slots">'+rows+'</ol></div><div class="fj-unlocks"><small>WHAT YOUR WALLET UNLOCKS</small><div>'+unlocks+'</div></div><p class="fj-trust">Private to this wallet. Connections are read-only. Nothing is sent or shared without your say-so.</p>'}
 
 /* ---------- phase A: create the location in conversation ----------
@@ -235,7 +236,7 @@ if(draft.stage==='operating'&&!draft.laborAsked){draft.laborAsked=true;keepDraft
   if(wage){draft.weeklySales=sales;draft.avgWage=wage;keepDraft();keepFirstAnswer({sales,wage,at:Date.now()});await say(laborAnswer(sales,wage))}}}
 if(!has('venue')&&draft.stage==='preopening'){await say('Where will you run the business?')
  draft.venue=await ask({choices:[{label:'A storefront or leased space',value:'lease',icon:'lease'},{label:'Mobile or from home',sub:'No lease needed to start',value:'mobile',icon:'van'},{label:'Not decided yet',sub:'It often depends on the brand',value:''}]});keepDraft()}
-if(!has('state')){await say('Which state will it operate in?')
+if(!has('state')){await say(draft.stage==='preopening'?'Which state will it operate in?':'Which state does it operate in?')
  draft.state=await pickState();keepDraft();renderWallet()
  if(draft.state&&draft.formed!=='yes'){const fee=await stateFee(draft.state);if(fee)await say(fee)}}
 if(draft.formed==='yes'&&!has('legal')){await say('What’s the legal name?');draft.legal=await ask({input:{placeholder:'For example, Eastlake Cookies LLC',required:false,button:'Save name'},skip:{label:'I’ll add it later',value:''}});keepDraft()}
@@ -350,9 +351,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 function filePicker(label,{multiple=false,types=null,accept='.pdf,.png,.jpg,.jpeg,.heic,.csv,.xlsx,.xls,.txt,.doc,.docx,.pptx,.dwg',note='',consent:agree='',go:goText='Upload',back='Choose another way',drive=true}={}){return new Promise(resolve=>{const t=turn(),name=loc.wallet.name
  t.innerHTML='<form class="fj-drop"><label class="fj-dropzone"><input type="file"'+(multiple?' multiple':'')+' accept="'+accept+'"><span class="fj-ci">'+svg('upload')+'</span><strong>'+E(label)+'</strong><small>'+(note?E(note):multiple?'Drop them all here or choose files · PDFs, spreadsheets, photos, plans · up to 25 MB each':'Drop it here or choose a file · PDF, photo, spreadsheet or text · up to 25 MB')+'</small><em data-file></em></label>'+(types?'<fieldset class="fj-doctype"><legend>What is this document?</legend>'+types.map(([v,l])=>'<label><input type="radio" name="fj-doctype" value="'+E(v)+'"> '+E(l)+'</label>').join('')+'</fieldset>':'')+'<label class="fj-consent"><input type="checkbox"> '+(agree?E(agree):'Store it privately with '+E(name)+' and let Fran read it. Nothing is shared.')+'</label><div class="fj-drop-actions"><button type="submit" class="fj-go">'+E(goText)+'</button><button type="button" class="fj-skip" data-back>'+E(back)+'</button></div><p class="fj-err" role="alert"></p></form>'
  const f=t.querySelector('form'),input=f.querySelector('input[type=file]'),consent=f.querySelector('.fj-consent input'),go=f.querySelector('.fj-go'),zone=f.querySelector('.fj-dropzone'),err=f.querySelector('.fj-err')
- let file=null;const kind=()=>f.querySelector('[name=fj-doctype]:checked')?.value||'',missing=()=>!file?'Choose a file first.':types&&!kind()?'Pick what kind of document this is.':!consent.checked?'Tick the box so Fran can save a private copy.':'',sync=()=>{if(!missing())err.textContent=''}
+ let file=null,picked=[];const kind=()=>f.querySelector('[name=fj-doctype]:checked')?.value||'',missing=()=>!file?'Choose a file first.':types&&!kind()?'Pick what kind of document this is.':!consent.checked?'Tick the box so Fran can save a private copy.':'',sync=()=>{if(!missing())err.textContent=''}
  f.querySelectorAll('[name=fj-doctype]').forEach(r=>r.onchange=sync)
- const take=list=>{err.textContent='';const all=[...(list||[])];if(!all.length)return;const big=all.filter(x=>x.size>25*1024*1024),ok=all.filter(x=>x.size<=25*1024*1024);if(big.length)err.textContent=big.map(x=>x.name).join(', ')+(big.length===1?' is':' are')+' over 25 MB and will be skipped.';if(!ok.length){file=null;sync();return}file=multiple?ok:ok[0];f.querySelector('[data-file]').textContent=multiple?ok.length+' file'+(ok.length===1?'':'s')+': '+ok.map(x=>x.name).join(', '):ok[0].name;zone.classList.add('has-file');sync()}
+ const take=list=>{err.textContent='';const all=[...(list||[])];if(!all.length)return;const big=all.filter(x=>x.size>25*1024*1024),ok=all.filter(x=>x.size<=25*1024*1024);if(big.length)err.textContent=big.map(x=>x.name).join(', ')+(big.length===1?' is':' are')+' over 25 MB and will be skipped.';if(!ok.length){if(!multiple||!picked.length)file=null;sync();return}/* A second choice adds to the first, so files from two folders go in together. */picked=multiple?[...picked,...ok.filter(x=>!picked.some(y=>y.name===x.name&&y.size===x.size))]:[];file=multiple?picked:ok[0];f.querySelector('[data-file]').textContent=multiple?picked.length+' file'+(picked.length===1?'':'s')+': '+picked.map(x=>x.name).join(', ')+'. Choose again to add more.':ok[0].name;zone.classList.add('has-file');sync()}
  input.onchange=()=>take(input.files);consent.onchange=sync
  zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};zone.ondragleave=()=>zone.classList.remove('over');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');take(multiple?e.dataTransfer.files:[e.dataTransfer.files[0]])}
  f.onsubmit=e=>{e.preventDefault();const why=missing();if(why){err.textContent=why;(!file?input:types&&!kind()?f.querySelector('[name=fj-doctype]'):consent).focus();return}{if(types)file.fjType=kind();clearTurn();resolve(file)}}
@@ -402,13 +403,15 @@ async function uploadFlow(s,category,label,hint,{track=true,types=null}={}){for(
  if(r&&r.kind&&r.found>=2)await details(s,file,r);else await reward(s,file.name)
  if(s==='lease'&&file.fjType&&!saved('lease'))await say('It’s saved privately with '+E(loc.wallet.name)+'. Lease turns to Saved when you add the signed lease or a signed LOI, or confirm the lease terms.')
  return 'next'}}
+/* The other owners named in the papers. Someone who already added a partner isn't asked again. */
+async function inviteNamed(owners){const rest=window.FranDetails.others(owners);if(!rest.length||(owners||[]).length<2||store().people==='inv')return;await say('You own this with '+rest.map(o=>E(o.name)).join(' and ')+'. Want them to see this location too?');if(await window.FranDetails.inviteOwners(turn(),owners))save({people:'inv'});clearTurn()}
 /* The magic moment: what the document says, ready to check and save into the Wallet. */
 async function details(s,file,r){progress('Reading '+file.name+'…');try{await window.refreshLocation?.(true)}catch(_){}const docId=findDoc(file.name)?.id||'';clearTurn()
  await say('I read <strong>'+E(file.name)+'</strong>. Here’s what I found. Check it, fix anything that’s off, and save it to your Wallet.')
  const saved=await window.FranDetails.review(turn(),r.kind,r.fields,{fileName:file.name,docId});clearTurn();renderWallet();renderHome();showPill()
  if(!saved){await say('No problem. The file is saved privately; you can add these details anytime from '+(r.kind==='loan'?'Finance → Debt schedule':'Company')+'.');return}
  metric('journey_first_value',{slot:s,type:r.kind,saved:true});await say('<strong>✓ Saved to your Wallet.</strong> '+window.FranDetails.summary(saved))
- if(saved.kind==='entity'&&(saved.owners||[]).length>1){await say('The papers name '+saved.owners.length+' owners. Want to invite the others so they can see this location too?');await window.FranDetails.inviteOwners(turn(),saved.owners);clearTurn()}
+ if(saved.kind==='entity')await inviteNamed(saved.owners)
  if(s!=='banking'&&saved&&isSaved(s))await say('<strong>✓ '+E(SLOTS[s].name)+' is saved.</strong>')}
 const isSaved=x=>saved(x)
 /* The first-value moment: show only what was actually read from the file, with its source. */
@@ -579,7 +582,7 @@ async function batch(files){you('Added '+files.length+' file'+(files.length===1?
   const saved_=await window.FranDetails.review(turn(),r.read.kind,r.read.fields,{fileName:r.file.name,docId});clearTurn();renderWallet()
   if(!saved_){await say('Skipped. It’s still saved; you can add the details later.');continue}
   await say('<strong>✓ Saved.</strong> '+window.FranDetails.summary(saved_))
-  if(saved_.kind==='entity'&&(saved_.owners||[]).length>1){await say('The papers name '+saved_.owners.length+' owners. Invite the others?');await window.FranDetails.inviteOwners(turn(),saved_.owners);clearTurn()}
+  if(saved_.kind==='entity')await inviteNamed(saved_.owners)
   if(slot&&slot!=='banking')renderHome()}
  if(planDocs.length)await say('I’ll link '+planDocs.map(d=>'<strong>'+E(d.name)+'</strong>').join(', ')+' to your business plan.')}
 /* Multiplayer: the people who already do the work connect their part. Free. */

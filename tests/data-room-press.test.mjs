@@ -38,6 +38,11 @@ async function signedIn(width) {
     else if (s && fn === 'location' && body.action === 'load') { const base = await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body });answer = { ...(base || {}), ...s.location, wallet: { ...fx.wallet, ...s.wallet } }; }
     else if (s && fn === 'location' && body.action === 'portfolio_summary') { const base = await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body }) || {};answer = { ...base, summary: { ...(base.summary || {}), pay: { ...(base.summary?.pay || {}), through: '2027-01-01' } } }; } // the live shape: pay sits inside summary
     else if (s && fn === 'lifecycle' && body.action === 'load') answer = { ...(await respond(fx, { method: 'POST', path: u.pathname, query: u.searchParams, body }) || {}), ...s.life };
+    else if (s && fn === 'lifecycle' && body.action === 'readiness_profile') { s.life.records.push({ id: s.wallet.id + 'g', kind: 'readiness_profile', data: body.data });answer = {}; }
+    else if (s && fn === 'lifecycle' && body.action === 'readiness_evidence') { // the live rule: no answer is kept for a store with no goal on file
+      if (!s.life.records.some((r) => r.kind === 'readiness_profile')) return route.fulfill({ status: 400, contentType: 'application/json', headers, body: JSON.stringify({ error: 'Choose your readiness goal first.' }) });
+      s.life.records = s.life.records.filter((r) => r.kind !== 'readiness_evidence' || r.record_key !== body.requirement).concat({ id: 'v' + body.requirement, kind: 'readiness_evidence', record_key: body.requirement, data: { ...body.data, next_review: '2027-12-01' } });answer = {};
+    }
     else answer = await respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
@@ -67,5 +72,21 @@ for (const width of [390, 1280]) test(`signed in at ${width} wide, the menu open
     if (process.env.SHOTS) console.log('email button led to', seen.email || 'no button');
     assert.deepEqual(errors, []);
     assert.ok(!sent.some(([, a]) => ['publish', 'readiness_evidence', 'finish_upload', 'revoke'].includes(a)), 'looking around saved or shared something');
+  } finally { await close(); }
+});
+
+test('a store that never chose a goal can still confirm a saved paper', { skip }, async () => {
+  const { page, sent, errors, close } = await signedIn(1280);
+  try {
+    await page.waitForFunction(() => window.FranHome && document.querySelector('.page.active') && !document.getElementById('view-wallet').classList.contains('hidden'), null, { timeout: 15000 });
+    await page.evaluate(() => [...document.querySelectorAll('.sidebar [data-page="documents"]')].find((b) => /data room/i.test(b.textContent)).click());
+    await page.waitForSelector('.page.active .rmv-board', { timeout: 15000 });
+    await page.click('[data-a="mill-creek:insurance"]');await page.waitForSelector('.page.active #bank-room [data-k="right"]', { timeout: 15000 });
+    await page.click('#bank-room [data-k="right"]');
+    await page.waitForFunction(() => !document.querySelector('#bank-room [data-k="right"]') || document.querySelector('#bank-room .bkr-note')?.textContent, null, { timeout: 15000 });
+    assert.doesNotMatch(await page.locator('#bank-room').innerText(), /readiness goal/i);
+    const order = sent.filter(([f, a]) => f === 'lifecycle' && /^readiness_(profile|evidence)$/.test(a)).map(([, a]) => a);
+    assert.deepEqual(order, ['readiness_profile', 'readiness_evidence']);
+    assert.deepEqual(errors, []);
   } finally { await close(); }
 });

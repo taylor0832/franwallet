@@ -251,7 +251,14 @@ async function work(fn) {
   try { await fn(() => state?.wallet?.id === wallet); } catch (e) { if (state?.wallet?.id === wallet) { ui.note = e.message;ui.bad = true; } } finally { ui.busy = window.locationWorkspaceBusy = false;render(); }
 }
 const today = () => new Date().toISOString().slice(0, 10);
-const saveEvidence = (id, data) => call('lifecycle', 'readiness_evidence', { requirement: id, data: { as_of: today(), confirmed: true, document_ids: [], ...data } });
+/* The server refuses a checklist answer until the store has a goal on file. A store opened straight into the data room never chose one, so the room files the lender goal itself. */
+async function goalFirst() {
+  if ((life?.records || []).some((r) => r.kind === 'readiness_profile')) return;
+  const wallet = state.wallet, data = { goal: 'financing', stage: wallet.operating_status === 'preopening' ? 'preopening' : 'operating', premises: 'undecided', purpose: 'working_capital' };
+  await call('lifecycle', 'readiness_profile', { data });
+  if (state?.wallet?.id === wallet.id && life) life = { ...life, records: [...(life.records || []), { kind: 'readiness_profile', data }] };
+}
+const saveEvidence = async (id, data) => { await goalFirst();return call('lifecycle', 'readiness_evidence', { requirement: id, data: { as_of: today(), confirmed: true, document_ids: [], ...data } }); };
 function click(e) {
   const rp = e.target.closest('[data-rp-section],[data-rp-file]');
   if (rp) { if (rp.dataset.rpFile) openFile(rp.dataset.rpFile);else { ui.section = rp.dataset.rpSection;render(); } return; }

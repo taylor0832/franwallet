@@ -29,3 +29,4 @@ fieldset#journey.fw-choice{display:flex;width:auto;max-width:none;padding:0;bord
 @media(max-width:860px){.fw-hub{grid-template-columns:1fr;grid-template-areas:'core' 'a' 'b' 'c' 'd' 'e' 'f' 'g' 'i'}.fw-cmp{grid-template-columns:1fr}}
 .fw-hero.fw-hero-solo{grid-template-columns:minmax(0,1fr);padding-bottom:1rem}.fw-picture{margin:0 0 2rem}.fw-public .fw-hub-group{margin:0}.fw-hub{align-items:stretch;margin-top:0}.fw-cmp{margin-top:0}.fw-layout.fw-solo{display:block}.fw-solo .fw-article{max-width:760px}
 @media(max-width:860px){.fw-hero.fw-hero-solo{padding:1.5rem 0 .5rem}}
+.fw-mono{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;margin-right:8px;border-radius:8px;background:#173f35;color:#fff;font:600 11px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.02em;vertical-align:middle}

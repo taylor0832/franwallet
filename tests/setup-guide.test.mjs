@@ -181,8 +181,8 @@ test('"Add everything at once" opens the folder drop, sorts what it gets, and co
 });
 test('the bank step names a bank for an owner without one, by whether the store takes cash', () => {
   const steps = plan({ ...NEW, ein: true, status: at({ entity: 'saved' }) }), bank = steps.find((s) => s.id === 'bank'), ask = stepHtml(bank, steps), cash = stepHtml(bank, steps, { cash: 'yes' }), card = stepHtml(bank, steps, { cash: 'no' });
-  assert.match(ask, /Will the store take cash\?/);assert.doesNotMatch(ask, /A good fit/);assert.match(cash, /A good fit: Chase Business Complete Checking/);assert.match(card, /A good fit: Relay business checking/);
-  for (const h of [cash, card]) { assert.match(h, /Fees read on \S+ on January 1, 2027/);assert.match(h, /nobody pays us/);assert.equal((h.match(/fhm-go/g) || []).length, 1, 'one main button'); }
+  assert.match(ask, /Will the store take cash\?/);assert.doesNotMatch(ask, /A good fit/);assert.match(cash, /A good fit: Chase Business Complete Checking/);assert.match(card, /A good fit: Relay business checking/);assert.match(card, /not a bank\. Its banking is through Thread Bank, Member FDIC/);
+  for (const h of [cash, card]) { assert.match(h, /Fees read on \S+ on January 1, 2027/);assert.match(h, /nobody pays us/);assert.match(h, /For a card: Chase Ink Business Unlimited/);assert.match(h, /Nobody pays us for this either/);assert.equal((h.match(/fhm-go/g) || []).length, 1, 'one main button'); }
   const open = plan({ ...NEW, pre: false }), live = open.find((s) => s.id === 'bank');assert.doesNotMatch(stepHtml(live, open), /Will the store take cash/, 'an open store already has a bank');
 });
 test('picking cash or cards on the bank step shows the named bank and saves nothing', { skip }, async () => {

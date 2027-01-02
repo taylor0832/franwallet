@@ -106,3 +106,27 @@ test('the share picture and the free page are made in the browser from counts an
   const k = read('fran-plan-kit.js'), free = read('fran-plan-free.js');for (const f of [k, free]) assert.doesNotMatch(f, /fetch\(|XMLHttpRequest|supabase|\.rpc\(|sendBeacon|WebSocket/);assert.doesNotMatch(read('plan.html'), /fran-year-plan\.js|supabase/);
   assert.match(src, /get\('plannotes'\) !== '1'\) delete live\.notes/);
 });
+test('after signing out and back in, the drafted post is still there to share', async () => {
+  const { host, v, press, send } = await open();v.forget();await v.open('all');await new Promise((r) => setTimeout(r, 20));await press('begin');for (let i = 0;i < 7 && !/Here’s your 2027/.test(h1(host));i++) await press('skip');await send('commit', { present: '', promise: 'Every month.' });
+  const post = (host.innerHTML.match(/<textarea name="post"[^>]*>([\s\S]*?)<\/textarea>/) || [])[1] || '';assert.match(post, /I just finished planning 2027/);assert.match(post, /franwallet\.com\/plan/);
+  await press('back');await press('reshare');assert.match(host.innerHTML, /<textarea name="post"[^>]*>I just/);
+});
+test('a monthly decision changes the store’s call: closing shows as closing, and a new line is a number', async () => {
+  let x = await open({ today: '2027-04-12', stage: 'april' });await x.press('check', { id: '2' });await x.send('answer', { pick: ['1'] });assert.deepEqual(x.calls.slice(-2).map((c) => [c[1].p_topic, c[1].p_choice]), [['store:s3', 'close'], ['month:2027-03', 'close']]);
+  assert.doesNotMatch(x.host.innerHTML, /Hold it to \$66,000/);assert.doesNotMatch(x.host.innerHTML, /Under its line/);assert.match(x.host.innerHTML, /Start closing it, decided after March/);
+  await x.press('tab', { id: 'numbers' });assert.match(x.host.innerHTML, /Eastgate is set to close, and is still counted for all twelve months/);
+  x = await open({ today: '2027-04-12', stage: 'april' });await x.press('check', { id: '2' });await x.send('answer', { amount: 'lower' });assert.match(x.host.innerHTML, /role="alert"/);
+  await x.send('answer', { amount: '50,000' });const c = x.calls.at(-2)[1];assert.equal(c.p_choice, 'hold');assert.equal(c.p_amount, 5000000);assert.match(x.host.innerHTML, /Hold it to \$50,000 a month, set after March/);assert.doesNotMatch(x.host.innerHTML, /Under its line|Decide on Eastgate/);
+});
+test('the number of questions stays the same whatever sales goal is picked, and a hold keeps its number', async () => {
+  for (const pick of ['0', '1', '2']) { const { host, press, send } = await open();await press('begin');const n = host.innerHTML.match(/Question 1 of (\d+)/)[1];await send('answer', { pick: [pick] });assert.match(host.innerHTML, new RegExp('Question 2 of ' + n + '<'), pick); }
+  const { host, press, send, calls } = await open();await press('begin');await press('skip');await send('answer', { pick: ['1'] });assert.match(calls.at(-1)[1].p_answer, /^Hold it to a number: \$[\d,]+ a month$/);
+});
+test('when an earlier answer moved a store’s goal, the sales question names the plan as it stands, once', () => {
+  const plan = { goals: [g({ goal_cents: 6000000, last_cents: 5000000 })], shared: [], decisions: [], prep: { questions: [{ id: 'sales-goal', measure: 'sales', title: 'Sales?', options: [{ label: '$50,000: hold', means: 'old', sets: 'keep' }, { label: '$70,000: more', means: 'm', sets: { to: 7000000 } }] }] } };
+  let n = 0;const host = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, v = mount(host, { api: { view: async () => ({ me: 'x', closed_to_you: [], stores: [{ id: 'a', name: 'A', owner: 'o' }], plans: [{ id: 'p', owner: 'o', year: 2027, version: 1, saved_at: '2027-01-04T00:00:00Z', mine: true, people: [], notes: [], versions: [], files: [], ...plan }] }), sales: async () => ({}), summary: async () => ({}) }, today: () => '2027-01-04', uuid: () => 'u' + ++n });
+  return v.open('all').then(() => { const o = v.asked()[0].options;assert.match(o[0].label, /^\$60,000: the plan as it stands now$/);assert.match(o[0].means, /no longer \$50,000/);assert.equal(o[1].label, '$70,000: more'); });
+});
+test('no screen prints two periods in a row', async () => {
+  for (const stage of ['', 'april']) { const { host, press } = await open({ today: stage ? '2027-04-12' : '2027-01-04', stage });const seen = [host.innerHTML];for (const [c, d] of [['begin'], ['skip'], ['skip'], ['tab', { id: 'numbers' }], ['tab', { id: 'saved' }]]) { await press(c, d);seen.push(host.innerHTML); }for (const h of seen) assert.doesNotMatch(h.replace(/<svg[\s\S]*?<\/svg>/g, ''), /[a-z]\.\.(?!\.)/); }
+});

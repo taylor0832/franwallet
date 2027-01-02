@@ -259,7 +259,7 @@ const keep = (host, was) => { const el = host.querySelector('#fg-ein');if (!el) 
     Every other page is under All pages, and each finished step has a button to the page it filled. */
 function menu() {
   const i = mine().length === 1 ? here() : null;if (!i) return null;
-  if (!i.pre) return [...window.FranMenu.DAILY.filter((k) => !['now', 'today', 'capital'].includes(k) || steps(i).every(settled)), 'company', 'documents'];
+  if (!i.pre) return [...window.FranMenu.DAILY.filter((k) => !['now', 'today', 'capital', 'monthend'].includes(k) || steps(i).every(settled)), 'company', 'documents'];
   return steps(i).every(settled) ? [...window.FranMenu.DAILY, 'plan', 'company', 'documents'] : ['home', 'plan', 'company', 'documents', 'settings'];
 }
 /** How far along, in the same count Home shows. */

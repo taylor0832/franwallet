@@ -2,12 +2,12 @@
    where each one says what it is for. Nothing is removed, and a page opened from there works as before. */
 (() => {
 'use strict';
-const DAILY = ['now', 'yearplan', 'home', 'email', 'today', 'invoices', 'capital', 'dashboard', 'banking', 'payroll', 'settings'], MOST = 9;
+const DAILY = ['now', 'yearplan', 'home', 'email', 'today', 'invoices', 'capital', 'monthend', 'dashboard', 'banking', 'payroll', 'settings'], MOST = 9;
 const ABOUT = {
   ask: 'Ask a question about one wallet.', books: 'Sales, costs and profit from QuickBooks.', insurance: 'Policies, renewal dates and certificates.',
   company: 'Company details, filings and deadlines.', documents: 'Share records with a bank, partner or buyer.', routines: 'Jobs Fran runs for you on a schedule.',
   services: 'Write to the FranWallet team.', marketplace: 'Bookkeeping, payroll, insurance and other help.', community: 'Other owners and events.',
-  now: 'What needs you today.', today: 'Your email, tasks and the day’s brief.', email: 'Business email and shared to-dos.', invoices: 'Bills to pay, and who has them.', capital: 'When a store needs money from its owners.', dashboard: 'Cash, sales and labor in one view.', banking: 'Balances and payments.', payroll: 'Labor cost and next week’s hours.',
+  now: 'What needs you today.', today: 'Your email, tasks and the day’s brief.', email: 'Business email and shared to-dos.', invoices: 'Bills to pay, and who has them.', capital: 'When a store needs money from its owners.', monthend: 'What last month’s books still need, ready to send to your accountant.', dashboard: 'Cash, sales and labor in one view.', banking: 'Balances and payments.', payroll: 'Labor cost and next week’s hours.',
   admin: 'For the FranWallet team.', people: 'Who can see your stores, and what they see.', plan: 'Opening costs, sales and the first year.', connectors: 'Banks, QuickBooks, payroll and schedules.' };
 const nameOf = (b) => ([...b.childNodes].map((n) => n.textContent.trim()).find((t) => /[a-z]{3}/i.test(t)) || b.textContent.trim());
 const keyOf = (b) => b.id === 'fran-hub-nav' ? 'connectors' : b.id === 'bp-nav' ? 'plan' : b.dataset.page || '';

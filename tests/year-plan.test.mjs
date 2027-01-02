@@ -75,3 +75,4 @@ test('the year is a range, each store is shown before and after its loans, and m
   assert.match(host.innerHTML, /Before loans: \$52,016 left\. After loans: <strong class="fyp-bad">\$19,984 short/);assert.match(host.innerHTML, /1 store is short after loan payments, none before\./);assert.match(host.innerHTML, /fyp-watch">Its lease ends in October\./);
   type('s1', '960,000');await press('save-goals');assert.equal(calls.at(-1)[1].p_goals.find((x) => x.wallet_id === 's1').low_cents, 82720000);assert.ok(v);
 });
+test('a store with no loan payment is not said to have no loan', async () => { const base = await demo(today).view(), { host } = await open({ view: async () => { const v = plain(base);v.plans[0].goals[0].loans_cents = 0;return v; } });assert.match(host.innerHTML, /left\. No loan payment is counted here\./);assert.doesNotMatch(host.innerHTML, /no loan of its own/i); });

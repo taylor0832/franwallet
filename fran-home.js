@@ -229,10 +229,10 @@ function askedHtml(x, ui) {
 const pageHtml = (x, ui) => { const s = ui.at && ui.kept;return s ? workHtml(s, x, ui) : ui.asked ? askedHtml(x, ui) : ui.all ? allHtml(x, ui) : homeHtml(x, ui); };
 
 /** go(route, walletId, label) leaves for another page; give(item, person) puts it on the team's list; both belong to the wallet. */
-function mount(host, { data, go, give, today, store }) {
+function mount(host, { data, go, give, today, store, guide }) {
   const saved = () => { try { return JSON.parse(store.getItem('fran-home-off') || '{}'); } catch { return {}; } }, keep = () => { try { store.setItem('fran-home-off', JSON.stringify(ui.off)); } catch { /* it just comes back sooner */ } };
   const ui = { q: '', at: null, kept: null, asked: false, all: false, away: false, copied: '', problem: '', off: Object.fromEntries(Object.entries(saved()).filter(([, v]) => v.until > today())) };
-  const paint = (move) => { const f = host.querySelector('[name=q]'), typing = f && document.activeElement === f, a = typing && f.selectionStart;if (f) ui.q = f.value;const w = host.querySelector('[name=letter]');if (w) ui.letter = w.value;const d = host.querySelector('[name=due]');if (d && ui.to) ui.due = d.value;ui.day = today();host.innerHTML = pageHtml(data(), ui);core()?.fit?.(host);if (typing && !move) { const n = host.querySelector('[name=q]');n?.focus();n?.setSelectionRange(a, a); } if (move) { window.scrollTo?.(0, 0);host.querySelector('h1')?.focus({ preventScroll: true }); } };
+  const paint = (move) => { const f = host.querySelector('[name=q]'), typing = f && document.activeElement === f, a = typing && f.selectionStart;if (f) ui.q = f.value;const w = host.querySelector('[name=letter]');if (w) ui.letter = w.value;const d = host.querySelector('[name=due]');if (d && ui.to) ui.due = d.value;ui.day = today();const at = document.activeElement?.id === 'fg-ein' ? document.activeElement.selectionStart : 0, x = data();host.innerHTML = (!ui.at && !ui.asked && !ui.all && guide?.(x)) || pageHtml(x, ui);window.FranGuide?.keep?.(host, at);core()?.fit?.(host);if (typing && !move) { const n = host.querySelector('[name=q]');n?.focus();n?.setSelectionRange(a, a); } if (move) { window.scrollTo?.(0, 0);host.querySelector('h1')?.focus({ preventScroll: true }); } };
   const home = () => { Object.assign(ui, { at: null, kept: null, asked: false, all: false, away: false, copied: '', problem: '', q: '' });const f = host.querySelector('[name=q]');if (f) f.value = '';paint(true); };
   const fresh = { to: null, due: '', letter: null, said: '' }, soonest = (s) => { const d = new Date(Date.parse(today()) + (s.late ? 1 : 3) * DAY);while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);const day = d.toISOString().slice(0, 10);return s.by && s.by < day ? s.by < today() ? today() : s.by : day; };
   const open = (id, kept) => { const s = starts(data()).find((o) => o.id === id) || kept;if (!s) return home();Object.assign(ui, fresh, { at: id, kept: s, asked: false, away: false, copied: '', problem: '' });paint(true); };
@@ -251,7 +251,7 @@ function mount(host, { data, go, give, today, store }) {
   host.oninput = (e) => { if (e.target.name === 'letter') core()?.fit?.(host); };
   host.onchange = (e) => { if (e.target.name !== 'due') return;ui.due = e.target.value;const s = host.querySelector('[data-due]');if (s) s.textContent = ui.due ? 'Due ' + nice(ui.due) : 'No date'; };
   host.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.name === 'q') { e.preventDefault();e.target.form.requestSubmit(); } };
-  host.onsubmit = (e) => { e.preventDefault();ui.q = e.target.elements.q.value.trim();if (!ui.q) return;ui.asked = true;ui.away = false;paint(true); };
+  host.onsubmit = (e) => { e.preventDefault();if (!e.target.elements.q) return;ui.q = e.target.elements.q.value.trim();if (!ui.q) return;ui.asked = true;ui.away = false;paint(true); };
   return { paint, home, open, begin, ui, keep };
 }
 
@@ -273,7 +273,8 @@ function attach() {
   /** Home is for wallets the person owns. Someone with no store yet, or with limited access, keeps the page made for them. */
   const RUN = 'operations', seeAs = asked.get('as') === RUN, limited = () => list().filter((w) => w.access_role === RUN), runner = () => !!person() && limited().length > 0 && !list().some((w) => !w.access_role && !w.team_role);let ran = null;
   const theirs = () => { if (!person()) return false;if (runner()) return true;const own = list().filter((w) => !w.access_role && !w.team_role);return everyone() ? own.length > 0 : own.some((w) => w.id === wallet()); };
-  const setup = () => { // what a store still has to connect, through the same screens the setup guide uses
+  const setup = () => { // what a store still has to connect. The setup guide answers where it can, so Home never asks for something else first.
+    const same = window.FranGuide?.jobs?.();if (same) return same;
     const A = window.FRAN_SETUP_ACTIONS, F = window.FranFormation, f = F?.status?.(), out = [];
     if (f && f.walletId === state.wallet.id && (f.withTeam || f.unfinished) && f.phase !== 'done') out.push({ id: 'formation', rank: 99, title: f.title, why: 'Your new company', say: f.sub, act: f.action, read: 'From your company setup', run: () => F.open() });
     if (A) for (const [k, title, why, say] of [['bank', 'Connect the bank account', 'So cash shows up here', 'You sign in on your bank’s own screen. FranWallet can read balances and transactions. It can’t move money, and it never sees your password.'], ['qbo', 'Connect QuickBooks', 'For sales, profit and labor', 'You sign in on QuickBooks’ own screen. If someone else keeps your books, you can invite them instead.'], ['payroll', 'Add your payroll', 'To see what labor costs', 'Connect Gusto, or add a report from the payroll service you use.']]) if (!A.connected(k)) out.push({ id: 'setup-' + k, rank: 45, title, why, say, act: 'Continue', read: `Not in ${short(state.wallet)} yet`, run: () => A.preflight(k) });
@@ -314,14 +315,17 @@ function attach() {
   Object.assign(window.FranHome, { first: () => { const x = ready();return x && firstJob(x, view.ui.off); }, list: () => { const x = ready();return x ? starts(x).filter((s) => !view.ui.off[s.id]) : []; }, begin: (id) => { const s = starts(data()).find((o) => o.id === id);if (s) view.begin(s); }, rows: () => ready()?.rows || [], day: today, work: (id) => { trail = null;switchOn('home');view.open(id); } });
   /** The same records for the new Today and Work (fran-work.js, preview only), so they can never disagree with Home. Null means this person has no Home. */
   Object.assign(window.FranHome, { known: () => theirs() ? { ...data(), mine, team, off: view.ui.off, scope: wallet(), who: person() } : null, put: (id, v) => { if (v) view.ui.off[id] = v;else delete view.ui.off[id];view.keep(); }, give: async (s, p, due) => { await give(s, p, due);soon(); }, api, took: (next) => { if (next?.items) team = next;soon(); } });
-  const view = mount(page, { data, go, give, today, store: isDemo ? { getItem: () => null, setItem() {} } : localStorage });
+  const guide = (x) => isDemo || seeAs || x.runs || everyone() ? null : window.FranGuide?.html?.(starts({ ...x, setup: [] }).filter((s) => !view.ui.off[s.id]));
+  const view = mount(page, { data, go, give, today, guide, store: isDemo ? { getItem: () => null, setItem() {} } : localStorage });
   /** The way back: shown on whichever page a piece of work led to, until the person is home again or closes it. */
   const crumb = () => { bar.hidden = !trail || at === 'home';if (!bar.hidden) bar.innerHTML = `<button type="button" class="fhm-btn plain" data-back>‹ Back to: ${E(trail.label)}</button><button type="button" class="fhm-btn plain" data-end aria-label="Close this bar">Close</button>`; };
-  bar.onclick = (e) => { if (e.target.closest('[data-end]')) { trail = null;return crumb(); }if (!e.target.closest('[data-back]')) return;const t = trail;if (t.from && t.from !== wallet() && !isDemo) setActiveWallet(t.from);switchOn('home');if (t.at) view.open(t.at, t.kept); };
+  bar.onclick = (e) => { if (e.target.closest('[data-end]')) { trail = null;return crumb(); }if (!e.target.closest('[data-back]')) return;const t = trail;if (!t) return;if (t.from && t.from !== wallet() && !isDemo) setActiveWallet(t.from);switchOn('home');if (t.at) view.open(t.at, t.kept); };
   /** Home can be ready before the wallet has finished opening. The wallet's own first page, the dashboard, must not replace it then. */
   let early = false;const starting = () => !!document.getElementById('view-wallet')?.classList.contains('hidden');
   const old = window.switchTab;window.switchTab = function (route, ...a) { if (early && route === 'dashboard' && at === 'home') route = 'home';if (!starting()) early = false;if (route === 'home' && !theirs()) route = 'dashboard';at = route;if (route === 'now') trail = null;old(route, ...a);button.classList.toggle('active', route === 'home');button.setAttribute('aria-current', route === 'home' ? 'page' : 'false');crumb();if (route === 'home') { view.paint();readLedger();learn(); } };
-  button.onclick = () => { trail = null;view.home();switchOn('home'); };
+  button.onclick = () => { trail = null;window.FranGuide?.reset?.();view.home();switchOn('home'); };
+  /** The setup guide sends people to other pages too, and they come back the same way. */
+  Object.assign(window.FranHome, { repaint: (move) => { if (at === 'home') view.paint(move); }, away: (label) => { trail = label ? { label, from: wallet(), at: null } : null;crumb(); } });
   /** The example can open on one job, so Today's example leads to the same place. */
   let want = isDemo ? asked.get('job') : null;
   const soon = () => { if (want && at === 'home' && starts(data()).some((s) => s.id === want)) { const job = want;want = null;view.open(job); }

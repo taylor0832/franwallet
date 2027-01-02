@@ -339,3 +339,8 @@ body.fj-welcome-on #page-dashboard>#fj-welcome{display:block!important}
 .fj-home-share .fj-textbtn{margin-left:14px}
 @media(max-width:520px){.fj-dated li>button,.fj-dated li>div{grid-template-columns:70px 1fr}.fj-dated em{grid-column:2}.fj-home-share .fj-textbtn{display:block;margin:10px 0 0}}
 .fj-home-answer{margin-top:14px}
+
+/* One pay run, typed or checked. */
+.fj-pay{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.fj-pay label{display:grid;gap:5px;font-weight:600;font-size:14px;align-content:end}.fj-pay label:first-child,.fj-pay .fj-err,.fj-pay .fj-drop-actions{grid-column:1/-1}
+.fj-pay input{min-height:46px;min-width:0;width:100%;box-sizing:border-box;border:1px solid #c8d9cf;border-radius:10px;padding:8px 12px;font:500 16px 'DM Sans',sans-serif;color:var(--ink);background:#fff}.fj-pay input:focus{outline:2px solid var(--focus);outline-offset:1px}
+@media (max-width:520px){.fj-pay{grid-template-columns:1fr}}

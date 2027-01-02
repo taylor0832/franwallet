@@ -189,10 +189,13 @@ window.addEventListener('fran:readiness',e=>{if(e.detail.location?.wallet.id!==s
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 function drawer(node,label,klass){if(!node||node.parentElement?.classList.contains(klass))return;const d=document.createElement('details');d.className=klass;const s=document.createElement('summary');s.textContent=label;node.before(d);d.append(s,node);return d;}
+/* One Team & access section, ever. If the team box has been put back on the page outside it, the same section is moved to the box and reused, and any spare empty one is removed. */
+function teamSection(team){const boxes=[...document.querySelectorAll('.wallet-team-drawer')];let box=team.parentElement?.classList.contains('wallet-team-drawer')?team.parentElement:boxes[0];if(!box){box=document.createElement('section');box.className='wallet-team-drawer';}if(team.parentElement!==box){team.before(box);box.append(team);}for(const b of boxes)if(b!==box&&!b.children.length)b.remove();box.hidden=team.hidden;return box;}
 function settle(){
  const brief=$('operator-briefing');if(brief){drawer(brief.querySelector('.operator-actions'),'Attention & preparation','wallet-attention');brief.querySelector('.operator-intro h2')?.setAttribute('tabindex','-1');}
  const hero=document.querySelector('#page-dashboard .cmd-hero');if(hero){hero.querySelector('h2').textContent='Financial overview';drawer(hero.querySelector('.wallet-movement'),'Explore monthly performance','wallet-chart-drawer');}
- const team=$('wallet-team');if(team)drawer(team,'Team & access','wallet-team-drawer');
+ /* Team & access is a plain section in Settings, never a fold. */
+ const team=$('wallet-team');if(team)teamSection(team);
  const plan=$('fw-readiness-plan');if(plan){const shells=[...plan.children].filter(n=>n.classList.contains('fw-shell'));if(shells.length>=3)drawer(shells.at(-1),'Maintenance & shared snapshots','wallet-maintenance-drawer');}
  const form=$('fw-publish-form');if(form&&!form.querySelector('.room-selection-summary')){
  const summary=document.createElement('div');summary.className='room-selection-summary';summary.setAttribute('role','status');form.prepend(summary);
@@ -204,7 +207,7 @@ function settle(){
  }
 }
 window.addEventListener('fran:location',()=>queueMicrotask(settle));window.addEventListener('fran:readiness',()=>queueMicrotask(settle));window.addEventListener('fran:activation-context',()=>queueMicrotask(settle));
-document.addEventListener('click',e=>{if(e.target.closest('#wallet-team-jump')){const d=$('wallet-team')?.closest('details');if(d)d.open=true;}if(e.target.closest('[data-ready-package]'))queueMicrotask(()=>$('fw-publish-form')?.dispatchEvent(new Event('change')));},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-ready-package]'))queueMicrotask(()=>$('fw-publish-form')?.dispatchEvent(new Event('change')));},true);
 const nav={dashboard:'Overview',documents:'Records',readiness:'Readiness',dataroom:'Sharing'};document.querySelectorAll('.concierge-primary .nav-item').forEach(n=>{if(nav[n.dataset.page])n.textContent=nav[n.dataset.page];});
 })();
 

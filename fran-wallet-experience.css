@@ -144,6 +144,7 @@ body.wallet-refined #page-insurance>.main-hdr{display:none!important}
 .wallet-labor-awaiting strong{font-size:14px}
 .wallet-labor-awaiting p{margin:5px 0 12px;font-size:12px}
 .wallet-labor-awaiting button,.wallet-labor-goal button{border:0;background:none;color:#164f43;font:inherit;font-weight:700;cursor:pointer;padding:5px 0}
+.wallet-labor-awaiting .btn-primary{padding:11px 20px;border-radius:10px;background:var(--wl-action,#c2410c);color:#fff}
 .wallet-labor-goal{border-top:1px solid #d9e4dc;margin-top:16px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#365b49}
 @media(max-width:600px){.wallet-labor-progress{padding:16px}.wallet-labor-progress>header{display:block}.wallet-labor-progress>header>div:last-child{text-align:left;margin-top:14px}.wallet-labor-history{gap:5px}.wallet-labor-history article{padding:10px}.wallet-labor-history strong{font-size:19px}.wallet-labor-history small{font-size:10px}}
 
@@ -920,3 +921,5 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 /* Payroll: the week first; months and the books check are pages of their own. */
 #wallet-payroll[data-view=week]>:is(.wallet-history,.wallet-tieout,.wallet-records,.wallet-help),#wallet-payroll[data-view=months]>:is(.wallet-heading,.wallet-labor-progress,.wallet-tieout,.wallet-records,.wallet-help,.pay-more),#wallet-payroll[data-view=books]>:is(.wallet-heading,.wallet-labor-progress,.wallet-history,.pay-more){display:none}
 .pay-more{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}.pay-more button,#wallet-payroll>[data-pay-view]{min-height:44px}#wallet-payroll>[data-pay-view]{margin:16px 0}.wallet-tieout-figures{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important}
+
+#wallet-bank-statements>h3{margin:0 0 6px;font-size:16px;font-weight:600}#wallet-bank-statements>h3 span{float:right;color:var(--wallet-muted);font-size:13px;font-weight:400}

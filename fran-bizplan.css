@@ -95,3 +95,9 @@ body:has(#page-bizplan.active) .fj-pill{display:none}
 .bp-tool-out>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#3e574b}.bp-tool-out dt,.bp-tool-out dd{margin:0}.bp-tool-out dd{font-weight:600;color:#173b32;font-variant-numeric:tabular-nums;text-align:right}
 .bp-tool-out .lead{padding-bottom:8px;border-bottom:1px solid #dbe6da}.bp-tool-out .lead dd{font:600 26px/1.1 'Fraunces',Georgia,serif}
 .bp-tool-note{color:#63776b;font-size:12.5px;line-height:1.45}
+
+/* The first screen of a new plan: a few numbers, then the answer. */
+.bp-first{max-width:680px;display:grid;gap:16px}.bp-first>p{font-size:16px;margin:0;max-width:60ch}.bp-first .bp-quick header{display:none}.bp-first .bp-field>span{text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--ink)}.bp-first .bp-field input{min-height:46px;font-size:16px}.bp-first .bp-actions{display:flex;flex-wrap:wrap;gap:12px}.bp-have{color:var(--mut)}
+@media (max-width:520px){.bp-first .bp-grid2{grid-template-columns:1fr}}
+/* Until there is a plan, nothing else on the page competes with those few numbers. */
+#page-bizplan:has(.bp-first)>:is(.wallet-fran-context,.bp-workspace,.bp-tools){display:none}

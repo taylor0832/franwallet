@@ -27,3 +27,8 @@
 @keyframes set-shimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){#page-settings .fh-health-skeleton{animation:none}}
 #page-settings .wallet-team-drawer{border:1px solid #dce5df;border-radius:16px;background:#fff;padding:4px 18px;margin-top:14px;scroll-margin-top:20px}#page-settings .wallet-team-drawer>summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14.5px}
 @media(max-width:600px){.set-account{flex-wrap:wrap}.set-role{order:3}.set-card{min-height:0}}
+
+/* Files are filtered with buttons, never a dropdown, and no section folds. */
+.fh-health-filter{display:flex;flex-wrap:wrap;gap:8px}.fh-health-filter button{border:1px solid #d3dfd6;border-radius:999px;background:#fff;padding:8px 14px;min-height:40px;cursor:pointer;color:#203c35}.fh-health-filter button[aria-pressed=true]{background:#203c35;border-color:#203c35;color:#fff}
+#page-settings .wallet-team-drawer{padding:18px}
+#page-settings .wallet-team-drawer:empty{display:none}

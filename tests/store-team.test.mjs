@@ -70,7 +70,7 @@ const week = (id, name, pub, plan, more = {}) => ({ wallet_id: id, name, status:
 const six = (h) => Array(6).fill(h);
 test('next week starts with the store that needs the most, and says why', () => {
   const ok = { status: 'approved' }, plan = { stores: [week('a', 'Alpha', six(18), six(18), ok), week('b', 'Crumbl — Beta', six(0), six(18)), week('c', 'Cedar', six(22), six(18), ok), week('d', 'Delta', [18, 18, 0, 18, 18, 18], six(18)), week('e', 'Elm', null, null, { status: 'missing', missing: ['There are not yet three full weeks of saved sales.'] })] };
-  const html = F.core.weekHtml({ plan });assert.match(html, /Start with Elm\.<\/b> There are not yet three full weeks/);assert.match(html, /1 store left out/);
+  const html = F.core.weekHtml({ plan });assert.match(html, /Start with Elm\.<\/b> There are not yet three full weeks/);assert.match(html, /Not complete<\/dd><small class="late">1 store not set yet/);assert.match(html, /1 store not read/);assert.doesNotMatch(html, /<dd>432</, 'hours totals never cover different stores');
   assert.deepEqual([...html.matchAll(/data-st="week-open" data-id="(\w)"><b>/g)].map((m) => m[1]), ['e', 'b', 'd', 'c', 'a']);
   for (const t of ['No plan yet', 'No shifts published', '1 open day without shifts', '24 hours over the plan', 'On plan']) assert.ok(html.includes(t), t);
   assert.match(F.core.weekHtml({ plan: { stores: [plan.stores[0]] } }), /close to its plan/);

@@ -52,7 +52,22 @@ test('a poor fit is not offered, and the owner gets a question instead of a made
 });
 test('with no payment, an unpaid bill for the same store can explain it, and another store’s can’t', () => {
   const bill = { store: 'Lakeview', vendor: 'Canyon Plumbing', title: 'Burst pipe', amount_cents: 349000, status: 'open' }, f = find([], { bills: [bill] });
-  assert.equal(f.owed, true);assert.equal(f.sure, false);assert.match(C.draft(q, f), /looks like the bill from Canyon Plumbing for \$3,490\.00 \(Burst pipe\), which hasn’t been paid yet/);assert.equal(find([], { bills: [{ ...bill, store: 'Eastgate' }] }), null);
+  assert.equal(f.owed, true);assert.equal(f.sure, false);assert.match(C.draft(q, f), /looks like the bill from Canyon Plumbing for \$3,490\.00 \(Burst pipe\), which hasn’t been paid yet\. That leaves about \$360/);assert.equal(find([], { bills: [{ ...bill, store: 'Eastgate' }] }), null);
+});
+test('a steady cost that nearly disappears, or has been missing for months, is asked about', () => {
+  const low = check([S('Expenses'), A('7010 Interest Expense', flat(1500, { 10: .31 }))]);assert.deepEqual(kinds(low), ['low']);assert.match(low.questions[0].why, /only \$0\.31\. It’s usually about \$1,500 a month/);assert.match(C.draft(low.questions[0], null), /Is the rest missing/);
+  assert.deepEqual(kinds(check([S('Expenses'), A('7010 Interest Expense', flat(1500, { 10: 120 }))])), ['low']);
+  const two = check([S('Cost of Goods Sold'), A('5310 Managers', flat(1900, { 9: null, 10: null }))]);assert.deepEqual(kinds(two), ['gone']);assert.match(two.questions[0].why, /nothing is recorded for October and November/);assert.match(C.draft(two.questions[0], null), /in October and November/);
+  for (const x of [{ 10: 900 }, { 6: null, 7: null, 8: null, 9: null, 10: null }, { 3: null, 5: 20, 7: null, 10: null }]) assert.deepEqual(kinds(check([S('Expenses'), A('6630 Supplies', flat(1500, x))])), []);
+  assert.deepEqual(kinds(check([S('Expenses'), A('6630 Supplies', flat(250, { 10: null }))])), []);
+});
+test('when only the amount is close it stays a question, and a payment or bill whose name fits wins', () => {
+  const ranch = pay({ merchant: 'Sample Ranch', amount: 3855 }), f = find([ranch]);assert.equal(f.weak, true);assert.equal(f.sure, false);assert.match(C.draft(q, f), /^Can you tell me what makes up the extra \$3,850.*Sample Ranch.*nothing else ties it/);
+  assert.equal(find([ranch, pay({ id: 'b', amount: 3000 })]).who, 'Canyon Plumbing');assert.equal(find([ranch], { bills: [{ store: 'Lakeview', vendor: 'Canyon Plumbing', amount_cents: 349000, status: 'open' }] }).owed, true);
+  assert.equal(find([], { bills: [{ store: 'Lakeview', vendor: 'Sample Ranch', amount_cents: 385000, status: 'open' }] }).weak, true);assert.equal(C.found({ ...q, amount: 500, extra: 500, kind: 'new' }, { transactions: [pay({ merchant: 'Sample Ranch', amount: 500 })] }).weak, true);
+});
+test('an answer that covers only part says how much is left', () => {
+  assert.match(C.draft(q, find([pay({ amount: 3400 })])), /for \$3,400\.00\. That leaves about \$450 I can’t explain\./);assert.doesNotMatch(C.draft(q, find([pay()])), /leaves/);
 });
 test('one message covers every store, with exact amounts and only what was approved', () => {
   const one = C.message([{ q, text: 'It was a pipe.' }]);assert.equal(one.subject, 'Lakeview: November 2026 books');assert.match(one.body, /- Repairs & Maintenance, \$3,910\.00: It was a pipe\./);

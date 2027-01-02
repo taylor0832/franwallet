@@ -7,6 +7,7 @@ const DAY = 864e5, E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
 const exact = (n) => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const small = (n) => (Math.abs(n) < 10 ? exact(n) : money(n));
 const at = (d, o) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
 const day = (d) => at(d, { month: 'short', day: 'numeric' }), fullDay = (d) => at(d, { month: 'short', day: 'numeric', year: 'numeric' }), monthName = (k) => at(k + '-15', { month: 'long', year: 'numeric' }), justMonth = (k) => at(k + '-15', { month: 'long' });
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, and = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1));
@@ -24,6 +25,15 @@ function costLines(detail) {
   return out;
 }
 /** What the owner can answer comes first, then what only the accountant can look up. The largest amount leads each. */
+/** A cost that was steady and then stopped or nearly stopped. Counts back over up to three short months, so one that has been missing since last month is still asked about. */
+function dropped(values, ix) {
+  for (let run = 1; run <= 3; run++) {
+    const before = values.slice(Math.max(0, ix - run - 5), ix - run + 1).map(num), had = before.filter((n) => n > 0), usual = had.length ? median(had) : 0, short = values.slice(ix - run + 1, ix + 1).map((v) => num(v) || 0);
+    if (before.length < 5 || usual < 300 || before.filter((n) => n >= Math.max(300, usual * .5)).length < before.length - 1 || !(before.at(-1) >= usual * .5)) continue;
+    if (short.every((n) => n >= 0 && n <= usual * .4 && usual - n >= (short.at(-1) ? 500 : 300))) return { run, usual, short };
+  }
+  return null;
+}
 const OWNER = ['high', 'new', 'loose'], bigger = (a, b) => OWNER.includes(b.kind) - OWNER.includes(a.kind) || b.extra - a.extra;
 /** One store's newest finished month, and the questions in it. Nothing is called closed unless QuickBooks has a closing date that covers it. */
 function check(location, M, today) {
@@ -41,7 +51,10 @@ function check(location, M, today) {
     const usual = had.length ? median(had) : 0, more = (v || 0) - usual;
     if (v > 0 && had.length >= 3 && usual > 0 && ((v >= usual * 2 && more >= 500) || (v >= usual * 1.5 && more >= 1500))) ask('high', l.name, v, { extra: more, usual, title: `What was the extra ${money(more)} in ${name}?`, why: `${justMonth(month.key)} shows ${money(v)}. It’s usually about ${money(usual)}.` });
     else if (v >= 500 && past.length >= 3 && !had.length) ask('new', l.name, v, { extra: v, title: `What was the ${money(v)} in ${name}?`, why: `There was nothing there in the ${past.length} months before.` });
-    else if (!v && past.length >= 5 && had.length >= past.length - 1 && past.at(-1) && Math.min(...had) >= 300) ask('gone', l.name, usual, { extra: usual, usual, title: `Is ${name} missing from ${justMonth(month.key)}?`, why: `It’s usually about ${money(usual)} a month, and nothing is recorded. If it’s missing, profit looks better than it was.` });
+    else { const d = v === null || v >= 0 ? dropped(l.values, ix) : null;if (!d) continue;
+      const names = labels.slice(ix - d.run + 1, ix + 1).map(justMonth), since = d.run > 1 ? { since: and(names) } : {}, none = d.short.every((n) => !n), often = `It’s usually about ${money(d.usual)} a month`;
+      if (!v) ask('gone', l.name, d.usual, { extra: d.usual, usual: d.usual, ...(none ? since : {}), title: `Is ${name} missing from ${justMonth(month.key)}?`, why: `${often}, and ${none ? `nothing is recorded${d.run > 1 ? ` for ${and(names)}` : ''}` : `almost nothing is recorded for ${and(names)}`}. If it’s missing, profit looks better than it was.` });
+      else ask('low', l.name, v, { extra: d.usual - v, usual: d.usual, ...since, title: `Is most of ${name} missing from ${justMonth(month.key)}?`, why: `${justMonth(month.key)} shows only ${small(v)}. ${often}${d.run > 1 ? `, and it’s been low since ${names[0]}` : ''}. If some is missing, profit looks better than it was.` }); }
   }
   const royalty = royalties(detail, points, month.key, M);
   if (royalty?.off) ask('royalty', royalty.name, royalty.recent, { extra: Math.abs(royalty.gap), title: royalty.gap > 0 ? 'Are your royalties too high?' : 'Are some royalties missing?', why: `They were ${pct(royalty.rate)} of sales over the last 3 months, and ${pct(royalty.before)} over the 6 before. That’s a ${money(Math.abs(royalty.gap))} difference.` });
@@ -63,37 +76,40 @@ function royalties(detail, points, key, M) {
 }
 
 // ---------- finding the answer before asking ----------
-const WORDS = [[/repair|maint/i, /plumb|repair|hvac|electric|handy|refriger|mechanic|appliance|roof|glass|locksmith|maint|service/i], [/rent|lease|cam\b/i, /\brent\b|realty|propert|landlord|leas|plaza|center|management/i], [/insur/i, /insur|mutual|assurance|underwrit|casualty/i], [/tax/i, /\btax|treasury|revenue|\birs\b|franchise tax/i], [/legal|profession|account/i, /\blaw\b|legal|attorney|cpa|account|consult/i], [/electric|gas|utilit|water/i, /energy|electric|power|gas|water|utilit|edison/i], [/advert|market/i, /advert|market|print|sign|media|meta|google/i], [/software|technolog/i, /software|\.com|app|tech|cloud/i], [/licen|permit|fee/i, /licen|permit|county|city of|state of/i]];
+const WORDS = [[/repair|maint/i, /plumb|repair|hvac|electric|handy|refriger|mechanic|appliance|roof|glass|locksmith|maint|service/i], [/rent|lease|cam\b/i, /\brent\b|realty|propert|landlord|leas|plaza|center|management/i], [/insur/i, /insur|mutual|assurance|underwrit|casualty/i], [/tax/i, /\btax|treasury|revenue|\birs\b|franchise tax/i], [/legal|profession|account/i, /\blaw\b|legal|attorney|cpa|account|consult/i], [/electric|gas|utilit|water/i, /energy|electric|power|gas|water|utilit|edison/i], [/advert|market/i, /advert|market|print|sign|media|meta|google/i], [/software|technolog/i, /software|\.com|app|tech|cloud/i], [/mileage|travel|auto|vehicle|fuel/i, /mileage|fuel|shell|chevron|exxon|auto|uber|lyft|airline|hotel/i], [/licen|permit|fee/i, /licen|permit|county|city of|state of/i]];
 const whoOf = (t) => { const raw = t.merchant || t.name || 'A payment', ach = /ORIG CO NAME:(.*?)\s+ORIG ID:/i.exec(raw);return (ach ? ach[1] : raw).trim(); };
 const firm = (s) => flat(s).split(' ').filter((w) => w.length > 2 && !['the', 'inc', 'llc', 'and', 'com', 'payment', 'ach', 'corp', 'company'].includes(w));
 const sameFirm = (a, b) => { const x = firm(a), y = firm(b);return x.length > 0 && y.length > 0 && x[0] === y[0] && (x.length === 1 || y.length === 1 || x[1] === y[1]); };
 const close = (a, b) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * .01);
-/** The payment that most likely explains a question. `sure` only when the money matches to the cent or someone filed it there; a name that merely fits is offered as a maybe. */
+/** The payment that most likely explains a question. `sure` only when the money matches to the cent or someone filed it there; a name that merely fits is offered as a maybe. When only the amount is near, it is `weak`: a clue for the accountant, never the answer. */
 function found(q, ledger, desk = {}) {
   if (!OWNER.includes(q.kind)) return null;
   const words = WORDS.find(([a]) => a.test(q.account))?.[1], size = Math.abs(q.amount), pays = (ledger?.transactions || []).filter((t) => !t.pending && !t.possible_duplicate && !(ledger.accounts || []).some((a) => a.id === t.account_id && a.possible_duplicate) && String(t.date).startsWith(q.month) && (q.amount < 0 ? t.amount < 0 : t.amount > 0) && !['transfer', 'card_payment', 'debt_payment', 'owner_activity'].includes(t.review?.data?.type));
   const score = (t) => { const a = Math.abs(t.amount), filed = [t.review?.data?.account, t.category].some((c) => c && flat(plain(c)) === flat(q.account));
-    if (a > size * 1.01 + 1) return null;if (Math.abs(a - size) < .006) return { rank: 4, why: 'the amount matches to the cent' };if (filed && a >= q.extra * .3) return { rank: 3, why: `it’s already filed under ${q.account}` };
-    if (q.kind !== 'loose' && close(a, q.extra)) return { rank: 2, why: 'the amount fits' };if (words?.test(whoOf(t)) && a >= q.extra * .5) return { rank: 1, why: 'the name and amount fit' };return null; };
+    if (a > size * 1.01 + 1) return null;const fits = !!words?.test(whoOf(t));if (Math.abs(a - size) < .006 && (fits || filed || size % 50)) return { rank: 4, why: 'the amount matches to the cent' };if (filed && a >= q.extra * .3) return { rank: 3, why: `it’s already filed under ${q.account}` };
+    if (fits && a >= q.extra * .5) return { rank: close(a, q.extra) ? 2 : 1, why: close(a, q.extra) ? 'the name and amount fit' : 'the name fits' };return close(a, q.extra) || close(a, size) ? { rank: 0 } : null; };
   const hits = pays.map((t) => ({ t, s: score(t) })).filter((h) => h.s).sort((a, b) => b.s.rank - a.s.rank || Math.abs(b.t.amount) - Math.abs(a.t.amount)), best = hits[0];
-  const place = flat(q.store), here = (s) => !!s && flat(short({ name: s })) === place;if (!best) return owed(q, words, (desk.bills || []).filter((b) => here(b.store)));
+  const place = flat(q.store), here = (s) => !!s && flat(short({ name: s })) === place;if (!best?.s.rank) { const bill = owed(q, words, (desk.bills || []).filter((b) => here(b.store)));if (!best || (bill && !bill.weak)) return bill; }
   const tie = hits.filter((h) => h.s.rank === best.s.rank && !sameFirm(whoOf(h.t), whoOf(best.t))).length > 0, t = best.t, acct = (ledger.accounts || []).find((a) => a.id === t.account_id && (!t.item_id || a.item_id === t.item_id)), who = whoOf(t), paid = Math.abs(t.amount);
   const bill = (desk.bills || []).find((b) => here(b.store) && num(b.amount_cents) && close(b.amount_cents / 100, paid) && (!b.vendor || sameFirm(b.vendor, who))) || null;
   const mail = (desk.mails || []).find((m) => here(m.store || m.hint?.store) && sameFirm(m.from, who) && Math.abs(Date.parse(m.at) - Date.parse(t.date)) <= 45 * DAY) || null;
   const from = acct ? [acct.institution, acct.name].filter(Boolean).join(' ') + (acct.mask ? ` ending ${acct.mask}` : '') : '';
-  return { who, paid, date: t.date, from, why: best.s.why, sure: best.s.rank >= 3 && !tie, others: tie, memo: t.review?.data?.memo || '', bill: bill && { title: bill.title, no: bill.invoice_no || '' }, mail: mail && { from: mail.from, subject: mail.subject, at: mail.at } };
+  return { who, paid, date: t.date, from, why: best.s.why, weak: !best.s.rank, rest: rest(q, paid), sure: best.s.rank >= 3 && !tie, others: tie, memo: t.review?.data?.memo || '', bill: bill && { title: bill.title, no: bill.invoice_no || '' }, mail: mail && { from: mail.from, subject: mail.subject, at: mail.at } };
 }
+/** What the payment or bill doesn't cover. Small change isn't worth a sentence. */
+const rest = (q, paid) => { const gap = (q.kind === 'high' ? q.extra : Math.abs(q.amount)) - paid;return gap >= 25 && gap > q.extra * .02 ? gap : 0; };
 /** No payment fits, but a bill on the store's own list may. It was never matched to a payment, so it is always a maybe. */
 function owed(q, words, bills) {
-  const size = Math.abs(q.amount), fits = bills.map((b) => ({ b, a: (num(b.amount_cents) || 0) / 100 })).filter(({ b, a }) => a > 0 && a <= size * 1.01 + 1 && (close(a, size) || (q.kind !== 'loose' && close(a, q.extra)) || (words?.test([b.vendor, b.title].join(' ')) && a >= q.extra * .5))).sort((x, y) => y.a - x.a), hit = fits[0];if (!hit) return null;
-  return { owed: true, who: hit.b.vendor || hit.b.title, paid: hit.a, due: hit.b.due_on || null, done: hit.b.status === 'done', title: hit.b.title, sure: false, others: fits.length > 1, memo: '', bill: null, mail: null };
+  const size = Math.abs(q.amount), fits = bills.map((b) => ({ b, a: (num(b.amount_cents) || 0) / 100, named: !!words?.test([b.vendor, b.title].join(' ')) })).filter(({ a, named }) => a > 0 && a <= size * 1.01 + 1 && (close(a, size) || (q.kind !== 'loose' && close(a, q.extra)) || (named && a >= q.extra * .5))).sort((x, y) => y.named - x.named || y.a - x.a), hit = fits[0];if (!hit) return null;
+  return { owed: true, weak: !hit.named, rest: rest(q, hit.a), who: hit.b.vendor || hit.b.title, paid: hit.a, due: hit.b.due_on || null, done: hit.b.status === 'done', title: hit.b.title, sure: false, others: fits.filter((f) => f.named === hit.named).length > 1, memo: '', bill: null, mail: null };
 }
 /** The sentence the owner approves or corrects. With nothing found it is a question for the accountant, never a made-up answer. */
 function draft(q, f) {
-  const m = justMonth(q.month);
-  if (f?.owed) return `This looks like the bill from ${f.who} for ${exact(f.paid)}${f.title && f.title !== f.who ? ` (${f.title})` : ''}${f.done ? '' : ', which hasn’t been paid yet'}.`;
-  if (f) return `${f.sure ? 'This is' : 'This looks like'} ${f.who}, paid ${day(f.date)} for ${exact(f.paid)}${f.bill ? ` (${f.bill.title}${f.bill.no ? ', invoice ' + f.bill.no : ''})` : f.memo ? ` (${f.memo})` : ''}.`;
-  return { gone: `I don’t see ${q.account} in ${m}. Was it paid or billed, and can you add it?`, royalty: 'Can you check the last 3 months of royalty charges against our sales and tell me what changed?', card: `Can you check whether charges are missing on ${q.account}? It shows ${exact(q.amount)} overpaid.`, tax: `Can you check ${q.account}? It shows ${exact(q.amount)} more paid than collected.` }[q.kind] || `Can you tell me what makes up the ${money(Math.abs(q.amount))} in ${q.account} for ${m}?`;
+  const m = justMonth(q.month), more = f?.rest ? ` That leaves about ${money(f.rest)} I can’t explain. Can you tell me what it is?` : '';
+  if (f?.weak) return `Can you tell me what makes up the ${q.kind === 'high' ? 'extra ' + money(q.extra) : money(Math.abs(q.amount))} in ${q.account} for ${m}? ${f.owed ? `A bill from ${f.who}` : `A payment to ${f.who} on ${day(f.date)}`} for ${exact(f.paid)} is close in amount, but nothing else ties it to this account.`;
+  if (f?.owed) return `This looks like the bill from ${f.who} for ${exact(f.paid)}${f.title && f.title !== f.who ? ` (${f.title})` : ''}${f.done ? '' : ', which hasn’t been paid yet'}.${more}`;
+  if (f) return `${f.sure ? 'This is' : 'This looks like'} ${f.who}, paid ${day(f.date)} for ${exact(f.paid)}${f.bill ? ` (${f.bill.title}${f.bill.no ? ', invoice ' + f.bill.no : ''})` : f.memo ? ` (${f.memo})` : ''}.${more}`;
+  return { low: `${q.account} shows only ${small(q.amount)} in ${m}, and it’s usually about ${money(q.usual || 0)}. Is the rest missing, or was it put somewhere else?${q.since ? ` It looks low for ${q.since}.` : ''}`, gone: `I don’t see ${q.account} in ${q.since || m}. Was it paid or billed, and can you add it?`, royalty: 'Can you check the last 3 months of royalty charges against our sales and tell me what changed?', card: `Can you check whether charges are missing on ${q.account}? It shows ${exact(q.amount)} overpaid.`, tax: `Can you check ${q.account}? It shows ${exact(q.amount)} more paid than collected.` }[q.kind] || `Can you tell me what makes up the ${money(Math.abs(q.amount))} in ${q.account} for ${m}?`;
 }
 /** One message for the accountant, by store. Only what the owner approved goes in. */
 function message(rows) {
@@ -128,9 +144,10 @@ function mount(host, { api, today, store, go, reply, demo: isDemo }) {
   const proof = (q) => { const b = OWNER.includes(q.kind) ? book(q) : null, f = b && answer(q);if (b?.wait) return `<p class="fme-found" role="status">Looking through ${justMonth(q.month)}’s payments…</p>`;
     if (b?.error) return '<p class="fme-found">The bank and card payments couldn’t be read just now, so this is written as a question for your accountant.</p>';
     if (!f) return `<p class="fme-found">${b ? `No payment in ${justMonth(q.month)}’s connected bank and card records clearly fits. A card that isn’t connected wouldn’t show, so this is written as a question for your accountant.` : 'This one is for your accountant, so the question is written for you.'}</p>`;
+    if (f.weak) return `<p class="fme-found"><b>Only the amount is close:</b> ${f.owed ? 'a bill from ' : ''}${E(f.who)}, ${exact(f.paid)}${f.owed ? '' : ` on ${day(f.date)}${f.from ? ' from ' + E(f.from) : ''}`}. Nothing else ties it to ${E(q.account)}, so this is written as a question for your accountant.</p>`;
     if (f.owed) return `<p class="fme-found"><b>Found:</b> a bill from ${E(f.who)} for ${exact(f.paid)} on this store’s Invoices list${f.done ? ', marked paid' : ', not marked paid'}. No payment in ${justMonth(q.month)} fits${f.others ? ', and another bill fits too' : ''}.</p>`;
     return `<p class="fme-found"><b>Found:</b> ${E(f.who)}, ${exact(f.paid)} on ${day(f.date)}${f.from ? ' from ' + E(f.from) : ''}. Picked because ${E(f.why)}${f.others ? ', though another payment fits too' : ''}.${f.bill || f.mail ? ` ${f.bill ? 'A bill on your Invoices list' : ''}${f.bill && f.mail ? ' and a' : f.mail ? 'A' : ''}${f.mail ? ` shared email, “${E(f.mail.subject)}”,` : ''} ${f.bill && f.mail ? 'match' : 'matches'} it.` : ''}</p>`; };
-  const cardHtml = (q, n) => { const f = answer(q), wait = book(q)?.wait, s = x.stores.find((o) => o.id === q.wallet), without = ['high', 'new'].includes(q.kind) && s?.net !== null && s?.net !== undefined ? s.net + q.extra : null;
+  const cardHtml = (q, n) => { const found = answer(q), f = found?.weak ? null : found, wait = book(q)?.wait, s = x.stores.find((o) => o.id === q.wallet), without = ['high', 'new'].includes(q.kind) && s?.net !== null && s?.net !== undefined ? s.net + q.extra : null;
     return `<article class="fwk-card fwk-money fme-card"><div class="fwk-top"><span>${E(q.store)}</span><span>${monthName(q.month)}${n > 1 ? `, 1 of ${n}` : ''}</span></div><h2 tabindex="-1">${E(q.title)}</h2><p class="fwk-why">${E(q.why)}${without === null ? '' : ` Without it, the month would show a ${without < 0 ? 'loss' : 'profit'} of about ${money(Math.abs(without))}.`}</p>${proof(q)}${wait ? '' : `<div class="fwk-paper"><label for="fme-text">${f ? 'Your answer, ready to approve' : 'Your question, ready to approve'}</label><textarea id="fme-text" name="text" rows="2" maxlength="400" data-id="${E(q.id)}">${E(textOf(q))}</textarea></div><div class="fwk-acts">${btn('yes', f ? f.sure ? 'That’s right' : 'Yes, that’s it' : 'Ask my accountant', 'fwk-go', q.id)}${f ? btn('ask', 'Ask my accountant', 'fwk-alt', q.id) : ''}${btn('skip', 'Leave it out', 'fwk-alt', q.id)}</div>`}</article><div class="fwk-pocket"><span>Nothing is sent until you’ve read the whole message.</span></div>`; };
   const sendHtml = (rows) => { const m = message(rows), chat = reply?.(m.body), n = x.stores.filter((s) => rows.some((r) => r.q.wallet === s.id)).length;
     return `<article class="fwk-card fwk-records fme-card"><div class="fwk-top"><span>${n === 1 ? E(rows[0].q.store) : n + ' stores'}</span><span>${many(rows.length, 'answer')}</span></div><h2 tabindex="-1">Your message to the accountant is ready.</h2><p class="fwk-why">Read it, then send it. They make the changes in QuickBooks.</p><pre class="fme-letter">${E(m.body)}</pre><div class="fwk-acts">${chat ? btn('chat', 'Send it to the accounting team', 'fwk-go') : ''}<a class="${chat ? 'fwk-alt' : 'fwk-go'}" data-fme="mail" href="${E(mailto(m))}">Open it in my email</a>${btn('copy', 'Copy it', 'fwk-alt')}</div>${ui.pressed ? `<div class="fme-sent"><span>Did it go out?</span>${btn('sent', 'Yes, it’s sent', 'fwk-link')}</div>` : ''}</article><div class="fwk-pocket"><span>You choose who it goes to.</span>${btn('redo', 'Change an answer', 'fwk-pock')}</div>`; };

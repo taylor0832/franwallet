@@ -1,0 +1,451 @@
+{
+ "note": "Made-up store: every name and amount is invented. The shape is what the wallet-finance function answers, so the pages are tested against what they will really get.",
+ "today": "2027-01-02",
+ "lines": [
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2026-12-01",
+   "payee": null,
+   "last_amount": 5150,
+   "last_date": "2026-11-02",
+   "cash_out": true,
+   "item": "Rent",
+   "label": "On file",
+   "source": "Lease, section 4.2",
+   "due_date": "2026-12-01",
+   "bill_key": "rent",
+   "repeats": "monthly",
+   "late": true,
+   "pattern": "Due on the 1st of each month, in advance. The amount is the last bank payment, not the lease amount. Not seen in the bank data yet",
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "Due under the lease. The store may pay it later. Due on the 1st of each month, in advance. The amount is the last bank payment, not the lease amount. Not seen in the bank data yet"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2026-12-29",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": true,
+   "item": "Payroll debit",
+   "label": "Estimate",
+   "source": "Saved Gusto run; bank payments through Jan 1",
+   "late": true,
+   "pattern": "Gusto's saved run for the Jan 1 payday; its total is not known until Gusto processes it; the last matched debit was taken 2 business days before payday. Not seen in the bank data yet",
+   "status": "expected",
+   "low": 1952,
+   "high": 2928,
+   "reason": "Gusto's saved run for the Jan 1 payday; its total is not known until Gusto processes it; the last matched debit was taken 2 business days before payday. Not seen in the bank data yet"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2026-12-31",
+   "payee": null,
+   "last_amount": 5150,
+   "last_date": "2026-11-02",
+   "cash_out": true,
+   "item": "Rent",
+   "label": "On file",
+   "source": "Lease, section 4.2",
+   "due_date": "2027-01-01",
+   "bill_key": "rent",
+   "repeats": "monthly",
+   "late": true,
+   "pattern": "Due on the 1st of each month, in advance. Friday, Jan 1 is not a business day, so pay by Thursday, Dec 31. The amount is the last bank payment, not the lease amount. Not seen in the bank data yet",
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "Due under the lease. The store may pay it later. Due on the 1st of each month, in advance. Friday, Jan 1 is not a business day, so pay by Thursday, Dec 31. The amount is the last bank payment, not the lease amount. Not seen in the bank data yet"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-01",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": false,
+   "item": "Payday",
+   "label": "On file",
+   "source": "Saved Gusto run",
+   "pattern": "Saved Gusto run; the total is not known until Gusto processes it",
+   "status": "confirmed",
+   "low": null,
+   "high": null,
+   "reason": "Saved Gusto run; the total is not known until Gusto processes it"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-05",
+   "payee": null,
+   "last_amount": null,
+   "last_date": null,
+   "cash_out": true,
+   "item": "Payroll debit",
+   "label": "Estimate",
+   "source": "Saved Gusto run; bank payments through Jan 1",
+   "amount": 218.4,
+   "amount_status": "expected",
+   "pattern": "Gusto ran a payroll correction for the Sep 25 payday. $218.40 leaves the bank Jan 5",
+   "status": "confirmed",
+   "low": 218.4,
+   "high": 218.4,
+   "reason": "Gusto ran a payroll correction for the Sep 25 payday. $218.40 leaves the bank Jan 5"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-06",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": true,
+   "item": "Payroll debit",
+   "label": "Estimate",
+   "source": "Saved Gusto run; bank payments through Jan 1",
+   "pattern": "Gusto's saved run for the Jan 8 payday; its total is not known until Gusto processes it; the last matched debit was taken 2 business days before payday",
+   "status": "expected",
+   "low": 1952,
+   "high": 2928,
+   "reason": "Gusto's saved run for the Jan 8 payday; its total is not known until Gusto processes it; the last matched debit was taken 2 business days before payday"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-08",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": false,
+   "item": "Payday",
+   "label": "On file",
+   "source": "Saved Gusto run",
+   "pattern": "Saved Gusto run; the total is not known until Gusto processes it",
+   "status": "confirmed",
+   "low": null,
+   "high": null,
+   "reason": "Saved Gusto run; the total is not known until Gusto processes it"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-11",
+   "payee": "SAMPLE LINEN SERVICE",
+   "last_amount": 436.8,
+   "last_date": "2026-12-09",
+   "cash_out": true,
+   "item": "Monthly payment",
+   "label": "Estimate",
+   "source": "Bank payments through Jan 1",
+   "usual_amount": 436.8,
+   "amount": 436.8,
+   "amount_status": "confirmed",
+   "pattern": "Paid around the 9th of each month, seen 2 times",
+   "status": "expected",
+   "low": 280.22,
+   "high": 567.84,
+   "reason": "Paid around the 9th of each month, seen 2 times"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-13",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": true,
+   "item": "Payroll debit",
+   "label": "Estimate",
+   "source": "Saved Gusto runs; bank payments through Jan 1",
+   "pattern": "2 business days before the Jan 15 payday; the last matched debit was taken 2 business days before payday",
+   "status": "expected",
+   "low": 1952,
+   "high": 2928,
+   "reason": "2 business days before the Jan 15 payday; the last matched debit was taken 2 business days before payday"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": "2027-01-15",
+   "payee": null,
+   "last_amount": 2440,
+   "last_date": "2026-12-16",
+   "cash_out": false,
+   "item": "Payday",
+   "label": "Estimate",
+   "source": "Saved Gusto paydays; bank payments through Jan 1",
+   "pattern": "Weekly on Friday",
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "Weekly on Friday"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": null,
+   "payee": null,
+   "last_amount": null,
+   "last_date": null,
+   "cash_out": true,
+   "item": "Insurance",
+   "label": "Unknown",
+   "source": "Bank payments through Jan 1",
+   "bill_key": "insurance",
+   "repeats": null,
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "No payment was recognized in the last 6 months. Confirm whether one is due"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": null,
+   "payee": null,
+   "last_amount": 512.33,
+   "last_date": "2026-12-16",
+   "cash_out": true,
+   "item": "Ramp statement",
+   "label": "Unknown",
+   "source": "Bank payments through Jan 1",
+   "status": "expected",
+   "low": 409.86,
+   "high": 614.8,
+   "reason": "Ramp is being phased out. It took a payment in the last 45 days. Confirm whether another one is coming"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": null,
+   "payee": null,
+   "last_amount": null,
+   "last_date": null,
+   "cash_out": true,
+   "item": "Royalties",
+   "label": "Unknown",
+   "source": "Bank payments through Jan 1",
+   "bill_key": "royalties",
+   "repeats": null,
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "No payment was recognized in the last 6 months. Confirm whether one is due"
+  },
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "date": null,
+   "payee": null,
+   "last_amount": null,
+   "last_date": null,
+   "cash_out": true,
+   "item": "Sales tax",
+   "label": "Unknown",
+   "source": "Bank payments through Jan 1",
+   "bill_key": "sales tax",
+   "repeats": null,
+   "status": "expected",
+   "low": null,
+   "high": null,
+   "reason": "No payment was recognized in the last 6 months. Confirm whether one is due"
+  }
+ ],
+ "cash_check": [
+  {
+   "store": "Crumbl — Sample Falls, AZ",
+   "status": "ok",
+   "balance": 21500,
+   "as_of": "2027-01-01",
+   "bank_read_at": null,
+   "not_from_today": true,
+   "no_deposits": {
+    "first_short_date": null,
+    "short_by": null,
+    "lowest_date": "2027-01-13",
+    "lowest_left": 3224.8
+   },
+   "cautious": {
+    "label": "Estimate",
+    "first_short_date": null,
+    "short_by": null,
+    "lowest_date": "2027-01-02",
+    "lowest_left": 8760,
+    "deposits": 11364.46,
+    "other_spending": 521.94,
+    "basis": "Low week of the last 8, spread by weekday, less usual unlisted spending. Owner transfers are not included"
+   },
+   "next_step": null,
+   "not_counted": [
+    "Royalties",
+    "Insurance",
+    "Sales tax",
+    "Ramp statement"
+   ],
+   "saved_balance": 21500,
+   "since_balance": {
+    "deposits": 0,
+    "payments": 0
+   },
+   "period_totals": {
+    "confirmed": 218.4,
+    "expected": 18056.8,
+    "expected_low": 16436.22,
+    "expected_high": 19651.84
+   },
+   "steps": [
+    {
+     "date": "2027-01-02",
+     "items": [
+      {
+       "item": "Payroll debit",
+       "amount": 2440,
+       "status": "expected",
+       "late": true,
+       "expected_date": "2026-12-29"
+      },
+      {
+       "item": "Rent",
+       "amount": 5150,
+       "status": "expected",
+       "late": true,
+       "expected_date": "2026-12-01"
+      },
+      {
+       "item": "Rent",
+       "amount": 5150,
+       "status": "expected",
+       "late": true,
+       "expected_date": "2026-12-31"
+      }
+     ],
+     "confirmed_out": 0,
+     "expected_out": 12740,
+     "deposits_estimate": 0,
+     "other_spending_estimate": 0,
+     "left_cautious": 8760,
+     "left_without_deposits": 8760
+    },
+    {
+     "date": "2027-01-04",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1119.34,
+     "other_spending_estimate": 0,
+     "left_cautious": 9879.34,
+     "left_without_deposits": 8760
+    },
+    {
+     "date": "2027-01-05",
+     "items": [
+      {
+       "item": "Payroll debit",
+       "amount": 218.4,
+       "status": "confirmed"
+      }
+     ],
+     "confirmed_out": 218.4,
+     "expected_out": 0,
+     "deposits_estimate": 1170.66,
+     "other_spending_estimate": 198.57,
+     "left_cautious": 10633.03,
+     "left_without_deposits": 8541.6
+    },
+    {
+     "date": "2027-01-06",
+     "items": [
+      {
+       "item": "Payroll debit",
+       "amount": 2440,
+       "status": "expected"
+      }
+     ],
+     "confirmed_out": 0,
+     "expected_out": 2440,
+     "deposits_estimate": 1102.23,
+     "other_spending_estimate": 62.4,
+     "left_cautious": 9232.86,
+     "left_without_deposits": 6101.6
+    },
+    {
+     "date": "2027-01-07",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1170.66,
+     "other_spending_estimate": 0,
+     "left_cautious": 10403.52,
+     "left_without_deposits": 6101.6
+    },
+    {
+     "date": "2027-01-08",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1119.34,
+     "other_spending_estimate": 0,
+     "left_cautious": 11522.86,
+     "left_without_deposits": 6101.6
+    },
+    {
+     "date": "2027-01-11",
+     "items": [
+      {
+       "item": "Monthly payment",
+       "amount": 436.8,
+       "status": "expected"
+      }
+     ],
+     "confirmed_out": 0,
+     "expected_out": 436.8,
+     "deposits_estimate": 1119.34,
+     "other_spending_estimate": 0,
+     "left_cautious": 12205.4,
+     "left_without_deposits": 5664.8
+    },
+    {
+     "date": "2027-01-12",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1170.66,
+     "other_spending_estimate": 198.57,
+     "left_cautious": 13177.49,
+     "left_without_deposits": 5664.8
+    },
+    {
+     "date": "2027-01-13",
+     "items": [
+      {
+       "item": "Payroll debit",
+       "amount": 2440,
+       "status": "expected"
+      }
+     ],
+     "confirmed_out": 0,
+     "expected_out": 2440,
+     "deposits_estimate": 1102.23,
+     "other_spending_estimate": 62.4,
+     "left_cautious": 11777.32,
+     "left_without_deposits": 3224.8
+    },
+    {
+     "date": "2027-01-14",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1170.66,
+     "other_spending_estimate": 0,
+     "left_cautious": 12947.98,
+     "left_without_deposits": 3224.8
+    },
+    {
+     "date": "2027-01-15",
+     "items": [],
+     "confirmed_out": 0,
+     "expected_out": 0,
+     "deposits_estimate": 1119.34,
+     "other_spending_estimate": 0,
+     "left_cautious": 14067.32,
+     "left_without_deposits": 3224.8
+    }
+   ]
+  }
+ ],
+ "saved_bills": [],
+ "unavailable": [],
+ "closed_stores": []
+}

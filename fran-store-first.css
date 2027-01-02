@@ -38,3 +38,7 @@
 /* No payroll yet: the card's button is the way to connect, so the plain Gusto card shows only when it has something to say. */
 #page-payroll.fsf-on:has(.payroll-connect-preview):not(:has(#gusto-status.show))>details{display:none}#page-payroll .fsf-foot [data-la-open]{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3}
 .fsf-card .fsf-wait{color:var(--soft)}.fsf-card .fsf-wait::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:currentColor;opacity:.55;vertical-align:1px}
+/* One main button a page. The card holds it, so the help card's message button, the empty labor card's button and the older Gusto box's button are quiet beside it. */
+.page.fsf-on :is(.wallet-provider-card .wallet-button.primary,.wallet-labor-awaiting .btn-primary,#connect-gusto),.page.fsf-on :is(.wallet-provider-card .wallet-button.primary,.wallet-labor-awaiting .btn-primary,#connect-gusto):hover{background:#fff;color:#0a3d3d;border:1px solid #c9d6d3;box-shadow:none}
+/* A brand-new owner's Payroll: the setup card at the top already asks to connect payroll, so the "Not connected" card below it goes. */
+#page-payroll.hub-hero-on .fsf-card:has([data-payroll-connect]){display:none}

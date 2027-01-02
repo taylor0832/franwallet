@@ -179,3 +179,14 @@ test('"Add everything at once" opens the folder drop, sorts what it gets, and co
   await page.fill('.fj-pay [name=insurer]', 'Sample Mutual');await page.fill('.fj-pay [name=covers]', 'Workers compensation');await page.fill('.fj-pay [name=ends]', '2099-08-01');await turn(page, 'Save this policy').click();await turn(page, 'That’s all of them').click();await turn(page, 'Back to my setup guide').click();
   await page.waitForFunction(() => window.FranGuide.count().done === 2 && !document.querySelector('dialog[open]'));assert.deepEqual(v.errors, []);await v.done();
 });
+test('the bank step names a bank for an owner without one, by whether the store takes cash', () => {
+  const steps = plan({ ...NEW, ein: true, status: at({ entity: 'saved' }) }), bank = steps.find((s) => s.id === 'bank'), ask = stepHtml(bank, steps), cash = stepHtml(bank, steps, { cash: 'yes' }), card = stepHtml(bank, steps, { cash: 'no' });
+  assert.match(ask, /Will the store take cash\?/);assert.doesNotMatch(ask, /A good fit/);assert.match(cash, /A good fit: Chase Business Complete Checking/);assert.match(card, /A good fit: Relay business checking/);
+  for (const h of [cash, card]) { assert.match(h, /Fees read on \S+ on January 1, 2027/);assert.match(h, /nobody pays us/);assert.equal((h.match(/fhm-go/g) || []).length, 1, 'one main button'); }
+  const open = plan({ ...NEW, pre: false }), live = open.find((s) => s.id === 'bank');assert.doesNotMatch(stepHtml(live, open), /Will the store take cash/, 'an open store already has a bank');
+});
+test('picking cash or cards on the bank step shows the named bank and saves nothing', { skip }, async () => {
+  const v = await visitor(S, { seed: PREOPEN }), { page } = v;await signIn(S, page);await heading(page, 'open a business bank account');await page.click('.fg-lead [data-g=open]');
+  await page.click('[data-g=cash][data-v=yes]');await page.locator('.fg-picked', { hasText: 'Chase Business Complete Checking' }).waitFor();await page.click('[data-g=cash][data-v=no]');await page.locator('.fg-picked', { hasText: 'Relay business checking' }).waitFor();
+  assert.equal(await page.locator('[data-g=cash][aria-pressed=true]').count(), 1);assert.deepEqual(parts(v), {});assert.deepEqual(v.errors, []);await v.done();
+});

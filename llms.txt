@@ -57,6 +57,8 @@ Launch, first-week labor, operating costs and closure planning with no private W
 - [Use FranWallet context in ChatGPT](https://franwallet.com/chatgpt/): Learn how the FranWallet ChatGPT integration reviews existing location records, what access requires, and how FranGPT relates to FranWallet.
 - [Ask Claude about your franchise records](https://franwallet.com/claude/): Connect FranWallet to Claude to ask about your locations, cash, books, payroll, debt and documents. The connection is read-only and uses your own FranWallet sign-in.
 - [Help your franchise buyers take the next step](https://franwallet.com/franchise-partners/): Offer franchise buyers free practical opening tools and a location wallet, with optional formation, accounting and payroll support. Explore a broker or advisor distribution pilot.
+- [Built around the tools you already use](https://franwallet.com/connections/): Keep your bank, your payroll service and your bookkeeper. FranWallet reads from them and puts each store’s cash, bills, loans and records in one wallet.
+- [Why FranWallet fits a franchise owner](https://franwallet.com/compare/): Forming the company is week one. Opening a store takes months. See how FranWallet, LegalZoom and Rho compare for a first-time franchise owner.
 
 ## Guides for franchise owners
 

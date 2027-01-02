@@ -61,7 +61,7 @@ const STEPS = {
     have: ['Your state’s approval of the company', 'Your EIN letter', 'Your operating agreement, or bylaws for a corporation. It says who owns what and who decides. No copy yet? An attorney can draft one', 'A photo ID for each owner who will sign', 'A business license, if your bank asks for one'],
     how: [`Pick a bank and open the account in the company’s exact legal name${v.legal ? `: ${v.legal}` : ''}.`, 'When it’s open, come back here and connect it. You sign in on your bank’s own screen.', 'Choose the accounts to share. FranWallet can read balances and payments. It can’t move money, and it never sees your password.'],
     done: 'A balance shows on your Finance page.',
-    main: ['It’s open. Connect it', 'bank-connect'], more: [['Upload a statement instead', 'bank-file'], ['Help me choose a bank', 'bank-help']], aside: 'I’m still opening it'
+    main: ['It’s open. Connect it', 'bank-connect'], more: [['Upload a statement instead', 'bank-file'], ['Help me choose a bank', 'bank-help']], aside: 'I’m still opening it', pick: true
   } : {
     name: 'Connect your bank', title: 'Connect your bank account', why: 'You see what’s in the bank and what moved, with the date of each balance.', time: 'About 2 minutes', cost: 'Free',
     have: ['Your online banking sign-in'], how: ['Press Connect and pick your bank. You sign in on your bank’s own screen.', 'Choose the accounts this store uses.', 'FranWallet can read balances and payments. It can’t move money, and it never sees your password.'],
@@ -149,6 +149,9 @@ function homeHtml({ name, pre, steps, extras = [], waiting = [] }) {
 /** Where a step stands when something has been done but it isn't finished. */
 const SOFAR = { working: 'You’re working on this one. It keeps its place here until it’s done.', started: 'You’ve started this one. “Done when” below says what finishes it.', invited: 'You invited someone to do this. It’s done when their part is in. You can still do it yourself.', requested: 'You asked the FranWallet team about this. The conversation is under Support, in All pages.' };
 /** Where a finished step shows up in the wallet. */
+/** A named bank for an owner who has none yet. Fees were read on each bank's own site on the date shown; nobody pays FranWallet for these. */
+const PICKS = { yes: ['Chase Business Complete Checking', '$15 a month, or $0 when you keep $2,000 in it. You can deposit up to $5,000 in cash each statement period at a branch with no fee.', 'https://www.chase.com/business/banking/checking/business-complete-checking', 'See it at Chase', 'chase.com'], no: ['Relay business checking', '$0 a month with no minimum balance. It’s online only, with no branches, and you can open extra accounts to set money aside for payroll and taxes. Relay is a financial technology company, not a bank. Its banking is through Thread Bank, Member FDIC.', 'https://relayfi.com/pricing', 'See it at Relay', 'relayfi.com'] };
+const pickHtml = (cash) => { const p = PICKS[cash], opt = (v, l) => `<button type="button" class="fhm-btn" data-g="cash" data-v="${v}" aria-pressed="${cash === v}">${l}</button>`;return `<section class="fg-pick" aria-labelledby="fg-pick-h"><h2 id="fg-pick-h">No bank yet? Will the store take cash?</h2><div class="fhm-acts">${opt('yes', 'Yes, we’ll deposit cash')}${opt('no', 'No, cards only')}</div>${p ? `<div class="fg-picked" role="status"><p><b>A good fit: ${p[0]}.</b> ${p[1]}</p><p class="fhm-quiet">Fees read on ${p[4]} on January 1, 2027. Check them before you apply. Any bank works with FranWallet, and nobody pays us for this suggestion.</p><a class="fhm-btn" href="${p[2]}" target="_blank" rel="noopener noreferrer">${p[3]}<span class="fg-sr"> (new tab)</span></a><p><b>For a card: Chase Ink Business Unlimited.</b> No annual fee, and 1.5% back on every purchase. You can pay it from any bank account and connect it to FranWallet to track spending. If you don’t bank with Chase, check how the cash back is paid out before you apply. Read on chase.com on January 1, 2027. Nobody pays us for this either.</p><a class="fhm-btn" href="https://creditcards.chase.com/business-credit-cards/ink/unlimited" target="_blank" rel="noopener noreferrer">See the card at Chase<span class="fg-sr"> (new tab)</span></a></div>` : ''}</section>`; };
 const SEE = { company: ['Open the company record', 'entity'], bank: ['See my balance', 'banking'], lease: ['See the lease', 'company'], insurance: ['See my policies', 'insurance'], books: ['See my numbers', 'books'], payroll: ['See my labor cost', 'payroll'] };
 /** One step on its own page: what it is, what to have ready, how to do it, and how you know it's done. */
 function stepHtml(s, steps, ui = {}) {
@@ -163,6 +166,7 @@ function stepHtml(s, steps, ui = {}) {
     ${s.early ? `<p class="fg-early">${E(s.early)}</p>` : ''}
     ${SOFAR[s.state] ? `<p class="fg-early" role="status">${SOFAR[s.state]}</p>` : ''}
     <dl class="fg-facts"><div><dt>Time</dt><dd>${E(s.time)}</dd></div><div><dt>Cost</dt><dd>${E(s.cost)}</dd></div>${s.by && !s.past ? `<div><dt>Aim for</dt><dd>${day(s.by)}</dd></div>` : ''}</dl>
+    ${s.pick ? pickHtml(ui.cash) : ''}
     <div class="fg-how"><section><h2>Have ready</h2>${list('ul', s.have)}</section><section><h2>How to do it</h2>${list('ol', s.how)}${s.link ? `<a class="fhm-btn ${early || s.main ? '' : 'fhm-go'}" href="${s.link[1]}" target="_blank" rel="noopener noreferrer">${E(s.link[0])}<span class="fg-sr"> (new tab)</span></a>` : ''}</section></div>
     <div class="fg-go">${aside ? `<div class="fhm-acts">${go}${aside}</div>` : go}${ui.problem ? `<p class="late" id="fg-problem" role="alert">${E(ui.problem)}</p>` : ''}<p class="fhm-quiet"><b>Done when:</b> ${E(s.done)}</p></div>
     <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' || aside ? '' : ['later', 'working'].includes(s.state) ? B('again', s.state === 'later' ? 'Put it back on my list' : 'Make it my next step again', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
@@ -191,7 +195,7 @@ const entity = (i) => (i.life?.records || []).find((r) => r.kind === 'entity')?.
 /** The wallet on screen, when its owner can set it up. Null for a parent company, a closed store, or someone with limited access. */
 function here() {
   const i = J()?.info?.(), w = i?.wallet;if (!w || !i.owned || !i.profile || !i.life || (typeof WALLET_ID !== 'undefined' && WALLET_ID !== w.id) || ['holding', 'management'].includes(w.wallet_type) || ['closed', 'sold'].includes(entity(i).operating_status)) return null;
-  if (ui.wallet !== w.id) { Object.assign(ui, { at: null, problem: '', busy: false, newEin: false, wallet: w.id });draft = ''; }
+  if (ui.wallet !== w.id) { Object.assign(ui, { at: null, problem: '', busy: false, newEin: false, cash: '', wallet: w.id });draft = ''; }
   return i;
 }
 function steps(i = here()) {
@@ -241,7 +245,7 @@ async function saveEin() {
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('.fg [data-g]');if (!b) return;const { g, id } = b.dataset;
-  if (g === 'home') return home();if (g === 'open') return open(id);if (g === 'later' || g === 'again') { J()?.choose?.(SLOT[id], g === 'later' ? steps().find((s) => s.id === id)?.aside ? 'exploring' : 'later' : null);return g === 'later' ? home() : paint(); }
+  if (g === 'home') return home();if (g === 'open') return open(id);if (g === 'cash') { ui.cash = b.dataset.v;metric('guide_bank_pick', { cash: ui.cash });paint();return document.querySelector('.fg-picked')?.scrollIntoView({ block: 'nearest' }); }if (g === 'later' || g === 'again') { J()?.choose?.(SLOT[id], g === 'later' ? steps().find((s) => s.id === id)?.aside ? 'exploring' : 'later' : null);return g === 'later' ? home() : paint(); }
   if (g === 'copy') { const said = document.querySelector('[data-g-said]');try { await navigator.clipboard.writeText(document.querySelector('.fg-note').textContent);said.textContent = 'Copied. Paste it into a text or email.'; } catch { said.textContent = 'Copying didn’t work. Select the note above instead.'; }return; }
   const a = b.dataset.do, s = steps().find((x) => x.id === id);metric('guide_action', { action: a });
   /* The way back sits on top of whichever page this leads to. Jobs done in Fran's own window come back here by themselves. */

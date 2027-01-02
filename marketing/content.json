@@ -1558,6 +1558,134 @@
       ],
       "image": null,
       "updated": "2026-12-22"
+    },
+    {
+      "slug": "connections",
+      "kind": "product",
+      "eyebrow": "What connects",
+      "title": "What FranWallet Connects To: Banks, Payroll, Books | FranWallet",
+      "h1": "Built around the tools you already use",
+      "description": "Keep your bank, your payroll service and your bookkeeper. FranWallet reads from them and puts each store’s cash, bills, loans and records in one wallet.",
+      "meta": "Keep your bank, payroll and books. FranWallet reads from them and puts each store in one wallet.",
+      "sections": [
+        {
+          "heading": "Keep the bank you chose",
+          "html": "<p>FranWallet is not a bank and does not ask you to move your money. You sign in on your bank’s own screen and choose the accounts to share. FranWallet can read balances and payments. It can’t move money, and it never sees your password.</p>"
+        },
+        {
+          "heading": "If your bank doesn’t connect",
+          "html": "<p>Add a statement and your wallet reads the balance and payments from it. Stores that take cash can keep the branch they deposit at.</p>"
+        },
+        {
+          "heading": "What we don’t claim",
+          "html": "<p>FranWallet names these products to say what an owner can connect. It is not endorsed by or partnered with them unless a page says so, and each connection depends on that company keeping its sign-in available. Sales from a franchisor’s own system are not connected for new owners yet, and the Gusto and When I Work sign-ins have so far been used only on our own stores.</p>"
+        }
+      ],
+      "related": [
+        "franchise-services",
+        "compare",
+        "what-is-franwallet",
+        "claude",
+        "chatgpt"
+      ],
+      "cta": {
+        "label": "Open your free Wallet",
+        "href": "/wallet?intent=new"
+      },
+      "sources": [],
+      "image": null,
+      "updated": "2027-01-02",
+      "faqs": [
+        [
+          "Do I have to change banks to use FranWallet?",
+          "No. You keep your bank and connect it by signing in on the bank’s own screen. If it doesn’t connect, you can add a statement instead."
+        ],
+        [
+          "Can FranWallet move my money?",
+          "No. It reads balances and payments. It can’t move money and never sees your banking password."
+        ],
+        [
+          "What if my payroll service isn’t Gusto?",
+          "Add its payroll report as a CSV or Excel file, or type the totals from your last pay run."
+        ]
+      ],
+      "picture": "<div class=\"fw-hub\"><section class=\"fw-hub-group\" style=\"grid-area:a\"><h3>Banks and cards</h3><ul><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">B</i>Most US banks</li><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">CU</i>Credit unions</li><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">CC</i>Business credit cards</li><li class=\"fw-paper\">Any other bank <small>from a report you add</small></li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:b\"><h3>Payroll</h3><ul><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">G</i>Gusto</li><li class=\"fw-paper\">ADP, Paychex and others <small>from a report you add</small></li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:c\"><h3>Books</h3><ul><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">QB</i>QuickBooks</li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:d\"><h3>Loans</h3><ul><li class=\"fw-paper\">SBA and bank loans <small>from your papers</small></li><li class=\"fw-paper\">Equipment leases <small>from your papers</small></li></ul></section><div class=\"fw-hub-core\"><strong>FranWallet</strong><span>One wallet for each store</span></div><section class=\"fw-hub-group\" style=\"grid-area:e\"><h3>Schedules</h3><ul><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">W</i>When I Work</li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:f\"><h3>Leases and bills</h3><ul><li class=\"fw-paper\">Rent and lease dates <small>from your papers</small></li><li class=\"fw-paper\">Franchise agreement dates <small>from your papers</small></li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:g\"><h3>Company records</h3><ul><li class=\"fw-paper\">State approval <small>from your papers</small></li><li class=\"fw-paper\">EIN letter <small>from your papers</small></li></ul></section><section class=\"fw-hub-group\" style=\"grid-area:i\"><h3>Ask in plain words</h3><ul><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">C</i>Claude</li><li class=\"\"><i class=\"fw-mono\" aria-hidden=\"true\">GPT</i>ChatGPT</li></ul></section></div><p class=\"fw-hub-key\"><span class=\"fw-key\"></span>You connect it by signing in <span class=\"fw-key fw-paper\"></span>Fran reads it from a paper or report you add</p><p class=\"fw-cmp-note\">We show names, not logos. FranWallet doesn’t use another company’s logo without its written permission.</p>"
+    },
+    {
+      "slug": "compare",
+      "kind": "product",
+      "eyebrow": "Compare",
+      "title": "FranWallet vs. LegalZoom and Rho for Franchise Owners | FranWallet",
+      "h1": "Why FranWallet fits a franchise owner",
+      "description": "Forming the company is week one. Opening a store takes months. See how FranWallet, LegalZoom and Rho compare for a first-time franchise owner.",
+      "meta": "How FranWallet, LegalZoom and Rho compare for a first-time franchise owner.",
+      "sections": [
+        {
+          "heading": "Where the others are stronger",
+          "html": "<p>Rho forms companies in all 50 states. FranWallet’s paid filing is open in 10 today. Rho prepares and submits your EIN application, while with FranWallet you apply on irs.gov yourself with a guide, because we never take your Social Security number. If you run an online business and want your bank account from the same company that files your LLC, Rho is built for that.</p>"
+        },
+        {
+          "heading": "Where FranWallet is different",
+          "html": "<p>A franchise owner signs a lease, pays a franchise fee, borrows to build out and often takes cash at the counter. FranWallet keeps your own bank, tracks those dates and amounts from your papers, and stays with the store after it opens.</p><p><a href=\"/connections/\">See what connects to your wallet</a>.</p>"
+        },
+        {
+          "heading": "How to choose",
+          "html": "<ul><li>Opening a franchise store with a lease and a loan: start with FranWallet</li><li>Forming a company in a state FranWallet doesn’t file in yet: use your state’s own site or a filing service, then open a free Wallet for the rest</li><li>Running an online startup with no cash and no storefront: Rho’s bundle may fit</li></ul>"
+        }
+      ],
+      "related": [
+        "franchise-entity-setup",
+        "connections",
+        "what-is-franwallet",
+        "insights/franchise-opening-checklist"
+      ],
+      "cta": {
+        "label": "See your state’s total",
+        "href": "/franchise-entity-setup/"
+      },
+      "sources": [
+        [
+          "Rho: incorporation",
+          "https://www.rho.co/product/incorporation"
+        ],
+        [
+          "Rho: who its LLC formation is for",
+          "https://www.rho.co/blog/form-your-llc-with-rho-incorporation"
+        ],
+        [
+          "NerdWallet: Rho business checking review",
+          "https://www.nerdwallet.com/business/banking/reviews/rho-business-checking"
+        ],
+        [
+          "LegalZoom: start an LLC",
+          "https://www.legalzoom.com/marketing/business-formation/llc/start-an-llc"
+        ],
+        [
+          "LegalZoom: partners",
+          "https://www.legalzoom.com/partners"
+        ],
+        [
+          "NerdWallet: LegalZoom review",
+          "https://www.nerdwallet.com/business/legal/learn/legalzoom-review"
+        ]
+      ],
+      "image": null,
+      "updated": "2027-01-02",
+      "faqs": [
+        [
+          "Is FranWallet a bank?",
+          "No. FranWallet is software. You keep your own bank and connect it, and FranWallet can’t move money."
+        ],
+        [
+          "Does FranWallet file in every state?",
+          "Not yet. Paid company formation is open in 10 states, listed with their totals on the entity setup page."
+        ],
+        [
+          "Is FranWallet affiliated with LegalZoom or Rho?",
+          "No. This page compares public information from their sites and from NerdWallet, read on January 1, 2027."
+        ]
+      ],
+      "picture": "<div class=\"fw-cmp\"><section class=\"fw-cmp-col fw-us\"><h3>FranWallet<small>Built for franchise owners</small></h3><ul><li class=\"fw-yes\">Written for people opening a franchise store</li><li class=\"fw-yes\">$297 plus your state’s fee, with the total shown before you pay</li><li class=\"fw-yes\">Works with the bank you choose, including one with a branch for cash</li><li class=\"fw-yes\">Bank, cards and loans in one wallet for each store</li><li class=\"fw-yes\">Lease, franchise agreement and bill dates tracked</li><li class=\"fw-yes\">A step-by-step guide to your free EIN. We never ask for your Social Security number</li><li class=\"fw-yes\">Keeps working after you open: payroll, books, bills and records</li><li class=\"\">Registered agent included for the first year, then $199 a year. We ask before charging</li><li class=\"\">Company formation is open in 10 states today</li></ul></section><section class=\"fw-cmp-col \"><h3>LegalZoom<small>Company filing service</small></h3><ul><li class=\"\">For any kind of business</li><li class=\"\">LLC packages from $0 to $299 plus state fees</li><li class=\"fw-no\">Paid packages renew at $49 or $99 a month after 30 days</li><li class=\"\">Registered agent is $249 a year</li><li class=\"\">Offers Bank of America and Mercury accounts through partners</li><li class=\"fw-no\">Lease, franchise fee and opening budget: not mentioned on the pages we read</li></ul></section><section class=\"fw-cmp-col \"><h3>Rho<small>Banking app for startups</small></h3><ul><li class=\"\">Mostly startups and online or service businesses</li><li class=\"\">LLC for $349 with the state fee included, in all 50 states</li><li class=\"\">LLC approved in about 2 to 3 business days, depending on the state</li><li class=\"\">Prepares and submits your EIN application</li><li class=\"\">Registered agent included for the first year. Its page gives no renewal price</li><li class=\"\">Opens an application for its own bank account in the same flow</li><li class=\"fw-no\">No cash deposits</li><li class=\"fw-no\">The fee comes back as a credit only with $10,000 deposited in 90 days</li><li class=\"fw-no\">Lease, franchise fee and opening budget: not mentioned on the pages we read</li></ul></section></div><p class=\"fw-cmp-note\">Each LegalZoom and Rho line comes from the pages listed under Sources, read on January 1, 2027. Prices and terms change, so check their sites before you decide.</p>"
     }
   ]
 }

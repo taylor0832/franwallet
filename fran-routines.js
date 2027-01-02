@@ -263,6 +263,8 @@ function mount(container, wallet, opts = {}) {
   const view = { host: container, key: keyOf(wallet), demo: !!opts.demo || demoWanted(), kind: 'page' };
   view.refresh = async (force) => {
     const ticket = (view.ticket = (view.ticket || 0) + 1);
+    // Another store's list is never left on screen while this one is read.
+    if (container.dataset.frtKey !== view.key) { container.replaceChildren(); container.dataset.frtKey = view.key; }
     if (!container.firstChild) { const snap = view.demo ? null : recall(view.key); container.innerHTML = skeleton; if (snap) try { container.innerHTML = '<div class="frt" data-frt-stale>' + page(view, { ...snap, now: new Date().toISOString() }) + '</div>'; wire(view); } catch { container.innerHTML = skeleton; } }
     try { const data = await load(view.key, view.demo, force); if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt">' + page(view, data) + '</div>'; wire(view); }
     catch (e) { if (ticket !== view.ticket) return; container.innerHTML = '<div class="frt"><div class="frt-error"><p>' + E(e.message) + '</p><button type="button" class="frt-btn frt-ghost">Try again</button></div></div>'; container.querySelector('button').onclick = () => view.refresh(true); }

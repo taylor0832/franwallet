@@ -163,7 +163,7 @@ test('the all-stores papers board never sets ten headings in a space too narrow 
 // List A, found by the independent grader on the live site. Made-up data only.
 test('no page picks a period, a month or an account owner from a dropdown', () => {
   const code = readFileSync(new URL('../fran-portfolio.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(code, /<select|<option/);
+  assert.doesNotMatch(code, /<select|<option|<details/);
   assert.match(code, /data-period-step="-1" aria-label="Earlier period"/);assert.match(code, /data-pf-month="'\+x\+'" aria-pressed=/);assert.match(code, /data-connect-owner=/);
 });
 test('Data rooms reads payroll dates before it draws the board, and remembers which stores are open', () => {
@@ -188,11 +188,15 @@ test('a bill’s notes sit in a labelled box, and the Dashboard never calls a pa
 test('Marketplace names teams, not people; Community is off the menu; one-store pages say which store', () => {
   const shop = readFileSync(new URL('../fran-service-commerce.js', import.meta.url), 'utf8'), routines = readFileSync(new URL('../fran-routines.js', import.meta.url), 'utf8'), ask = readFileSync(new URL('../fran-ask.js', import.meta.url), 'utf8');
   assert.doesNotMatch(shop, /Brad|Zach|Flo \/|Jared|Dallin/);assert.match(shop, /data-page="community" hidden>/);
-  assert.match(shop, /This page works one store at a time/);assert.match(routines, /These routines are for <b>/);
+  assert.match(shop, /WALLET_ID==='all'\)\{pickStore\(host\);return;\}if\(!state\)return;/);assert.match(routines, /These routines are for <b>/);
   assert.match(routines, /key: 'missed', label: 'Missed'/);assert.doesNotMatch(routines, /while we finish setup/);
   assert.doesNotMatch(ask, /LOCATION WALLET|Continue setup<\/p>/);
 });
 test('Capital calls starts the store figures beside the company list', () => {
   const code = readFileSync(new URL('../fran-capital.js', import.meta.url), 'utf8');
   assert.ok(code.indexOf('const ahead = api.checkAll ? readAll() : null') < code.indexOf('const v = await api.view()'));
+});
+test('Routines never leaves another store’s list on screen while it reads this one', () => {
+  const code = readFileSync(new URL('../fran-routines.js', import.meta.url), 'utf8');
+  assert.match(code, /if \(container\.dataset\.frtKey !== view\.key\) \{ container\.replaceChildren\(\)/);
 });

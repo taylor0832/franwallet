@@ -525,3 +525,4 @@ body.portfolio-home-active .portfolio-active-page>*:not(#portfolio-home){display
 #portfolio-home .pfx-month button[aria-pressed=true] small{color:#ffffffc7}
 @media(max-width:700px){#portfolio-home .portfolio-period .pf-step{width:100%;justify-content:space-between}#portfolio-home .pfx-month button{flex:1 1 30%}}
 .pf-owner-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px}.pf-owner-list .wallet-button{justify-content:flex-start;min-height:44px;text-align:left}
+#portfolio-home section.portfolio-reporting>h3{margin:0 0 6px;font-size:15px;font-weight:650}

@@ -92,6 +92,30 @@ test('Settings keeps one Team & access section however many stores are opened', 
   team.hidden = true;assert.equal(section(team).hidden, true);
 });
 
+test('Company & deadlines and Payroll show saved-paper progress, finished updates and the role mix as plain sections', () => {
+  for (const [cls, heading] of [['wallet-source-progress', '<h4>'], ['wallet-history wallet-history-done', '<h3>Finished and older updates'], ['wallet-role-section', '<h4>Scheduled role mix</h4>']]) {
+    assert.ok(experience.includes(`<section class="${cls}">${heading}`), cls + ' is a section with a heading');
+    assert.ok(!new RegExp(`<details[^>]*class="${cls.split(' ')[0]}["\\s]`).test(experience), cls + ' never folds');
+  }
+  assert.ok(!experience.includes('<summary>Scheduled role mix'), 'the role mix is not behind a summary');
+  assert.ok(experience.includes(`(done.length?'<section class="wallet-history wallet-history-done">`), 'with nothing finished, the section is left out');
+  assert.ok(experience.includes(`(data.roles.length?'<section class="wallet-role-section">`), 'with no roles scheduled, the role mix is left out');
+  assert.ok(!/Awaiting review/.test(cutFrom(experience, 'function sourceProgressView(service){', '\n')), 'saved-paper progress uses the same words as Settings');
+});
+
+test('a page with a first card has one main button: the help, empty-labor and Gusto buttons are quiet beside it', () => {
+  const css = read('fran-store-first.css'), rule = css.split('\n').find((l) => l.startsWith('.page.fsf-on :is(.wallet-provider-card'));
+  assert.ok(rule, 'the rule is there');
+  for (const part of ['.wallet-provider-card .wallet-button.primary', '.wallet-labor-awaiting .btn-primary', '#connect-gusto']) assert.ok(rule.includes(part), part);
+  assert.match(rule, /background:#fff;color:#0a3d3d;border:1px solid #c9d6d3/);
+});
+
+test('a new owner’s Payroll asks to connect payroll once: the setup card stays and the Not connected card goes', () => {
+  assert.ok(read('fran-store-first.css').includes('#page-payroll.hub-hero-on .fsf-card:has([data-payroll-connect]){display:none}'));
+  assert.match(read('fran-store-first.js'), /act: 'Connect payroll', go: \{ attr: 'data-payroll-connect' \}/, 'the card that goes is the one whose button connects payroll');
+  assert.match(read('fran-hub.js'), /page\.classList\.add\('hub-hero-on'\)/);
+});
+
 // ---------- Payroll ----------
 test('Payroll lists each store once, furthest over its goal first', () => {
   assert.ok(!portfolio.includes("head('Payroll cost by store')"), 'the second store list is gone');

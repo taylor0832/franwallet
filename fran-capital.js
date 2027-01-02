@@ -242,10 +242,12 @@ function mount(host, { api, today, demo = false, uuid = () => crypto.randomUUID(
   const readAll = () => { if (!reading) { const now = reading = api.checkAll();const clear = () => { if (reading === now) reading = null; };now.then(clear, clear); }return reading; };
   const refresh = async () => {
     const mine = ++ticket;line = [];x.today = today();loaded = Date.now();if (!x.companies.length) host.innerHTML = wrap('<h1 tabindex="-1">Capital calls</h1><p role="status">Checking your stores…</p>');
+    // The store figures are the slow read. It starts beside the list of companies, not after it.
+    const ahead = api.checkAll ? readAll() : null;ahead?.catch(() => {});
     try { const v = await api.view();if (mine !== ticket) return;take(v);x.checks = {};if (ui.at === 'list') paint();
       const ids = x.companies.flatMap((c) => c.stores.map((s) => s.id));
       if (api.checkAll && ids.length > 1) {
-        let each;try { each = await readAll(); } catch (e) { if (mine !== ticket) return;if (ui.at === 'list') throw e;loaded = 0;each = () => ({ error: true }); }
+        let each;try { each = await (ahead || readAll()); } catch (e) { if (mine !== ticket) return;if (ui.at === 'list') throw e;loaded = 0;each = () => ({ error: true }); }
         if (mine !== ticket) return;if (each) { for (const id of ids) x.checks[id] = each(id);if (ui.at === 'list') paint();return; }
       }
       line = ids;await new Promise((r) => { finished = r;run(); });

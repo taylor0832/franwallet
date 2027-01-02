@@ -130,6 +130,8 @@ function state(o, now) {
   const s = o.run.status;
   if (s === 'done') return { key: 'done', label: 'Done', tone: 'good' };
   if (s === 'skipped') return { key: 'skipped', label: 'Skipped', tone: 'muted' };
+  // A step from an earlier week can no longer be done on time. It is missed, and it does not count against this week.
+  if (o.due < weekStart(now)) return { key: 'missed', label: 'Missed', tone: 'muted' };
   if (o.due < now) return { key: 'overdue', label: 'Overdue', tone: 'warn' };
   if (dayKey(o.due) === dayKey(now)) return { key: 'today', label: 'Due today', tone: 'cost' };
   if (o.due - now < DAY) return { key: 'soon', label: 'Due tomorrow', tone: 'cost' };
@@ -163,10 +165,10 @@ function row(o, now, opts = {}) {
 }
 function channelPills(c) {
   const p = (k, label, st) => '<span class="frt-conn ' + (st === 'ready' ? 'is-live' : '') + '">' + (st === 'ready' ? '✓ ' : '+ ') + label + '<small>' + (st === 'ready' ? 'Connected' : st === 'needs_channel' ? 'Choose a channel' : 'Not set up') + '</small></span>';
-  return '<div class="frt-conns" aria-label="Reminder channels">' + p('email', 'Email', c.email) + p('slack', 'Slack', c.slack) + p('sms', 'Text', c.sms) + (c.reminders !== 'enabled' ? '<span class="frt-paused">Reminders are paused while we finish setup. Routines and due dates still work.</span>' : '') + '</div>';
+  return '<div class="frt-conns" aria-label="Reminder channels">' + p('email', 'Email', c.email) + p('slack', 'Slack', c.slack) + p('sms', 'Text', c.sms) + (c.reminders !== 'enabled' ? '<span class="frt-paused">Reminders are off, so nobody is emailed or texted yet. Due dates below still show.</span>' : '') + '</div>';
 }
 function hero(data, now, week, weekly) {
-  const left = week.filter((o) => o.run.status === 'pending'), done = week.filter((o) => o.run.status !== 'pending').length;
+  const ws0 = weekStart(now), left = week.filter((o) => o.run.status === 'pending' && o.due >= ws0), missed = week.filter((o) => o.run.status === 'pending' && o.due < ws0).length, done = week.filter((o) => o.run.status !== 'pending').length;
   const overdue = left.filter((o) => o.due < now).length, soon = left.filter((o) => o.due >= now && o.due - now < DAY).length;
   const next = left.find((o) => o.due >= now) || left[0];
   const ws = weekStart(now), title = data.scope.kind === 'store' ? data.scope.name : 'All stores';
@@ -176,7 +178,7 @@ function hero(data, now, week, weekly) {
   if (!data.routines.length) return '<header class="frt-hero"><div class="frt-hero-copy"><p class="frt-eyebrow">Routines · ' + E(title) + '</p><h1 class="frt-h1">Put the Sunday-to-Monday payroll rhythm on rails.</h1><p class="frt-lede">Five steps keep labor and payroll on time: sales in, timesheets closed, next week planned, schedules published, payroll run. Add them once and FranWallet reminds the right person before each one is due.</p></div>' + primary + '</header>';
   return '<header class="frt-hero"><div class="frt-hero-copy"><p class="frt-eyebrow">Routines · ' + E(title) + ' · Week of ' + E(fmt(ws, { month: 'short', day: 'numeric' })) + '–' + E(fmt(ws + 6 * DAY, { month: 'short', day: 'numeric' })) + '</p>'
     + '<h1 class="frt-h1"><span class="frt-big">' + left.length + '</span> ' + (left.length === 1 ? 'routine' : 'routines') + ' left this week</h1>'
-    + (next ? '<p class="frt-lede">Next up: <b>' + E(next.r.title) + '</b>' + (next.r.wallet_name ? ' · ' + E(next.r.wallet_name) : '') + ' · ' + E(dueLabel(next.due)) + ' MT</p>' : '<p class="frt-lede">Everything for this week is done.</p>') + '</div>'
+    + (next ? '<p class="frt-lede">Next up: <b>' + E(next.r.title) + '</b>' + (next.r.wallet_name ? ' · ' + E(next.r.wallet_name) : '') + ' · ' + E(dueLabel(next.due)) + ' MT</p>' : '<p class="frt-lede">Everything for this week is done.</p>') + (missed ? '<p class="frt-lede frt-missed">' + missed + (missed === 1 ? ' step' : ' steps') + ' from earlier weeks ' + (missed === 1 ? 'was' : 'were') + ' never marked done. ' + (missed === 1 ? 'It is' : 'They are') + ' listed below as missed.</p>' : '') + '</div>'
     + '<div class="frt-strip"><div><span class="frt-stat">' + done + '</span><span>Done</span></div><div><span class="frt-stat">' + soon + '</span><span>Due in 24 h</span></div><div><span class="frt-stat' + (overdue ? ' is-warn' : '') + '">' + overdue + '</span><span>Overdue</span></div></div>'
     + primary + '</header>';
 }
@@ -215,7 +217,9 @@ function page(view, data) {
   const week = list.filter((o) => (o.due >= ws && o.due < we) || (o.due < ws && o.run.status === 'pending'));
   const seen = new Set(), upcoming = list.filter((o) => o.due >= we && o.run.status === 'pending' && !seen.has(o.r.id) && seen.add(o.r.id));
   const weekly = data.bundles.find((b) => b.key === 'weekly_labor');
-  let html = hero(data, now, week, weekly) + channelPills(data.channels);
+  // On all stores, a list that came back for one store says so.
+  const lone = activeKey() === null && typeof WALLET_ID !== 'undefined' && WALLET_ID === 'all' && data.scope.kind === 'store' ? '<p class="one-store-note" role="status">You’re on all stores. These routines are for <b>' + E(data.scope.name) + '</b> only. Pick a store in the menu to see another.</p>' : '';
+  let html = lone + hero(data, now, week, weekly) + channelPills(data.channels);
   if (data.routines.length) {
     const groups = new Map(); for (const o of week) { const k = dayKey(o.due); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
     html += '<section class="frt-sec" aria-labelledby="frt-week-h"><div class="frt-sec-h"><h2 id="frt-week-h">This week</h2><p>Monday to Sunday, Mountain Time.</p></div>'

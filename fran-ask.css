@@ -54,3 +54,5 @@
 /* The composer shows focus on its whole frame, so the field inside does not draw a second ring. */
 #page-ask .ask-conversation #wallet-ai-form input:focus-visible{outline:0!important}
 @media(max-width:600px){.ask-conversation #wallet-ai-form input{font-size:16px;padding:12px 8px}.ask-conversation #wallet-ai-form .wallet-button{padding:0 14px}}
+/* The all-stores picker: short tiles, three across. */
+.ask-wallet-picker .ask-connection-results{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.ask-wallet-picker .ask-connection-results button{padding:12px 14px;min-height:44px}.ask-wallet-picker .ask-connection-results strong{margin-top:2px}.ask-wallet-picker .ask-connection-results small{display:block;margin-top:4px;color:#52695d;font-size:12px}

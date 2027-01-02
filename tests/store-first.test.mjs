@@ -110,3 +110,9 @@ test('insurance policies and the budget have nothing folded and no menus', () =>
   const x = read('fran-wallet-experience.js'), ins = x.slice(x.indexOf('function insurance('), x.indexOf('\nfunction', x.indexOf('function insurance(') + 9));assert.match(ins, /<article class="wallet-policy">/);
   for (const part of [ins, read('fran-plan.js')]) assert.doesNotMatch(part, /<details|<summary|<select/);
 });
+test('a loan the parent company pays stays on the loan list and out of the store’s cash plan', () => {
+  const s = P.suggest(store({ records: [loan('l1'), loan('l2', { payment: 19000, paid_by: 'parent' })] }), M, today);
+  assert.match(s.data.notes, /Loan payments of \$1,500 a month/);
+  const only = P.suggest(store({ records: [loan('l2', { payment: 19000, paid_by: 'parent' })] }), M, today);
+  assert.doesNotMatch(only.data.notes, /19,000/);
+});

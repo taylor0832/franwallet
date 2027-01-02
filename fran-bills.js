@@ -19,7 +19,7 @@ function sort(answer) {
   const mixed = new Set((answer.lines || []).filter((l) => l.bill_key && !answered.has(l.bill_key) && first.get(l.bill_key).repeats !== l.repeats).map((l) => l.bill_key));
   return { mixed, ask: [...first.values()].filter((l) => !answered.has(l.bill_key) && !mixed.has(l.bill_key)), saved: saved.filter((b) => b.status !== 'stopped').map((b) => ({ ...b, next: first.get(b.bill_key) || null })), stopped: saved.filter((b) => b.status === 'stopped') };
 }
-// The next 14 days as three separate lists. Firm: the owner fixed the amount. Guess: anything worked out from past payments.
+// The next 14 days as three separate lists. Firm: the owner fixed the amount, or the forecast read both amount and date from a record (status confirmed). Guess: anything worked out from past payments.
 // Unknown: no date or no amount. The firm total and the guess are never added together.
 function soon(answer, today) {
   const end = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 864e5).toISOString().slice(0, 10), fixed = new Map((answer.saved_bills || []).filter((b) => b.status !== 'stopped' && b.amount_basis === 'fixed' && b.amount > 0).map((b) => [b.bill_key, b]));
@@ -30,7 +30,8 @@ function soon(answer, today) {
     const own = l.label === 'Confirmed' && l.bill_key && fixed.get(l.bill_key), soFar = l.amount_status === 'so far' ? l.amount : null;
     if (!l.date) unknown.push(l);
     else if (own) firm.push({ ...l, payee: own.vendor || l.payee, value: Number(own.amount) });
-    else { const value = Math.max(Number(l.last_amount) || 0, Number(soFar) || 0);if (value) (l.varies ? varies : guess).push({ ...l, value, low: l.low ?? soFar ?? null, high: l.high ?? null });else unknown.push({ ...l, reason: l.reason || 'No amount on record' }); }
+    else if (l.status === 'confirmed' && Number(l.low ?? l.amount) > 0 && Number(l.low ?? l.amount) === Number(l.high ?? l.amount)) firm.push({ ...l, value: Number(l.low ?? l.amount), why: l.reason || l.source });
+    else { const ranged = l.status === 'expected' && l.low != null && l.high != null, value = Math.max(Number(l.last_amount) || 0, Number(l.status === 'expected' ? l.amount : soFar) || 0);if (value) (l.varies && !ranged ? varies : guess).push({ ...l, value, low: l.low ?? soFar ?? null, high: l.high ?? null });else unknown.push({ ...l, reason: l.reason || 'No amount on record' }); }
   }
   const pack = (list) => ({ lines: list.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), total: Math.round(list.reduce((n, l) => n + l.value * 100, 0)) / 100 });
   return { end, firm: pack(firm), guess: pack(guess), varies: pack(varies), unknown };
@@ -73,7 +74,7 @@ function html(s, next, ui = {}) {
   const under = (key) => {
     if (!key || placed.has(key)) return '';placed.add(key);
     const a = asks.get(key), b = answers.get(key), acts = (x) => '<div class="fbl-acts">' + x + '</div>';
-    if (a) return acts((a.date && a.repeats ? btn('confirm', 'Looks right', a === start && !ui.question) + btn('edit', 'Correct it') : btn('edit', 'Add the date', a === start && !ui.question)) + btn('stop', 'Not a bill'));
+    if (a) return acts((a.date && a.repeats ? btn('confirm', 'Looks right', a === start && !ui.question && !ui.helper) + btn('edit', 'Correct it') : btn('edit', 'Add the date', a === start && !ui.question && !ui.helper)) + btn('stop', 'Not a bill'));
     if (b && ui.question === key && b.next?.last_amount && b.amount_basis !== 'fixed') return '<div class="fbl-ask" role="group" aria-label="Amount"><p>Is it always ' + usd(b.next.last_amount) + '?</p>' + acts(btn('always', 'Yes, always', true) + btn('changes', 'No, it changes')) + '</div>';
     if (b) return (b.amount_basis === 'fixed' ? '' : '<p class="fbl-note">You checked this. The amount can change, so it stays an estimate.</p>') + acts(btn('edit', 'Edit') + btn('stop', 'Stop'));
     return s.mixed?.has(key) ? '<p class="fbl-note">Two payments share this name, so they can’t be answered here yet.</p>' : '';
@@ -84,17 +85,18 @@ function html(s, next, ui = {}) {
   const line = (l, right, note) => li(key(l), title(l), note, right, under(l.bill_key));
   const range = (l) => l.low != null && l.high != null ? whole(l.low) + ' to ' + whole(l.high) : 'About ' + whole(l.value) + '<small>' + (l.low != null ? whole(l.low) + ' charged so far' : 'paid last time') + '</small>';
   const part = (cls, h, total, sub, list) => '<section class="' + cls + '"><h3>' + h + '</h3>' + (total ? '<p class="fbl-total">' + total + '</p>' : '') + '<p class="fbl-sub">' + sub + '</p>' + (list.length ? '<ul>' + list.join('') + '</ul>' : '') + '</section>';
+  const known = next?.firm.lines.some((l) => l.status === 'confirmed'), ranged = next?.guess.lines.filter((l) => l.low != null && l.high != null) || [], bare = (next?.guess.lines.length || 0) - ranged.length, add = (k) => ranged.reduce((n, l) => n + Number(l[k]), 0);
   let top = '';
   if (next && (next.firm.lines.length || next.guess.lines.length || next.varies.lines.length || next.unknown.length)) top = '<section><h3 class="fbl-span">From the bank, through ' + E(day(next.end)) + '</h3><div class="fbl-two">'
-    + part('fbl-firm', 'Amounts you confirmed', next.firm.lines.length ? usd(next.firm.total) : '', next.firm.lines.length ? 'You set these amounts. Nothing estimated is in this total.' : 'No amounts confirmed yet. Press Looks right on a bill, then say if it is always the same.', next.firm.lines.map((l) => line(l, usd(l.value), when(l))))
-    + (next.guess.lines.length ? part('fbl-guess', 'Estimates', 'About ' + whole(next.guess.total), 'Worked out from past payments. The real amounts can be higher or lower. This is not added to your confirmed total.', next.guess.lines.map((l) => line(l, range(l), when(l) + (key(l) && l.source ? '<br><small>' + E(l.source) + '</small>' : '')))) : '') + '</div>'
+    + part('fbl-firm', known ? 'Confirmed' : 'Amounts you confirmed', next.firm.lines.length ? usd(next.firm.total) : '', known ? 'Each amount and date comes from a record or from you. Nothing estimated is in this total.' : next.firm.lines.length ? 'You set these amounts. Nothing estimated is in this total.' : 'No amounts confirmed yet.' + (ui.helper ? '' : ' Press Looks right on a bill, then say if it is always the same.'), next.firm.lines.map((l) => line(l, usd(l.value), when(l) + (l.why ? '<br><small>' + E(l.why) + '</small>' : ''))))
+    + (next.guess.lines.length ? part('fbl-guess', 'Estimates', ranged.length ? whole(add('low')) + ' to ' + whole(add('high')) + (bare ? ', plus ' + bare + (bare === 1 ? ' bill' : ' bills') + ' with no range' : '') : 'About ' + whole(next.guess.total), 'Worked out from past payments. The real amounts can be higher or lower. This is not added to your confirmed total.', next.guess.lines.map((l) => line(l, range(l), when(l) + (key(l) && l.source ? '<br><small>' + E(l.source) + '</small>' : '')))) : '') + '</div>'
     + (next.varies.lines.length ? part('fbl-unknown', 'Amounts that vary a lot', '', 'Last payments add up to ' + whole(next.varies.total) + '. This is not in either total above.', next.varies.lines.map((l) => line(l, whole(l.value) + '<small>paid last time</small>', when(l) + '<br>This one varies a lot. Check the invoice.'))) : '')
-    + (next.unknown.length ? part('fbl-unknown', 'Not in either total', '', 'We have no date or no amount for these, so check them yourself.', next.unknown.map((l) => line(l, l.last_amount ? whole(l.last_amount) + '<small>paid last time</small>' : '', (l.date ? when(l) + '. ' : '') + E(l.reason || 'No date on record')))) : '') + '</section>';
+    + (next.unknown.length ? part('fbl-unknown', 'Not in either total', '', 'We have no date or no amount for these' + (ui.helper ? ' yet.' : ', so check them yourself.'), next.unknown.map((l) => line(l, l.last_amount ? whole(l.last_amount) + '<small>paid last time</small>' : '', (l.date ? when(l) + '. ' : '') + E(l.reason || 'No date on record')))) : '') + '</section>';
   const rest = [...ask, ...s.saved].filter((b) => !placed.has(b.bill_key)).map((b) => { const l = b.next || b, card = l.cash_out === false || b.paid_by === 'card';return li(b.bill_key, title(b), (l.date ? due(l) : asks.has(b.bill_key) ? 'No date yet. ' + E(b.reason || '') : 'Nothing due soon') + often(b) + (card ? ' · paid by card' : ''), amount(b), under(b.bill_key)); });
   const gone = s.stopped.map((b) => li(b.bill_key, title(b), '', '', '<div class="fbl-acts">' + btn('edit', 'Put it back') + '</div>'));
   const first = start && start.item.replace(/^Utility: (.)/, (_, c) => c.toUpperCase());
-  return '<header><h2>Bills</h2><p class="fbl-sub">Your answers replace the estimates on this store’s calendar. Payroll and the BILL card are read from your records, so you only check the other bills.</p></header>'
-    + '<p class="fbl-done" role="status">' + (start ? ask.length + (ask.length === 1 ? ' bill' : ' bills') + ' to check. Start with ' + E(first) + (start.date ? ', due ' + due(start) : '') + '.' : s.saved.length ? 'Every bill we could ask about has your answer.' : s.mixed?.size ? 'Nothing to check right now.' : 'No bills found yet. They appear once this store’s bank account has a few months of payments.') + '</p>'
+  return '<header><h2>Bills</h2><p class="fbl-sub">' + (ui.helper ? 'What this store has coming up. If one looks wrong, you can correct it here.' : 'Your answers replace the estimates on this store’s calendar. Payroll and the BILL card are read from your records, so you only check the other bills.') + '</p></header>'
+    + (ui.helper && start ? '' : '<p class="fbl-done" role="status">' + (start ? ask.length + (ask.length === 1 ? ' bill' : ' bills') + ' to check. Start with ' + E(first) + (start.date ? ', due ' + due(start) : '') + '.' : s.saved.length ? 'Every bill we could ask about has your answer.' : s.mixed?.size ? 'Nothing to check right now.' : 'No bills found yet. They appear once this store’s bank account has a few months of payments.') + '</p>')
     + top + (rest.length ? part('fbl-rest', 'Paid by card or due later', '', 'Not in the totals above. Card bills leave the bank with the card payment.', rest) : '') + (gone.length ? part('fbl-gone', 'Stopped', '', 'Left off your calendar.', gone) : '');
 }
 
@@ -103,7 +105,7 @@ const demoAnswer = () => {
   const ahead = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), l = (x) => ({ payee: null, cash_out: true, label: 'Estimate', repeats: 'monthly', source: 'Bank payments through yesterday', ...x });
   return { lines: [l({ item: 'Rent', bill_key: 'rent', date: ahead(7), last_amount: 5200, source: 'Lease, section 3.1' }), l({ item: 'Utility: electric', payee: 'Sample Power Co', bill_key: 'utility: electric|sample power co', date: ahead(4), last_amount: 1180.42 }), l({ item: 'Utility: internet', payee: 'Sample Fiber', bill_key: 'utility: internet', date: ahead(12), last_amount: 189.99, cash_out: false, source: 'QuickBooks through last week' }),
     l({ item: 'Sales tax', bill_key: 'sales tax', date: null, repeats: null, last_amount: null, reason: 'No payment was recognized in the last 6 months. Confirm whether one is due' }), l({ item: 'Insurance', bill_key: 'insurance', date: ahead(9), last_amount: 640, label: 'Confirmed' }),
-    l({ item: 'Payroll debit', date: ahead(5), last_amount: 2960, repeats: undefined }), l({ item: 'BILL card autopay', date: ahead(3), last_amount: 540, amount: 212, amount_status: 'so far', repeats: undefined }), l({ item: 'Lender payment', payee: 'Sample Equipment', bill_key: 'lender|sample equipment', date: ahead(8), last_amount: 1410, label: 'Confirmed' })],
+    l({ item: 'Payroll debit', date: ahead(5), last_amount: 2960, amount: 3010.25, status: 'confirmed', reason: 'Gusto has run this payroll', repeats: undefined }), l({ item: 'Food supplies', payee: 'Sample Foods', bill_key: 'food|sample foods', date: ahead(6), last_amount: 1500, repeats: 'weekly', status: 'expected', low: 900, high: 2100 }), l({ item: 'BILL card autopay', date: ahead(3), last_amount: 540, amount: 212, amount_status: 'so far', repeats: undefined }), l({ item: 'Lender payment', payee: 'Sample Equipment', bill_key: 'lender|sample equipment', date: ahead(8), last_amount: 1410, label: 'Confirmed' })],
     saved_bills: [{ bill_key: 'insurance', item: 'Insurance', vendor: 'Sample Mutual', status: 'confirmed', repeats: 'monthly', next_due: ahead(9), amount: null, amount_basis: 'last_paid', paid_by: 'bank', autopay: true }, { bill_key: 'lender|sample equipment', item: 'Lender payment', vendor: 'Sample Equipment', status: 'corrected', repeats: 'monthly', next_due: ahead(8), amount: 1410, amount_basis: 'fixed', paid_by: 'bank', autopay: true }] };
 };
 const demoWanted = () => new URLSearchParams(location.search).get('bills') === 'demo';
@@ -124,8 +126,9 @@ async function save(r) {
 
 function mount(host, wallet, opts = {}) {
   if (!host) return null;
-  const demo = !!opts.demo || demoWanted(), view = {};let answer = null, ticket = 0, question = '';
-  const show = () => { host.innerHTML = '<div class="fbl">' + html(sort(answer), soon(answer, new Date().toLocaleDateString('en-CA')), { question }) + '</div>'; };
+  const demo = !!opts.demo || demoWanted(), view = {};// A co-admin is never given checking to do; the owner is.
+  const helper = !demo && typeof WALLETS !== 'undefined' && !!WALLETS.find((w) => w.id === wallet)?.co_admin;let answer = null, ticket = 0, question = '';
+  const show = () => { host.innerHTML = '<div class="fbl">' + html(sort(answer), soon(answer, new Date().toLocaleDateString('en-CA')), { question, helper }) + '</div>'; };
   const fail = (message) => { host.innerHTML = '<div class="fbl"><p class="fbl-problem" role="alert">' + E(message) + '</p><button type="button" class="fbl-btn" data-act="retry">Try again</button></div>'; };
   view.refresh = async () => {
     const mine = ++ticket;if (!demo && !wallet) { host.innerHTML = '<div class="fbl"><h2>Bills</h2><p class="fbl-sub">Choose one store to check its bills.</p></div>';return; }

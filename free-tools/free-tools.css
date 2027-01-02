@@ -56,6 +56,8 @@
 @media(max-width:700px){.ft-wallet{grid-template-columns:minmax(0,1fr);background:none;padding:0;gap:26px}.ft-side{background:#0a2a23;border-radius:22px;padding:16px 14px 0;overflow:hidden}.ft-send{flex-direction:column;align-items:flex-start}}
 @media(max-width:600px){.ft-hero{padding:1.5rem 0 1.6rem}.ft-start{flex-direction:column;gap:16px}.ft-start .fw-button{width:100%}.ft-f{grid-template-columns:minmax(0,1fr) 128px}.ft-f.date{grid-template-columns:minmax(0,1fr) 164px}.ft-week{grid-template-columns:1fr 1fr}.ft-steps{grid-template-columns:1fr}.ft :is(.ft-det,.ft-ans){padding-inline:18px}.ft-sheet{padding:20px 18px}.ft-after,.ft-send{padding:24px 20px}.ft-grid :is(input){padding:10px 7px}
 .ft-tbl{font-size:.9rem}.ft-tbl.stack thead{display:none}.ft-tbl.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.ft-tbl.stack td{display:grid;grid-template-columns:124px 1fr;border:0;padding:2px 0}.ft-tbl.stack td::before{content:attr(data-l);color:var(--mut);font-weight:400}}
+/* On a phone the shared menu takes three rows. Here it keeps one, and Services leads to the rest. */
+@media(max-width:600px){.fw-header{row-gap:4px;padding-top:1rem;padding-bottom:.4rem}.fw-header nav{gap:4px 20px}.fw-header nav a:not([href='/franchise-services/'],[href='/free-tools/'],[href='/insights/']){display:none}.fw-header nav a{padding:10px 0}}
 @media print{.fw-header,.fw-footer,.ft-acts,.ft-after,.ft-more,.ft-peek,.ft-count,#ft-live{display:none!important}.ft-sheet{border:0;padding:0}}
 @media(prefers-reduced-motion:reduce){.ft *{transition:none!important}}
 @media(forced-colors:active){.ft-bars u,.ft-cols u{forced-color-adjust:none}}

@@ -45,7 +45,8 @@ if (TOOLS.includes(item)) {
   });
   const peek = $('#peek');
   peek.addEventListener('click', e => { e.preventDefault(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
-  new IntersectionObserver(([x]) => { peek.hidden = x.isIntersecting; }, { threshold: .15 }).observe($('#res'));
+  // The bar is for when the result is still further down the page. It goes as soon as the result reaches it.
+  new IntersectionObserver(([x]) => { peek.hidden = x.isIntersecting || x.boundingClientRect.top < 0; }, { rootMargin: '0px 0px -60px 0px' }).observe($('#res'));
 }
 
 if (SKILLS.includes(item)) root.addEventListener('click', e => {

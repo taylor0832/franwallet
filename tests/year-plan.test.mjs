@@ -92,3 +92,13 @@ test('the public files hold no real store, person or figure', () => {
   for (const f of ['fran-year-plan.js', 'fran-plan-kit.js', 'fran-plan-free.js', 'plan.html', 'fran-year-plan.css', 'tests/year-plan.test.mjs']) assert.doesNotMatch(read(f), new RegExp(['Smy' + 'rna', 'East' + 'lake', 'Terra ' + 'Nova', 'Flag' + 'staff', 'Bloom' + 'field', 'Apple ' + 'Valley', 'Hesp' + 'eria', 'Clarks' + 'ville', 'Water' + 'ford', 'Shid' + 'eler', 'Gal' + 'leta'].join('|'), 'i'), f);
 });
 test('the menu and the wallet load the page and its kit, kit first', () => { const w = read('wallet.html');assert.ok(w.indexOf('fran-plan-kit.js') > 0 && w.indexOf('fran-plan-kit.js') < w.indexOf('fran-year-plan.js'));assert.match(read('fran-menu.js'), /yearplan/); });
+test('meeting notes only suggest: using one saves it as an answer, setting one aside changes nothing', async () => {
+  const { host, press, calls } = await open();await press('begin');for (let i = 0;i < 6 && !/Here’s your 2027/.test(h1(host));i++) await press('skip');assert.match(host.innerHTML, /Check my meeting notes for answers/);const n = calls.length;
+  await press('read-notes');assert.equal(calls.length, n);assert.match(host.innerHTML, /2 suggestions from your meeting notes/);assert.match(host.innerHTML, /Nothing changes until you press Use this/);assert.match(host.innerHTML, /From Monday planning, Jan 4, 2027/);
+  await press('use-note', { id: 'n1' });assert.deepEqual(calls.slice(n).map((c) => c[0]), ['year_plan_save_decision', 'year_plan_settle_note']);const d = calls[n][1];assert.equal(d.p_topic, 'rhythm');assert.equal(d.p_answer, 'First Monday of each month, 30 minutes');assert.equal(d.p_who, 'Ana');
+  await press('drop-note', { id: 'n2' });assert.deepEqual(calls.at(-1), ['year_plan_settle_note', { p_id: 'n2', p_used: false }]);assert.equal(calls.filter((c) => c[0] === 'year_plan_save_decision').length, 1);assert.doesNotMatch(host.innerHTML, /suggestions? from your meeting notes/);
+  await press('read-notes');assert.match(host.innerHTML, /Nothing new for this plan/);
+});
+test('when the notes can’t be read the page says so and the plan is untouched', async () => {
+  const { host, press, calls } = await open({ today: '2027-04-12', stage: 'april', change: { notes: async () => { throw Error('NOTHING_CONNECTED'); } } });const n = calls.length;await press('read-notes');assert.match(host.innerHTML, /Granola isn’t connected yet/);assert.equal(calls.length, n);
+});

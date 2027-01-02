@@ -53,3 +53,4 @@
 @media(max-width:600px){.fyp-sky{border-radius:22px;margin-inline:-4px}.fyp-know{padding-left:14px}.fyp-stores li{grid-template-columns:minmax(0,1fr) auto}.fyp-flag{grid-column:1/-1;justify-self:start;text-align:left}.fyp-col{height:72px}.fyp .fyp-strip button{font-size:11px}.fyp-sunwrap{width:88px}.fpk-card{max-width:none}}
 @media(prefers-reduced-motion:reduce){.fpk-new{animation:none}}
 .fyp-hold{margin-top:34px;padding-top:26px;border-top:1px solid rgba(29,26,58,.14)}.fyp-hold p{max-width:60ch;margin-top:6px}.fyp a.fyp-alt{display:inline-flex;align-items:center;text-decoration:none;color:inherit}.fyp-sky>h1{max-width:20ch}
+.fyp-notes{margin-top:30px}.fyp-ask>.fyp-notes{margin:22px 0 0;padding:4px 20px 6px;border-radius:18px;background:#f4f2fb}.fyp-ask>.fyp-notes h2{margin-top:14px;font-size:17px}.fyp-notes .fyp-answers{margin-top:6px!important}.fyp-ask>.fyp-notes li:last-child{border-bottom:0}.fyp-notes [role=status]{color:var(--soft)}

@@ -1,7 +1,7 @@
 /* FranWallet Routines. Warm visual language (DESIGN.md, Oct 2026): one dark hero, Fraunces numbers,
    stripe rows that carry meaning, connection pills, details on demand. Everything is scoped under .frt. */
 .frt{--frt-display:'Fraunces',Georgia,serif;--frt-sans:'DM Sans',-apple-system,system-ui,sans-serif;--frt-ink:#183d34;--frt-muted:#66766f;--frt-line:#e3e8e4;--frt-card:#fff;--frt-warm:#faf7f2;--frt-track:#eef2ef;
- --c-good:#2f8a64;--c-cost:#e8734a;--c-sales:#3b82f6;--c-hours:#7c5cff;--c-warn:#c2410c;--c-primary:#a94425;
+ --c-good:#2f8a64;--c-cost:#e8734a;--c-sales:#3b82f6;--c-hours:#7c5cff;--c-warn:#c2410c;--c-primary:#c2410c;
  font-family:var(--frt-sans);color:var(--frt-ink);max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:22px;font-variant-numeric:tabular-nums}
 .frt *,.frt *::before,.frt *::after{box-sizing:border-box}
 .frt h1,.frt h2,.frt h3,.frt h4,.frt p{margin:0}
@@ -25,7 +25,7 @@
 .frt-stat{font-family:var(--frt-display);font-weight:700;font-size:28px;letter-spacing:-.02em;line-height:1.1}
 .frt-stat.is-warn{color:#ffb38f}
 .frt-primary{position:relative;z-index:1;justify-self:end;background:var(--c-primary);color:#fff;border:0;border-radius:12px;padding:13px 20px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);transition:transform .15s,background .15s}
-.frt-primary:hover{background:#94391e;transform:translateY(-1px)}
+.frt-primary:hover{background:#9a3412;transform:translateY(-1px)}
 .frt-hero:not(:has(.frt-strip)) .frt-primary{justify-self:start}
 
 /* Connection pills */
@@ -34,7 +34,7 @@
 .frt-conn small{font-weight:500;color:#7d8a84;font-size:12px}
 .frt-conn.is-live{background:#eaf5ef;color:#1f6b4b;border-color:#cfe7da}
 .frt-conn.is-live small{color:#3c7d60}
-.frt-paused{font-size:13px;color:var(--c-warn);margin-left:4px}
+.frt-paused{font-size:13px;color:#9a3412;margin-left:4px}
 
 /* Sections */
 .frt-sec{display:flex;flex-direction:column;gap:12px}
@@ -44,7 +44,7 @@
 .frt-day{display:flex;flex-direction:column;gap:8px}
 .frt-day+.frt-day{margin-top:8px}
 .frt-day h4{font-size:13px;font-weight:700;color:var(--frt-muted);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
-.frt-today{background:#fff1ea;color:var(--c-primary);border-radius:999px;padding:2px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.frt-today{background:#fff1ea;color:#9a3412;border-radius:999px;padding:2px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 
 /* Rows: 4px stripe carries the state */
 .frt-row{position:relative;background:var(--frt-card);border:1px solid var(--frt-line);border-radius:16px;padding:14px 16px 14px 22px;display:grid;grid-template-columns:64px minmax(0,1fr) 150px 150px auto;gap:14px;align-items:center;box-shadow:0 1px 2px rgba(16,40,34,.04)}
@@ -73,8 +73,8 @@
 .frt-status{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .frt-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .frt-pill.tone-good{background:#eaf5ef;color:#1f6b4b}
-.frt-pill.tone-cost{background:#fff1ea;color:#a94425}
-.frt-pill.tone-warn{background:#fdecdf;color:var(--c-warn)}
+.frt-pill.tone-cost{background:#fff1ea;color:#9a3412}
+.frt-pill.tone-warn{background:#fdecdf;color:#9a3412}
 .frt-pill.tone-hours{background:#f1eeff;color:#5b3fd6}
 .frt-pill.tone-muted{background:#f1f3f2;color:#66766f}
 .frt-rel{font-size:12px;color:var(--frt-muted);padding-left:4px}
@@ -88,7 +88,7 @@
 .frt-ghost{background:#fff;color:var(--frt-ink);border-color:var(--frt-line)}
 .frt-ghost:hover:not(:disabled){border-color:#c9d3ce;background:#f7f9f8}
 .frt-tpl-btn{background:var(--c-primary);color:#fff}
-.frt-tpl-btn:hover:not(:disabled){background:#94391e}
+.frt-tpl-btn:hover:not(:disabled){background:#9a3412}
 .frt-switch{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--frt-muted);cursor:pointer;user-select:none;white-space:nowrap}
 .frt-switch input{position:absolute;opacity:0;width:1px;height:1px}
 .frt-track{width:32px;height:18px;border-radius:999px;background:#d7dfdb;position:relative;transition:background .15s}
@@ -109,7 +109,7 @@
 .frt-tpl>p{color:var(--frt-muted);font-size:13px;line-height:1.5}
 .frt-tpl ol{margin:4px 0 6px;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:8px}
 .frt-tpl li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;column-gap:8px;font-size:13px}
-.frt-tpl li::before{content:counter(s);grid-row:span 2;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid #e3d9c9;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--c-primary)}
+.frt-tpl li::before{content:counter(s);grid-row:span 2;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid #e3d9c9;display:grid;place-items:center;font-size:11px;font-weight:700;color:#9a3412}
 .frt-tpl li span{color:var(--frt-muted);font-size:12px}
 .frt-tpl .frt-btn{align-self:flex-start;margin-top:auto}
 .frt-added{align-self:flex-start;margin-top:auto;color:#1f6b4b;background:#eaf5ef;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
@@ -130,7 +130,7 @@
 .frt-form legend{font-size:12px;font-weight:600;color:var(--frt-muted);margin-bottom:6px;padding:0}
 .frt-check{flex-direction:row!important;align-items:center;gap:6px!important;color:var(--frt-ink)!important;font-size:14px!important}
 .frt-check small{color:var(--frt-muted);font-weight:500}
-.frt-form-err{grid-column:1/-1;color:var(--c-warn);font-size:13px}
+.frt-form-err{grid-column:1/-1;color:#9a3412;font-size:13px}
 .frt-form-actions{display:flex;justify-content:flex-end}
 
 /* Automations */
@@ -149,7 +149,7 @@
 .frt-widget{background:var(--frt-card);border:1px solid var(--frt-line);border-radius:18px;padding:18px 18px 10px;gap:8px;max-width:none;margin:0}
 .frt-widget header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .frt-widget h3{font-family:var(--frt-display);font-size:19px;font-weight:700;letter-spacing:-.01em}
-.frt-link{background:none;border:0;color:var(--c-primary);font-weight:700;font-size:13px;cursor:pointer;padding:2px 0}
+.frt-link{background:none;border:0;color:#9a3412;font-weight:700;font-size:13px;cursor:pointer;padding:2px 0}
 .frt-widget ul{list-style:none;margin:0;padding:0}
 .frt-widget li{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0 11px 12px;border-top:1px solid #eef2ef}
 .frt-widget li:first-child{border-top:0}
@@ -160,7 +160,7 @@
 .frt-w-main{min-width:0;display:flex;flex-direction:column;gap:2px}
 .frt-w-main b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .frt-w-main small{color:var(--frt-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.frt-w-main em{color:var(--c-warn);font-style:normal;font-weight:700}
+.frt-w-main em{color:#9a3412;font-style:normal;font-weight:700}
 .frt-widget .frt-btn{padding:6px 11px;font-size:12px}
 .frt-w-empty{color:var(--frt-muted);font-size:13px;padding:6px 0 10px}
 .frt-widget>.frt-tpl-btn{align-self:flex-start;margin-bottom:10px}

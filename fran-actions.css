@@ -5,7 +5,7 @@
 .fran-action-editor textarea{min-height:90px}.fran-action-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .fran-action-editor button{min-height:44px;padding:10px 16px;border:1px solid #174f42;border-radius:8px;background:white;color:#174f42;cursor:pointer}
 .fran-action-editor [type=submit]{background:#174f42;color:white}
-.fran-action-editor :focus-visible{outline:2px solid #a94425;outline-offset:3px}
+.fran-action-editor :focus-visible{outline:2px solid #c2410c;outline-offset:3px}
 .fran-action-editor [hidden]{display:none!important}.fran-action-check{display:flex!important;gap:10px;align-items:center;min-height:44px}
 .fran-action-history article{border-top:1px solid #cbd9ce;padding:12px 0}.fran-action-history small{display:block}
 .fran-action-editor summary{min-height:44px;padding:12px 0;cursor:pointer}

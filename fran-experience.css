@@ -1,5 +1,5 @@
 /* Fran interaction system: restrained, readable, keyboard-first. */
-:root{--ux-ink:#173c3b;--ux-muted:#526663;--ux-line:#dce5e2;--ux-accent:#ad4526}
+:root{--ux-ink:#173c3b;--ux-muted:#526663;--ux-line:#dce5e2;--ux-accent:#c2410c}
 h1,h2,h3{text-wrap:balance}button,input,select,textarea{font:inherit}button,a,input,select,summary{touch-action:manipulation}
 :focus-visible{outline:3px solid #267e78!important;outline-offset:3px}
 #view-wallet,.dash-screen{background:#f5f8f7}
@@ -10,12 +10,12 @@ h1,h2,h3{text-wrap:balance}button,input,select,textarea{font:inherit}button,a,in
 #view-wallet .main h1,.dash-screen .main h1{font-family:var(--sans, 'DM Sans',sans-serif);font-size:26px;letter-spacing:-.025em}
 #view-wallet .main h2,.dash-screen .main h2{font-family:var(--sans, 'DM Sans',sans-serif);letter-spacing:-.015em}
 #view-wallet .btn-primary,#view-wallet .btn-coral,.dash-screen .btn-coral{background:var(--ux-accent);color:#fff;box-shadow:none}
-#view-wallet .btn-primary:hover,#view-wallet .btn-coral:hover,.dash-screen .btn-coral:hover{background:#91391f;transform:none}
+#view-wallet .btn-primary:hover,#view-wallet .btn-coral:hover,.dash-screen .btn-coral:hover{background:#9a3412;transform:none}
 #view-wallet .card,.dash-screen .card,.bar-chart,.vchart-wrap{box-shadow:none;border-color:var(--ux-line);border-radius:12px}
 #view-wallet .cmd-hero{background:#fff;border:1px solid var(--ux-line);box-shadow:none;color:var(--ux-ink)}
 #view-wallet .cmd-hero h2,#view-wallet .cmd-hero .stat-val{color:var(--ux-ink)}
 #view-wallet .cmd-hero .cg-sub,#view-wallet .cmd-hero .stat-label{color:var(--ux-muted)}
-.vbar.rev,.bx-rev{background:#267e78!important}.vbar.pos{background:#54867a}.vbar.negv{background:#b65442}.vbar.cf{background:#66739a}.vbar{box-shadow:none;border-radius:3px 3px 0 0}
+.vbar.rev,.bx-rev{background:#267e78!important}.vbar.pos{background:#54867a}.vbar.negv{background:#c2410c}.vbar.cf{background:#66739a}.vbar{box-shadow:none;border-radius:3px 3px 0 0}
 .vcol .vcap{font-family:inherit;font-variant-numeric:tabular-nums}.vchart-wrap{overflow-x:auto}.vchart,.vx{min-width:280px}
 .ux-wayfinder{display:flex;align-items:center;gap:12px;margin:0 0 22px;flex-wrap:wrap;color:var(--ux-muted);font-size:13px}.ux-wayfinder label{font-weight:600}.ux-wayfinder select{max-width:100%;background:#fff;border:1px solid #aebfba;border-radius:8px;padding:10px 32px 10px 12px;color:var(--ux-ink)}
 .ux-intro{padding:10px 0 24px}.ux-intro p{font-size:15px;color:var(--ux-muted);max-width:62ch;line-height:1.6;margin:10px 0 20px}

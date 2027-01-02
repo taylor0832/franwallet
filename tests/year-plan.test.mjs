@@ -130,3 +130,11 @@ test('when an earlier answer moved a store’s goal, the sales question names th
 test('no screen prints two periods in a row', async () => {
   for (const stage of ['', 'april']) { const { host, press } = await open({ today: stage ? '2027-04-12' : '2027-01-04', stage });const seen = [host.innerHTML];for (const [c, d] of [['begin'], ['skip'], ['skip'], ['tab', { id: 'numbers' }], ['tab', { id: 'saved' }]]) { await press(c, d);seen.push(host.innerHTML); }for (const h of seen) assert.doesNotMatch(h.replace(/<svg[\s\S]*?<\/svg>/g, ''), /[a-z]\.\.(?!\.)/); }
 });
+test('every question the page makes itself has a real date, today or later', () => {
+  const plan = { goals: [g({ goal_cents: 50000 }), g({ wallet_id: 'b', name: 'B', goal_cents: 200000, last_cents: 200000 })], shared: [], decisions: [], prep: {} };
+  for (const day of ['2027-01-04', '2027-06-30', '2027-12-20']) for (const q of questions(plan, 2027, day)) for (const d of [q.log?.due, ...q.options.map((o) => o.due)].filter((x) => x !== undefined && x !== null)) { assert.match(String(d), /^\d{4}-\d{2}-\d{2}$/, q.id);assert.ok(String(d) >= day, `${q.id} ${d} ${day}`); }
+  assert.ok(questions(plan, 2027, '2027-01-04').some((q) => q.log?.due));
+});
+test('the fee note under profit ends in one period', async () => {
+  const base = demo('2027-04-12', 'april'), { host } = await open({ today: '2027-04-12', stage: 'april', change: { view: async () => { const v = await base.view();v.plans[0].prep = { below_line_note: 'The fee is added back.' };return v; } } });assert.match(host.innerHTML, /QuickBooks\. The fee is added back\.</);
+});

@@ -61,10 +61,12 @@ function need({ check, lines: listed = [], floor, bills = [], until, onTheWay = 
   }
   const items = new Map(), add = (name, c, d) => { const x = items.get(name) || { name, cents: 0, date: d };x.cents += c;items.set(name, x); };
   const upTo = steps.filter((x) => x.date <= low.date), detail = [];
-  const lineOf = (i, date) => listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false && [q.amount, q.last_amount].some((v) => known(v) && cents(v) === cents(i.amount))) || listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false);
+  // A late bill is counted today, but its line keeps the day it was expected. Some bills have no line at all.
+  const lineOn = (i, date) => listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false && [q.amount, q.last_amount].some((v) => known(v) && cents(v) === cents(i.amount))) || listed.find((q) => q.item === i.item && q.date === date && q.cash_out !== false);
+  const lineOf = (i, date) => lineOn(i, date) || (i.expected_date ? lineOn(i, i.expected_date) : undefined);
   for (const s of upTo) for (const i of s.items) if (known(i.amount)) {
     const name = i.item === 'Payroll debit' ? 'Payroll' : i.item, l = lineOf(i, s.date);
-    const said = i.status || l?.status, status = said === 'confirmed' || said === 'expected' ? said : '', ranged = status === 'expected' && known(l.low) && known(l.high), why = l?.reason ? `. ${l.reason}` : '';
+    const said = i.status || l?.status, status = said === 'confirmed' || said === 'expected' ? said : '', ranged = status === 'expected' && known(l?.low) && known(l?.high), why = l?.reason ? `. ${l.reason}` : '';
     add(name, cents(i.amount), s.date);detail.push({ name, cents: cents(i.amount), date: s.date, status, low: ranged ? cents(l.low) : null, high: ranged ? cents(l.high) : null, from: status === 'confirmed' ? `Confirmed${why}` : status ? `Estimate${ranged ? `, ${usd(cents(l.low))} to ${usd(cents(l.high))}` : ''}${why}` : l?.amount_status === 'so far' ? `Card charges so far, ${nice(l.charges_from)} to ${nice(l.charges_to)}. More can be added` : l?.amount_status === 'week not started' ? `That week hasn’t started. Repeats the last payment${l.last_date ? `, ${nice(l.last_date)}` : ''}` : l ? `${l.label === 'Estimate' ? 'Estimate' : l.label === 'Confirmed' ? 'Date confirmed by you' : `Date from ${l.source}`}${l.last_date ? `, last paid ${nice(l.last_date)}` : ''}` : 'Estimate' });
   }
   for (const b of due.filter((x) => x.on <= low.date)) { add(b.title, b.amount_cents, b.on);detail.push({ name: b.title, cents: b.amount_cents, date: b.on, status: 'confirmed', low: null, high: null, from: 'Invoice you agreed' }); }

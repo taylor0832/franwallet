@@ -127,7 +127,7 @@ async function sendCode(button){button.disabled=true;say('login-status','Sending
 el('send').onclick=e=>sendCode(e.target);el('resend').onclick=e=>sendCode(e.target);
 el('verify').onclick=async e=>{const b=e.target,code=el('code').value.replace(/\s/g,'');if(!code){el('code').focus();return}b.disabled=true;say('login-status','Checking…');try{const {error}=await auth.auth.verifyOtp({email:invite.email,token:code,type:'email'});if(error)throw error;say('login-status','');await route()}catch(_){say('login-status','That code didn’t work. Use the newest email, or resend a code.','err')}finally{b.disabled=false}};
 el('code').addEventListener('keydown',e=>{if(e.key==='Enter')el('verify').click()});
-async function signout(){await auth.auth.signOut();el('who').hidden=true;await route()}
+async function signout(){await auth.auth.signOut({scope:'local'});el('who').hidden=true;await route()}
 el('signout').onclick=signout;el('switch').onclick=signout;
 function banner(kind,title,text){el('result').innerHTML='';const d=document.createElement('div');d.className='banner '+kind;d.setAttribute('role','status');const b=document.createElement('b');b.textContent=title;const s=document.createElement('span');s.textContent=text;const w=document.createElement('div');w.append(b,s);d.append(w);el('result').append(d)}
 async function workspace(){

@@ -1240,7 +1240,7 @@ $('signin-form').addEventListener('submit', async (e)=>{
   }
 });
 
-$('signout').addEventListener('click', async ()=>{ await sb.auth.signOut(); location.hash=''; $('signin-form').style.display=''; $('signin-ok').classList.remove('show'); $('signin-code').value=''; boot(null); });
+$('signout').addEventListener('click', async ()=>{ await sb.auth.signOut({scope:'local'}); location.hash=''; $('signin-form').style.display=''; $('signin-ok').classList.remove('show'); $('signin-code').value=''; boot(null); });
 
 /* Referral codes are short slugs such as "sidekick"; anything else is ignored. */
 function cleanRef(v){ const r = String(v||'').trim().toLowerCase(); return /^[a-z0-9_-]{1,40}$/.test(r) ? r : null; }

@@ -148,6 +148,10 @@ function sidecard(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),tot
 const CARD={pay:['Ready to pay','attn'],unpriced:['Details confirmed','ok'],queued:['Paid · filing next','attn'],submitted:['With Northwest','attn'],filed:['Filed','ok'],attention:['Needs a closer look','attn'],ended:['Checkout ended',''],legacy:['With your formation team','attn']};
 const cardStatus=()=>{const c=st.path&&st.path!=='existing'&&CARD[phase()];return c?pill(c[0],c[1]):confirmed()?pill('Details confirmed','ok'):pill('Draft · nothing filed');};
 
+/* Most franchise agreements don't let an owner use the brand in the company's legal name. Say so while it's easy to change. */
+const plain=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function brandNote(){const brand=String(ctx?.wallet?.brand||'').trim(),b=plain(brand);if(b.length<4||st.path==='existing')return '';
+ return [st.details.base,st.inc.name_backup].some(n=>plain(n).includes(b))?'<b>This name uses '+E(brand)+'.</b> Most franchise agreements don’t allow the brand in a company’s legal name. Check yours before you file, or pick a name without it.':'';}
 function companyStep(){const d=st.details,e=st.errors,endings=C.ENDINGS[d.entity_type]||[],existing=st.path==='existing';
  if(endings.length&&!endings.includes(st.inc.ending))st.inc.ending=endings[0];if(!endings.length)st.inc.ending='';
  return '<h3 id="finc-heading" tabindex="-1">'+(existing?'Your company':'Name and structure')+'</h3><p class="finc-sub">'+(existing?'Use the details on your formation documents.':'The state confirms your name is available when we file. A backup keeps things moving if it’s taken.')+'</p>'
@@ -155,6 +159,7 @@ function companyStep(){const d=st.details,e=st.errors,endings=C.ENDINGS[d.entity
  +(endings.length?chips('ending',endings.map(x=>[x,x]),st.inc.ending,'Ending'):'')
  +(existing?'':text('name_backup',st.inc.name_backup,{label:'Backup name <span class="finc-opt">(optional)</span>',hint:'Used only if your first choice isn’t available.',placeholder:'For example, Rivera Hospitality'}))
  +(d.base&&endings.length?'<p class="finc-preview">Registered as <b>'+E(legalName(d))+'</b>'+(st.inc.name_backup&&!existing?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'')+'</p>':'')
+ +'<p class="finc-note" data-finc-brand role="status">'+brandNote()+'</p>'
  +radios('entity_type',existing?STRUCTURES.slice(0,2):STRUCTURES,d.entity_type,'Structure',{err:e.entity_type,hint:existing?'':'Not legal advice. If something about your situation is unusual, ask the FranWallet team or your attorney.'})
  +stateChoices(existing)+priceNote()
  +'<fieldset class="finc-dba"><legend>DBA <span class="finc-opt">(optional)</span></legend><p class="finc-hint">“Doing business as”: the name customers see, if it’s different. It’s registered separately, so you can add it later.</p><div class="finc-pair">'
@@ -212,26 +217,26 @@ function reviewAfter(){const P=phase(),ok=confirmed();
 const HEADINGS={
  pay:()=>['Your company is ready to file','Review the price, agree to the terms and pay. After payment FranWallet submits your filing through Northwest Registered Agent.'],
  checking:()=>HEADINGS.pay(),unknown:()=>HEADINGS.pay(),
- unpriced:()=>['Your company is ready','Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Your confirmed details are saved; message the FranWallet team and we’ll help you file.'],
+ unpriced:()=>['Your details are saved. Nothing is filed yet','Paid filing for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. You can file with the state yourself: your setup guide has the steps, under “I’ll file it myself”.'],
  legacy:()=>['Your formation request is open','Your formation team is working from the details you sent. Open your request for their updates.']};
 function costs(){const P=phase(),p=priceOf(),o=paidOrder(),q=o||p?null:estimate(),lines=o?o.lines:p?p.lines:q?q.lines:null,renewal=o?o.renewal:p?p.renewal:q&&st.inc.agent==='service'?menu().renewal:null;
  const rows=lines?[...lines.map(l=>[l.label,money(l.amount)]),['Total'+(o?' paid':' today'),money((o||p||q).amount)]]
-  :[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
- rows.push(...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing','Not included']);
+  :P==='unpriced'?[['Paid filing','Not open in this state yet']]:[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
+ rows.push(...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing',st.inc.tax_election==='default'?'Not needed with your tax choice':'Not included']);
  const note=o?'Paid '+dateOf(o.paid_at)+'.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
   :p?'You pay once at checkout.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')+' Nothing is charged until you pay.'
   :q?'You pay once, after you confirm these details.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
-  :P==='unpriced'?'Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Message the FranWallet team and we’ll help you directly.':'You’ll see the full price before you pay.';
+  :P==='unpriced'?'Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet, so there is nothing to pay here. If you file it yourself, you pay the state’s own fee.':'You’ll see the full price before you pay.';
  return '<section class="finc-rv"><h4>Costs</h4><table class="finc-costs"><tbody>'+rows.map(([l,v],i)=>'<tr'+(lines&&i===lines.length?' class="is-total"':'')+'><th scope="row">'+E(l)+'</th><td>'+E(v)+'</td></tr>').join('')+'</tbody></table><p class="finc-note">'+E(note)+'</p></section>';}
 function terms(){const p=priceOf();if(phase()!=='pay'||!p)return '';const err=st.errors.terms;
- return '<section class="finc-terms"><h4>Terms</h4><p>'+E(p.terms)+'</p></section><div class="finc-confirm'+(err?' has-error':'')+'"><label class="finc-check"><input type="checkbox" id="finc-terms" name="terms"'+(err?' aria-invalid="true" aria-describedby="finc-terms-error"':'')+'> I agree to these terms and authorize FranWallet to submit this filing through Northwest Registered Agent.</label>'+(err?'<p class="finc-error" id="finc-terms-error">'+E(err)+'</p>':'')+'</div>';}
+ return (ctx?.wallet?.brand?'':'<div class="finc-alert"><b>No brand chosen yet?</b> You can wait. Your details stay saved. Ask an attorney whether to set up the company now or after you choose, because a state’s filing fee usually isn’t refunded.</div>')+'<section class="finc-terms"><h4>Terms</h4><p>'+E(p.terms)+'</p></section><div class="finc-confirm'+(err?' has-error':'')+'"><label class="finc-check"><input type="checkbox" id="finc-terms" name="terms"'+(err?' aria-invalid="true" aria-describedby="finc-terms-error"':'')+'> I agree to these terms and authorize FranWallet to submit this filing through Northwest Registered Agent.</label>'+(err?'<p class="finc-error" id="finc-terms-error">'+E(err)+'</p>':'')+'</div>';}
 function nextSteps(ok){const row=(who,what,status,tone)=>'<li><span class="finc-who">'+who+'</span><span class="finc-what">'+what+'</span>'+pill(status,tone)+'</li>';
  const P=phase(),at={confirm:0,pay:1,checking:1,unknown:1,unpriced:1,ended:1,queued:2,attention:2,submitted:3,filed:5}[P]??1,past=i=>at>i;
  const step=(i,now='Up next')=>past(i)?['Done','ok']:at===i?[now,'attn']:['Not started',''];
  if(P==='legacy')return '';
  return '<section class="finc-rv finc-next"><h4>What happens next</h4><ol>'
   +row('You','Confirm your company details',...(ok||past(0)?['Done','ok']:['Up next','']))
-  +row('You','Pay at checkout',...(P==='unpriced'?['Opens soon','']:step(1)))
+  +row('You',P==='unpriced'?'File with the state yourself':'Pay at checkout',...step(1))
   +row('FranWallet','Place your filing with Northwest Registered Agent, and ask you for anything still missing',...(P==='attention'?['Needs a closer look','attn']:step(2,'In progress')))
   +row('State','Review and approve the filing. Times vary by state',...(P==='filed'?['Complete','ok']:step(3,'In progress')))
   +row('You','EIN, operating agreement and business bank account',...(P==='filed'?['Up next','attn']:['After approval','']))+'</ol></section>';}
@@ -439,7 +444,7 @@ function bind(){
   const key=(e.target.id||'').replace(/^finc-/,'').replace(/^owner_pct_/,'owner_');if(st.errors[key]){delete st.errors[key];const f=e.target.closest('.finc-field,.finc-owner');f?.classList.remove('has-error');f?.querySelector('.finc-error')?.remove();e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');host.querySelector('#finc-error-summary a[href="#finc-'+key+'"]')?.parentElement.remove();if(!Object.keys(st.errors).length)host.querySelector('#finc-error-summary')?.remove();}if(e.target.dataset.owner!==undefined||['name','name_backup','agent_name','physical_address'].includes(e.target.name)){clearTimeout(typingTimer);typingTimer=setTimeout(()=>{read();refreshLive();},120);}clearTimeout(st.draftTimer);st.draftTimer=setTimeout(()=>{read();if(st.dirty)writeDraft();},400);});}
 /* Update the live total, name preview and company card without moving focus. */
 function refreshLive(){const t=host.querySelector('.finc-total');if(t){const n=document.createElement('div');n.innerHTML=ownersStep();t.replaceWith(n.querySelector('.finc-total'));}
- const p=host.querySelector('.finc-preview');if(p)p.innerHTML='Registered as <b>'+E(legalName(st.details))+'</b>'+(st.inc.name_backup&&st.path!=='existing'?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'');
+ const p=host.querySelector('.finc-preview');if(p)p.innerHTML='Registered as <b>'+E(legalName(st.details))+'</b>'+(st.inc.name_backup&&st.path!=='existing'?', or <b>'+E(compose(st.inc.name_backup))+'</b> if it’s taken':'');const brand=host.querySelector('[data-finc-brand]');if(brand)brand.innerHTML=brandNote();
  const card=host.querySelector('.finc-card');if(card){const n=document.createElement('div');n.innerHTML=sidecard();card.replaceWith(n.firstElementChild);}}
 
 function brief(){const f=facts(),tax=C.defaultTax(f.entity_type,f.owners),lines=['FRANWALLET COMPANY SETUP SUMMARY','Not a filing, legal opinion, tax election or order.','Prepared: '+new Date().toISOString().slice(0,10),'Wallet: '+ctx.wallet.name,'',
@@ -457,7 +462,7 @@ function homeCard(){const page=document.getElementById('page-dashboard'),hdr=pag
  if(st.path==='existing'||(!st.path&&ctx.entity?.stage!=='planning')){card?.remove();return;}
  const f=facts(),i=STEPS.findIndex(x=>x[0]===st.step),ok=confirmed(),started=!!st.path,pct=ok?100:started?Math.round(i/STEPS.length*100):0,P=started?phase():'confirm',after=['queued','submitted','filed','attention','ended','legacy'].includes(P);
  const move=P!=='attention'&&isPaidView()?currentMove():null,upNext=move?' Your next step: '+E(move.label==='EIN'?'your EIN':move.label.charAt(0).toLowerCase()+move.label.slice(1))+'.':'';
- const HOME={pay:['is ready to file','Review the price and pay. After payment FranWallet submits your filing through Northwest Registered Agent.','Review and pay'],unpriced:['is ready','Checkout for your state isn’t open yet. Message the FranWallet team and we’ll help you file.','View company'],
+ const HOME={pay:['is ready to file','Review the price and pay. After payment FranWallet submits your filing through Northwest Registered Agent.','Review and pay'],unpriced:['isn’t filed yet','Your details are saved. Paid filing isn’t open in your state yet, so file with the state yourself.','View my details'],
   queued:['is paid for, and we’re placing the filing','Nothing for you to do on the filing.'+upNext,'See my next step'],submitted:['is with Northwest','Northwest Registered Agent submits it to the state. We’ll email you when it’s complete.'+upNext,'See my next step'],
   filed:['is filed',upNext.trim()||'Your company steps are done.',upNext?'See my next step':'View company'],attention:['needs a closer look','The FranWallet team has been told and will contact you.','View company'],ended:['order was canceled','Nothing more will be filed from it. Message the FranWallet team to start again.','View company'],legacy:['is with your formation team','Open your request for their updates.','View company']};
  const h=HOME[P]||(ok?HOME.pay:null);

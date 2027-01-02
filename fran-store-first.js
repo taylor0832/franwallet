@@ -46,6 +46,8 @@ function companyCard(state, rows, hasEntity) {
   const open = (r) => ({ attr: r.attrs }), named = (r) => `${r.title}, ${r.days < 0 ? 'due' : 'on'} ${nice(r.date)}`;
   if (late.length) return { label: late.length === 1 ? 'Date that has passed' : 'Dates that have passed', figure: String(late.length), note: next ? `Next one ahead: ${nice(next.date)}` : '', need: `${named(late[0])}. ${late[0].suggested ? 'This date is suggested, so check it first.' : 'It may already be done. If so, mark it complete.'}`, act: 'Open the oldest one', go: open(late[0]) };
   if (!next) return { label: 'Next date to meet', figure: 'None on file', words: true, need: 'No dates on file doesn’t mean nothing is due. Annual reports, licenses, permits and insurance all renew.', act: 'Add the dates', go: { attr: 'data-wallet-service="entity" data-note="Please add renewal dates for this location: annual state report, business licenses, DBA, sales tax permit and insurance."' } };
+  // A lease years away says nothing about this year's filings, so it never makes the card calm by itself.
+  if (next.days > 60 && rows.every((r) => r.kind === 'Lease')) return { label: 'Next date to meet', figure: nice(next.date), words: true, need: `${next.title}. It’s the only date on file. Annual reports, licenses, permits and insurance renew too.`, act: 'Add the dates', go: { attr: 'data-wallet-service="entity" data-note="Please add renewal dates for this location: annual state report, business licenses, DBA, sales tax permit and insurance."' } };
   return { label: 'Until the next date', figure: next.days === 0 ? 'Today' : many(next.days, 'day'), note: named(next), ...(next.days <= 60 ? { need: next.suggested ? 'This date is suggested. Check it against the state’s notice.' : 'It’s close enough to start on now.' } : { calm: 'Nothing is due in the next 60 days.' }), act: 'Open this date', go: open(next) };
 }
 function planCard(now) {
@@ -58,20 +60,22 @@ function planCard(now) {
   return { ...base, ...(low ? { need: cash } : d.confirmed ? { calm: 'Cash stays above your reserve for all 13 weeks.' } : { need: 'Nobody has marked the assumptions reviewed yet.' }), act: low ? 'See the weeks' : d.confirmed ? 'Update the budget' : 'Review it', go: { scroll: low ? '#plan-outlook' : '#plan-form' } };
 }
 /** now is what the Payroll page worked out for the newest finished week. It uses the Sunday plan's own figures. */
-function payrollCard(now) {
+function payrollCard(now, run = null) {
   const plan = { act: 'Plan next week', go: { attr: 'data-la-open' } }, one = (v) => String(Math.round(v * 10) / 10);
   if (now.connect) return { label: 'Labor and payroll', figure: 'Not connected', words: true, need: 'Connect payroll to see each week’s labor next to its sales. Fran reads payroll. It never runs or changes it.', act: 'Connect payroll', go: { attr: 'data-payroll-connect' } };
   if (now.loading) return { label: 'Labor last week', figure: 'Reading it now', words: true, calm: 'Sales, hours and payroll are loading.', ...plan };
   const label = now.why || now.older ? 'Labor, newest complete week' : 'Labor last week', late = now.late ? `${many(now.late, 'timesheet entry isn’t', 'timesheet entries aren’t')} approved yet, so hours can still change.` : '', open = now.unpublished ? 'Next week has no published shifts yet.' : '';
+  // No sales to compare with yet, but a report is on file: show what that pay run cost.
+  if (now.percent === null && run) return { label: `Labor cost, pay run of ${nice(run.date)}`, figure: money(run.cost), note: 'Wages, employer taxes and benefits, from the report you added.', calm: 'It shows as a share of sales once your sales are in too.', act: 'See my pay runs', go: { click: '#payroll-tabs [data-workspace="runs"]' } };
   if (now.percent === null) return { label, figure: 'Not ready yet', words: true, need: now.why || 'This week is waiting for its sales and hours.', ...plan };
   const note = `${now.period}: ${money(now.sales)} in sales, ${Math.round(now.hours).toLocaleString('en-US')} hours worked`, over = now.goal === null ? 0 : now.percent - now.goal, hours = over > 0.05 && now.rate > 0 ? Math.round((over / 100) * now.sales / now.rate) : 0;
   const at = now.goal !== null && Math.abs(over) <= 0.05 ? 'right at' : 'within', goal = now.goal === null ? 'This store has no labor goal yet, so there is nothing to compare it with.' : over > 0.05 ? `That’s ${one(over)} points over the ${one(now.goal)}% goal${hours ? `, or about ${many(hours, 'crew hour')}` : ''}.` : '', more = now.why || open || late;
   return { label, figure: one(now.percent) + '%', note, ...(goal || more ? { need: [goal || `That’s ${at} the ${one(now.goal)}% goal.`, more].filter(Boolean).join(' ') } : { calm: `That’s ${at} the ${one(now.goal)}% goal.` }), ...plan };
 }
 /** Insurance opens on the next policy to end. A policy that has ended counts only when nothing newer of the same kind is on file. */
-function insuranceCard(state, today) {
-  const all = (state.records || []).filter((r) => r.kind === 'document' && r.data.document_type === 'insurance_policy').map((r) => r.data), ask = (act, note) => ({ act, go: { attr: `data-wallet-service="insurance" data-note="${E(note)}"` } });
-  if (!all.length) return { label: 'Policies', figure: 'None on file', words: true, need: 'Send the policies this store has. Their limits and end dates show here once they are saved.', ...ask('Send my policies', 'I would like to add my current insurance policies to my Wallet. Please tell me the best way to send them.') };
+function insuranceCard(state, today, typed = []) {
+  const all = [...(state.records || []).filter((r) => r.kind === 'document' && r.data.document_type === 'insurance_policy').map((r) => r.data), ...typed], ask = (act, note) => ({ act, go: { attr: `data-wallet-service="insurance" data-note="${E(note)}"` } });
+  if (!all.length) return { label: 'Policies', figure: 'None on file', words: true, need: state.wallet?.access_role ? 'Send the policies this store has. Their limits and end dates show here once they are saved.' : 'Upload the policies this store has, or type their end dates. They show here once they are saved.', ...(!state.wallet?.access_role && typeof window !== 'undefined' && window.FRAN_JOURNEY ? { act: 'Add a policy', go: { attr: 'data-guide-do="insurance-file"' } } : ask('Send my policies', 'I would like to add my current insurance policies to my Wallet. Please tell me the best way to send them.')) };
   const name = (p) => p.coverage_type || 'Policy', end = (p) => String(p.expiration).slice(0, 10), has = all.filter((p) => isDay(p.expiration)).sort((a, b) => end(a).localeCompare(end(b))), live = has.filter((p) => end(p) >= today), over = has.filter((p) => end(p) < today && !live.some((q) => name(q) === name(p))), undated = all.length - has.length;
   const p = over.at(-1) || live[0], lines = [...live, ...over].map((q) => [name(q), `${end(q) < today ? 'Ended' : 'Ends'} ${nice(q.expiration)}`]), from = (q) => [name(q), q.carrier].filter(Boolean).join(', ');
   if (!p) return { label: 'Next renewal', figure: 'No dates on file', words: true, note: `${many(all.length, 'policy', 'policies')} on file`, need: 'None of the saved policies has an end date, so nothing can warn you before one runs out.', ...ask('Ask for the dates', 'Please send me the start and end dates for each policy this store has.') };
@@ -99,6 +103,10 @@ const SPOT = {
   payroll: () => (document.querySelector('#wallet-payroll[data-view=week],#page-payroll .payroll-connect-preview') ? document.querySelector('#payroll-tabs') : null),
   entity: () => { const on = document.querySelector('#fw-entity>[data-workspace-panel=overview]');return on && !on.hidden && !$('page-entity').classList.contains('finc-focus') ? document.querySelector('#compliance-tabs') : null; },
 };
+/** Policies the owner typed in during setup. Each is kept as its renewal deadline. */
+const typed = () => (life?.records || []).filter((r) => r.kind === 'compliance' && r.data?.status !== 'completed').map((r) => [/^Renew insurance: (.+) with (.+)$/.exec(r.data.title || ''), r.data.due]).filter(([m]) => m).map(([m, due]) => ({ coverage_type: m[1], carrier: m[2], expiration: due }));
+/** The newest pay run added by hand or from a report. Nothing once live labor weeks are in. */
+const lastRun = () => { const r = state.laborStatus === 'ready' ? null : (state.records || []).filter((q) => q.kind === 'payroll' && isDay(q.data?.date) && Number(q.data.gross) > 0).map((q) => q.data).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];return r ? { date: r.date, cost: Number(r.gross) + Number(r.taxes || 0) + Number(r.benefits || 0) } : null; };
 function cardFor(route) {
   const M = window.FranWalletModel, day = today();if (!M) return null;
   if (route === 'banking') {
@@ -109,10 +117,10 @@ function cardFor(route) {
     return bankingCard(state, M, day, { short, pay, ledger: led, review: mine?.data ? M.toReview(mine.data) : parseInt(document.querySelector('#wallet-finance-intro .sx-count.warn')?.textContent, 10) || 0 });
   }
   if (route === 'debt') return debtCard(state, day);
-  if (route === 'insurance') return insuranceCard(state, day);
+  if (route === 'insurance') return insuranceCard(state, day, typed());
   if (route === 'company' || route === 'entity') return life && window.FranRenewals ? companyCard(state, window.FranRenewals(), (life.records || []).some((r) => r.kind === 'entity')) : null;
   if (route === 'payroll' && document.querySelector('#page-payroll .payroll-connect-preview')) return payrollCard({ connect: true });
-  if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor) : null; }
+  if (route === 'payroll') { const labor = window.FranLaborNow;return labor && labor.wallet === state.wallet.id ? payrollCard(labor, lastRun()) : null; }
   const now = window.FranPlanNow;return now && now.wallet === state.wallet.id ? planCard(now) : null;
 }
 function foot(route) {
@@ -123,7 +131,9 @@ function foot(route) {
   // Payroll's other ways on, and where its numbers come from, sit at the foot too. The card holds its one button.
   if (route === 'payroll') {
     const plan = page.querySelector('.main-hdr>[data-la-open]');
-    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card')) plan?.remove();
+    if (page.querySelector('.payroll-connect-preview')) { if (plan) bits.push(plan); } else if (page.querySelector('.fsf-card [data-la-open]')) plan?.remove();
+    // fran-labor-agent.js puts the button back unless the card or the foot holds it, so a card without it sends it to the foot.
+    else if (plan && page.querySelector('.fsf-card')) bits.push(plan);
     bits.push(...page.querySelectorAll('.main-hdr>button:not([data-la-open]):not(.eco-support):not(.hub-setup-chip):not(.setup-entry),#wallet-payroll>.wallet-heading>:is(button,.fran-page-guide)'));
   }
   let f = page.querySelector(':scope>.fsf-foot');

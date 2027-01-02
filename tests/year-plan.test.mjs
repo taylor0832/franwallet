@@ -102,3 +102,7 @@ test('meeting notes only suggest: using one saves it as an answer, setting one a
 test('when the notes can’t be read the page says so and the plan is untouched', async () => {
   const { host, press, calls } = await open({ today: '2027-04-12', stage: 'april', change: { notes: async () => { throw Error('NOTHING_CONNECTED'); } } });const n = calls.length;await press('read-notes');assert.match(host.innerHTML, /Granola isn’t connected yet/);assert.equal(calls.length, n);
 });
+test('the share picture and the free page are made in the browser from counts and typed words, and ask no server for anything', () => {
+  const k = read('fran-plan-kit.js'), free = read('fran-plan-free.js');for (const f of [k, free]) assert.doesNotMatch(f, /fetch\(|XMLHttpRequest|supabase|\.rpc\(|sendBeacon|WebSocket/);assert.doesNotMatch(read('plan.html'), /fran-year-plan\.js|supabase/);
+  assert.match(src, /get\('plannotes'\) !== '1'\) delete live\.notes/);
+});

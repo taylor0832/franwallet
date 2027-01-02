@@ -373,7 +373,9 @@ const live = {
   upload: async (path, file) => { const { error } = await sb.storage.from('year-plan-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });if (error) throw error; },
   open: async (f) => { const tab = window.open('', '_blank');try { const { data, error } = await sb.storage.from('year-plan-files').createSignedUrl(f.path, 120);if (error) throw error;if (!tab) throw plain('Your browser blocked the new tab. Allow pop-ups for FranWallet and press Open again.');tab.opener = null;tab.location = data.signedUrl; } catch (e) { tab?.close();throw e; } },
 };
+/* Reading Granola needs Today's `plan_notes` action. Until that is live and tried on real notes the button stays off; ?plannotes=1 turns it on for that trial. Suggestions already saved always show. */
 function attach() {
+  if (new URLSearchParams(location.search).get('plannotes') !== '1') delete live.notes;
   const main = document.querySelector('#view-wallet .main'), nav = document.getElementById('release-nav');if (!main || !nav) return;
   const stage = new URLSearchParams(location.search).get('yearplan') || '', isDemo = stage === 'demo' || stage === 'demo-april', real = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), today = () => stage === 'demo-april' ? real().slice(0, 4) + '-04-12' : real(), person = () => typeof ME === 'undefined' ? null : ME?.id || null;
   const wallet = () => typeof WALLET_ID === 'undefined' ? null : WALLET_ID, own = () => (typeof WALLETS === 'undefined' ? [] : WALLETS).filter((w) => !w.access_role && !w.team_role), theirs = () => !!person() && own().length > 0 && (wallet() === 'all' || own().some((w) => w.id === wallet()));

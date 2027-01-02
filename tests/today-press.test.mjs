@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { await browser?.close();server?.close(); });
 
 /** A signed-in owner with four made-up stores. The to-do list answers from the same example the demo page uses, and keeps what was sent. */
-async function signedIn(query = 'view=today', late = null, view = null, office = null, limited = false) {
+async function signedIn(query = 'view=today', late = null, view = null, office = null, limited = false, shut = [], start = 'all') {
   const fx = buildFixture(Date.now(), 'operating'), sent = [], day = new Date().toISOString().slice(0, 10), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const names = { s1: 'Lakeview', s2: 'Northside', s3: 'Eastgate', s4: 'Harbor' };fx.wallets = Object.entries(names).map(([id, name]) => ({ ...fx.wallet, id, name }));
   const team = fx.wallets.map((w) => ({ id: w.id, name: w.name, brand: w.brand, state: w.state, wallet_type: 'location', access_role: 'operations' }));if (limited) { fx.wallets = [];fx.member = { ...fx.member, name: null }; }
@@ -32,13 +32,13 @@ async function signedIn(query = 'view=today', late = null, view = null, office =
   await maker.evaluate(() => { window.answers = window.FranDesk.demo(); });const rows = await maker.evaluate((d) => window.FranHome.demo(d), day);
   const token = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: fx.MEMBER, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 }) + '.test';
   const user = { id: fx.MEMBER, aud: 'authenticated', role: 'authenticated', email: fx.member.email, app_metadata: {}, user_metadata: {}, created_at: fx.member.created_at };
-  await page.addInitScript(([key, value, id]) => { if (localStorage.getItem(key)) return;localStorage.setItem(key, value);localStorage.setItem('fran_tour_done:' + id, '1');localStorage.setItem('fran_name_prompted:' + id, '1');localStorage.setItem('fran_wallet_active_' + id, 'all'); }, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify({ access_token: token, refresh_token: 't', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, user }), fx.MEMBER]);
+  await page.addInitScript(([key, value, id, start]) => { if (localStorage.getItem(key)) return;localStorage.setItem(key, value);localStorage.setItem('fran_tour_done:' + id, '1');localStorage.setItem('fran_name_prompted:' + id, '1');localStorage.setItem('fran_wallet_active_' + id, start); }, ['sb-' + BACKEND.split('.')[0] + '-auth-token', JSON.stringify({ access_token: token, refresh_token: 't', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, user }), fx.MEMBER, start]);
   await page.route('**/*', async (route) => {
     const q = route.request(), u = new URL(q.url());if (u.origin === origin) { if (late && u.pathname.endsWith(late)) await new Promise((r) => setTimeout(r, 1500));return route.continue(); }if (/(^|\.)jsdelivr\.net$/.test(u.hostname)) { const local = process.env.SUPABASE_JS;return local && /supabase-js/.test(u.pathname) ? route.fulfill({ contentType: 'text/javascript', body: await readFile(local) }) : route.continue(); }if (u.hostname !== BACKEND) return route.abort();
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = null;try { body = JSON.parse(q.postData() || 'null'); } catch { /* not JSON */ }
     const id = body?.wallet_id, fn = u.pathname.split('/').pop();let answer;
-    if (limited && fn === 'store-team') return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body.action === 'mine' ? { wallets: team } : { stores: [] }) });if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: [] };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
+    if (limited && fn === 'store-team') return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body.action === 'mine' ? { wallets: team } : { stores: [] }) });if (fn === 'my-desk' && /^office/.test(body.action)) { sent.push(body);const a = office?.(body) || { error: 'UNKNOWN_ACTION' };return route.fulfill({ status: a.error ? 400 : 200, contentType: 'application/json', headers, body: JSON.stringify(a) }); }if (fn === 'my-desk') { sent.push(body);answer = (body.action === 'view' && view?.()) || await maker.evaluate((b) => window.answers(b), body); } else if (body?.action === 'portfolio_summary') answer = { summary: rows.find((r) => r.wallet.id === id)?.summary };else if (body?.action === 'store_status') answer = { stores: shut.map((wallet_id) => ({ wallet_id, operating_status: 'closed' })) };else if (fn === 'location' && body?.action === 'load') answer = { ...fx.location, wallet: { ...fx.location.wallet, id, name: names[id] } };else answer = respond(fx, { method: q.method(), path: u.pathname, query: u.searchParams, body });
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(answer ?? {}) });
   });
   await page.goto(`${origin}/wallet.html?${query}`, { waitUntil: late ? 'commit' : 'load' });
@@ -184,7 +184,12 @@ test('the new Today is off without its address, and with it works from the signe
     await s.page.click('[data-fwk="undo"]');await s.page.waitForFunction(() => /Pay the plumber/.test(document.querySelector('.fwk-card h2')?.textContent));
     assert.deepEqual(s.sent.slice(before).filter((b) => b.action === 'save_item').map((b) => b.status), ['done', 'open']);
     await s.page.click('.fwk-peek >> text=Reconnect the bank');await s.page.click('.fwk-card [data-fwk="begin"]');await reach(s.page, 'page-banking');assert.equal(await s.page.isVisible('#fran-work'), false);
-    await s.page.click('.fwk-return');await s.page.click('#fran-work nav [data-fwk="work"]');assert.match(await s.page.textContent('#fran-work h1'), /jobs open/);
+    await s.page.click('.fwk-return');await s.page.click('#fran-work nav [data-fwk="work"]');assert.match(await s.page.textContent('#fran-work h1'), /jobs? needs? you\./);
+    // Work opens on what needs you. The rest is one press away, and the press keeps the keyboard where it was.
+    const shown = () => s.page.evaluate(() => ({ rows: document.querySelectorAll('#fran-work .fwk-row').length, on: document.querySelector('#fran-work .fwk-pills [aria-pressed=true]')?.dataset.show, count: +document.querySelector('#fran-work .fwk-pills [aria-pressed=true] small')?.textContent, focus: document.activeElement?.dataset?.show || '' }));
+    const needs = await shown();assert.equal(needs.on, 'need');assert.equal(needs.rows, needs.count);assert.ok(needs.rows > 0);
+    await s.page.click('#fran-work .fwk-pills [data-show="list"]');const rest = await shown();assert.equal(rest.on, 'list');assert.equal(rest.rows, rest.count);assert.equal(rest.focus, 'list');
+    assert.equal(await s.page.locator('#fran-work details, #fran-work select').count(), 0, 'no folds and no dropdowns');
     assert.ok(!s.sent.some((b) => /send|prepare/.test(b?.action)), 'nothing was sent');
   } finally { await s.close(); }
 });
@@ -278,5 +283,12 @@ test('a store’s page named in the address stays open when the wallet opens bef
     await s.page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const w = document.getElementById('view-wallet');new MutationObserver((_, o) => { if (w.classList.contains('hidden')) return;o.disconnect();dispatchEvent(new CustomEvent('fran:location', { detail: null })); }).observe(w, { attributes: true, attributeFilter: ['class'] }); }));
     await s.page.goto(origin + '/wallet.html?view=banking&wallet=s2');await reach(s.page, 'page-banking');await s.page.waitForTimeout(1500);
     const now = await s.on();assert.equal(now.page, 'page-banking');assert.match(s.page.url(), /view=banking/);
+  } finally { await s.close(); }
+});
+test('opened on one store, the Portfolio switch never counts a closed store', { skip }, async () => {
+  const s = await signedIn('view=home', null, null, null, false, ['s4'], 's1');try {
+    await s.page.waitForFunction(() => !document.getElementById('view-wallet').classList.contains('hidden') && !!document.querySelector('[data-context=portfolio]'));assert.equal((await s.on()).wallet, 's1');assert.doesNotMatch(await s.page.textContent('[data-context=portfolio]'), /4 stores/, 'no count is shown before the closed stores are known');
+    await s.page.waitForFunction(() => /\d stores?/.test(document.querySelector('[data-context=portfolio]')?.textContent || ''), null, { timeout: 15000 });
+    assert.match(await s.page.textContent('[data-context=portfolio]'), /Portfolio\s*3 stores/, 'three open stores; the closed one is left out, the same as on All stores');
   } finally { await s.close(); }
 });

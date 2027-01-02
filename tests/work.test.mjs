@@ -109,7 +109,7 @@ test('a monthly report compares with what was sent before, names missing sales d
 test('a bill set aside as waiting says Asked only when a message to someone is on record', () => {
   const bill = (id, o = {}) => ({ id, kind: 'bill', title: 'Pay ' + id, vendor: 'Acme Locks', store: 'Harbor', status: 'waiting', amount_cents: 12000, ...o });
   const l = build(x({ team: { me: 'me', people: [{ id: 'ben', name: 'Ben' }], items: [bill('quiet'), bill('wrote', { wrote: { by: 'You', to: 'Acme Locks', at: '2026-12-29T10:00:00Z' } }), bill('ben', { owner_id: 'ben' })] } }), []), by = Object.fromEntries(l.hand.map((j) => [j.id, j]));
-  assert.equal(by['bill-quiet'].step, 0, 'nobody was asked, so it is only found');assert.match(by['bill-quiet'].short, /^Nobody has this yet, set aside with no message on record/);assert.doesNotMatch(by['bill-quiet'].short, /Waiting on/);assert.equal(by['bill-quiet'].rest, true);
+  assert.equal(by['bill-quiet'].step, 0, 'nobody was asked, so it is only found');assert.equal(by['bill-quiet'].short, 'On hold. $120.00 to confirm.', 'said plainly, and nothing is claimed about messages nobody recorded');assert.doesNotMatch(by['bill-quiet'].short, /Waiting on/);assert.equal(by['bill-quiet'].rest, true);
   assert.equal(by['bill-wrote'].step, 2);assert.match(by['bill-wrote'].short, /^Waiting on Acme Locks/);assert.equal(by['bill-ben'].step, 2);assert.match(by['bill-ben'].short, /^With Ben/);
 });
 test('an email joins its bill only when sender, store and details agree, and is named inside the job', () => {
@@ -132,12 +132,51 @@ test('your own test message and emails about saved loans stay off Work; an email
 });
 
 test('while the stores are still being read, neither page counts jobs', () => {
-  const { workHtml, todayHtml } = window.FranWork.core, ui = { kind: 'All', text: {}, fill: {} }, empty = x({ loading: true }), l = build(empty, []);
+  const { workHtml, todayHtml } = window.FranWork.core, ui = { show: 'need', text: {}, fill: {} }, empty = x({ loading: true }), l = build(empty, []);
   assert.match(workHtml(l, empty, ui), /Reading your stores\./);assert.doesNotMatch(workHtml(l, empty, ui), /jobs? open/);assert.doesNotMatch(todayHtml(l, empty, ui), /\b(0|no) jobs? open/i);assert.match(todayHtml(l, empty, ui), /Still reading your stores/);
-  const some = x({ loading: true, team: { me: 'me', people: [], items: [{ id: 'b', kind: 'bill', title: 'Pay the locksmith', status: 'open' }] } }), part = build(some, []);assert.match(workHtml(part, some, ui), /Still reading your stores\./);assert.match(workHtml(part, some, ui), /Pay the locksmith/);assert.doesNotMatch(workHtml(part, some, ui), /jobs open/);
-  const ready = x({}), done = build(ready, []);assert.match(workHtml(done, ready, ui), /0 jobs open, 0 finished/);
+  const some = x({ loading: true, team: { me: 'me', people: [], items: [{ id: 'b', kind: 'bill', title: 'Pay the locksmith', status: 'open' }] } }), part = build(some, []);assert.match(workHtml(part, some, ui), /Still reading your stores\./);assert.match(workHtml(part, some, ui), /On the list <small>1<\/small>/);assert.match(workHtml(part, some, { ...ui, show: 'list' }), /Pay the locksmith/);assert.doesNotMatch(workHtml(part, some, ui), /jobs? need you/);
+  const ready = x({}), done = build(ready, []);assert.match(workHtml(done, ready, ui), /<h1[^>]*>Nothing needs you right now\.<\/h1>/);
 });
 test('a bill waiting on funds says so, the same as Invoices, and is not called Asked', () => {
   const { fundsNotes } = window.FranDesk.core, i = { id: 'f', kind: 'bill', title: 'Pay the sign maker', vendor: 'Bright Signs', status: 'waiting', amount_state: 'agreed', amount_cents: 80000 };i.notes = fundsNotes(i, '2027-01-08', '');
-  const j = build(x({ team: { me: 'me', people: [], items: [i] } }), []).hand[0];assert.equal(j.step, 1);assert.match(j.short, /^Waiting on funds, expect to pay Jan 8, \$800\.00/);assert.doesNotMatch(j.short, /Waiting on Bright|no message on record|Nobody has this yet/);
+  const j = build(x({ team: { me: 'me', people: [], items: [i] } }), []).hand[0];assert.equal(j.step, 1);assert.match(j.short, /^Waiting on funds, expect to pay Jan 8\. \$800\.00\.$/);assert.doesNotMatch(j.short, /Waiting on Bright|no message on record|Nobody has this yet/);
+});
+
+test('a bill says who has it, how much and when, the way a person would', () => {
+  const bill = (id, o = {}) => ({ id, kind: 'bill', title: 'Pay ' + id, vendor: 'Acme Locks', store: 'Harbor', status: 'open', amount_cents: 33000, ...o });
+  const items = [bill('late', { due_on: '2026-11-02' }), bill('mine', { owner_id: 'me', amount_state: 'agreed', due_on: '2026-12-31' }), bill('row', { status: 'waiting', amount_state: 'disputed', due_on: '2026-11-20' }), bill('soon', { amount_state: 'agreed', due_on: '2027-01-08' }), bill('held', { status: 'waiting', owner_id: 'me', due_on: null }), bill('blank', { amount_cents: null })];
+  const by = Object.fromEntries(build(x({ team: { me: 'me', people: [{ id: 'me', name: 'Me' }], items } }), []).hand.map((j) => [j.id, j.short]));
+  assert.equal(by['bill-late'], 'Nobody has this yet. $330.00 to confirm, was due Nov 2.');assert.equal(by['bill-mine'], 'Yours. $330.00, was due Dec 31.');assert.equal(by['bill-row'], 'On hold. $330.00 in dispute, was due Nov 20.');
+  assert.equal(by['bill-soon'], 'Nobody has this yet. $330.00, due Jan 8.');assert.equal(by['bill-held'], 'Yours, on hold. $330.00 to confirm.');assert.equal(by['bill-blank'], 'Nobody has this yet. No amount yet.');
+  for (const t of Object.values(by)) assert.doesNotMatch(t, /set aside|not checked|on record|, late/, 'no system wording');
+});
+test('a notice that a payment failed joins the one bill already due, whoever at the company sent it; the same notice twice is one job', () => {
+  const items = [{ id: 'card', kind: 'bill', title: 'Pay the declined card balance', vendor: 'PAYLY Spend card', store: 'Harbor', status: 'waiting', due_on: '2026-12-30', amount_cents: 72529 }];
+  const mail = (id, o = {}) => ({ id, kind: 'email', from: 'PAYLY', email: 'notices@inform.payly.example', subject: 'PAYLY card account payment declined', status: 'open', owner_id: 'me', at: '2026-12-22T09:00:00Z', hint: { do: 'pay', store: 'Cookie Co — Harbor, CA', due_on: '2027-01-01', title: 'Check the payment PAYLY says is missing' }, ...o });
+  const open = [mail('first'), mail('second', { at: '2026-12-29T09:00:00Z' }), mail('person', { from: 'Sam Rivers', email: 'sam.rivers@hq.payly.example', subject: 'Resolve with us - Harbor', hint: { do: 'do', store: 'Cookie Co — Harbor, CA' } }), mail('next-bill', { subject: 'Your January statement', hint: { do: 'pay', store: 'Cookie Co — Harbor, CA', due_on: '2027-01-15' } }), mail('other-store', { hint: { do: 'pay', store: 'Cookie Co — Eastgate, CA', due_on: '2027-01-01' } })];
+  const starts = [{ id: 'mail-first', mail: 'first', title: 'Check the payment PAYLY says is missing', why: 'Email from PAYLY' }], l = build(x({ team: { me: 'me', people: [], items }, box: { me: 'me', names: [], people: [], open, waiting: [] } }), starts), job = l.hand.find((j) => j.id === 'bill-card'), ids = [...l.need, ...l.hand].map((j) => j.id);
+  assert.deepEqual(job.mails.map((m) => m.id), ['first', 'second', 'person'], 'both notices and the collector’s email sit inside the bill');assert.equal(l.need.length, 0, 'the notice is not a second card on Today');assert.match(job.short, /^On hold\. \$725\.29 to confirm, was due Dec 30\. Three emails are about it\.$/);
+  assert.ok(ids.includes('mail-next-bill'), 'a statement with a later date of its own is a different bill');assert.ok(ids.includes('mail-other-store'), 'another store’s notice stays apart');assert.equal(ids.length, 3);
+  const alone = build(x({ box: { me: 'me', names: [], people: [], open: [mail('first'), mail('second'), mail('unread', { hint: undefined, store: 'Harbor' }), mail('nowhere', { hint: { do: 'pay' } }), mail('nowhere-2', { hint: { do: 'pay' } })], waiting: [] } }), starts), all = [...alone.need, ...alone.hand];
+  assert.deepEqual(all.map((j) => j.id).sort(), ['mail-first', 'mail-nowhere', 'mail-nowhere-2', 'mail-unread'], 'with no bill, the notice sent twice is still one job; an unread copy and ones with no store stay apart');
+  const one = alone.need[0];assert.equal(one.store, 'Harbor', 'the store the email is about, said the short way');assert.deepEqual(one.mails.map((m) => m.id), ['second']);assert.match(one.short, /Sent twice\.$/);
+});
+test('an email job names a person or company, never a raw address, and says the store once', () => {
+  const mail = (id, o = {}) => ({ id, kind: 'email', from: 'Pat', email: 'pat@example.com', subject: 'Subject ' + id, status: 'open', owner_id: 'me', at: '2026-12-31T15:00:00Z', ...o });
+  const open = [mail('address', { from: 'kay@granitepropertiesexample.com', email: 'kay@granitepropertiesexample.com', subject: 'Rent Statement', hint: { do: 'pay', store: 'Cookie Co — Harbor, CA', title: 'Check the payment kay@granitepropertiesexample.com says is missing' } }), mail('role', { from: 'customerservice@rentpaymentexample.com', email: 'customerservice@rentpaymentexample.com', subject: 'Your LAST autopay is in 5 days', hint: { do: 'do', store: 'Cookie Co — Harbor, CA' } }), mail('empty', { subject: 'cookie-Harbor', hint: { do: 'reply', store: 'Cookie Co — Harbor, CA' } })];
+  const l = build(x({ box: { me: 'me', names: [], people: [], open, waiting: [] } }), []), by = Object.fromEntries(l.hand.map((j) => [j.id, j]));
+  assert.equal(by['mail-address'].title, 'Check the payment Granitepropertiesexample says is missing'.replace('Granitepropertiesexample', window.FranDesk.core.senderOf(open[0], { items: [], ended: [] }).name));assert.doesNotMatch(by['mail-address'].title, /@/);
+  assert.match(by['mail-role'].title, /^See what .+ needs$/);assert.doesNotMatch(by['mail-role'].title, /@|Read the email/);assert.equal(by['mail-role'].short, '“Your LAST autopay is in 5 days”, Dec 31.');
+  assert.equal(by['mail-empty'].title, 'Answer Pat');assert.equal(by['mail-empty'].short, 'Wrote Dec 31.', 'a subject that only repeats the store is left out');for (const j of l.hand) assert.equal(j.store, 'Harbor');
+  const { workHtml } = window.FranWork.core, ready = x({ box: { me: 'me', names: [], people: [], open, waiting: [] }, team: { me: 'me', people: [], items: [{ id: 'b', kind: 'bill', title: 'Pay the past due charge', store: 'Harbor', status: 'open' }] } }), page = workHtml(build(ready, [{ id: 'bill-b', bill: 'b', title: 'Pay the past due charge', why: '81 days late, $322.74, Harbor', late: true }]), ready, { show: 'need', text: {}, fill: {} });
+  assert.match(page, /<small>Harbor\. 81 days late, \$322\.74<\/small>/, 'the store leads the small print and is not repeated after it');assert.doesNotMatch(page, /Harbor[^<]*Harbor/);
+});
+test('Work opens on what needs you; the rest is one press away, each with its count', () => {
+  const { workHtml } = window.FranWork.core, mail = (id, o = {}) => ({ id, kind: 'email', from: 'Pat', subject: 'Subject ' + id, status: 'open', owner_id: 'me', ...o });
+  const items = Array.from({ length: 6 }, (_, n) => ({ id: 'b' + n, kind: 'bill', title: 'Pay bill ' + n, store: 'Harbor', status: 'open' })), ready = x({ team: { me: 'me', people: [], items }, box: { me: 'me', names: [], people: [], open: [mail('r', { needs: 'reply' }), mail('u')], waiting: [mail('w', { status: 'waiting' })] } });
+  const l = build(ready, [{ id: 'bill-b0', bill: 'b0', title: 'Pay bill 0', why: 'Late', late: true }]), ui = { show: 'need', text: {}, fill: {} }, first = workHtml(l, ready, ui);
+  assert.match(first, /<h1[^>]*>One job needs you\.<\/h1>/);assert.equal((first.match(/class="fwk-row"/g) || []).length, 1, 'only what needs you is listed at first');
+  assert.match(first, /data-show="need" aria-pressed="true">Needs you <small>1<\/small>/);assert.match(first, /data-show="out" aria-pressed="false">Waiting on someone <small>1<\/small>/);assert.match(first, /data-show="list" aria-pressed="false">On the list <small>7<\/small>/);assert.doesNotMatch(first, /data-show="done"/, 'a set with nothing in it has no button');
+  const rest = workHtml(l, ready, { ...ui, show: 'list' });assert.equal((rest.match(/class="fwk-row"/g) || []).length, 7);assert.match(rest, /Emails not sorted yet <span>1<\/span>/);assert.match(rest, /Bills <span>5<\/span>/);assert.match(rest, /Emails <span>1<\/span>/);
+  assert.doesNotMatch(first + rest, /<details|<select|<summary/, 'nothing is folded away or in a dropdown');assert.match(workHtml(l, ready, { ...ui, show: 'done' }), /aria-pressed="true">Needs you/, 'an empty set falls back to what needs you');
 });

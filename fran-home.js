@@ -338,7 +338,7 @@ function attach() {
       if (!mineToSee && at === 'home') switchOn('dashboard');desk();
       // Signing in opens Home once. A link that asked for another page keeps it, and so does the person's own choice afterwards.
       // When the address names one store's page, wait for that store: the first event comes before it is read.
-      if (mineToSee && landed !== person() && (state || everyone() || !asked.has('view'))) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);early = starting();return switchOn('home'); } }soon();
+      if (mineToSee && landed !== person() && (state || everyone() || !asked.has('view'))) { landed = person();if (at === 'dashboard' && !elsewhere && !(state && asked.has('view'))) { const u = new URL(location.href);if (state) u.searchParams.set('view', 'home');else u.searchParams.delete('view');history.replaceState(null, '', u);early = starting();return switchOn(everyone() && asked.get('store') === 'all' && asked.get('view') === 'payroll' ? 'payroll' : 'home'); } }soon();
     });
   });
   window.addEventListener('fran:readiness', (e) => { life = e.detail?.life && e.detail.location ? { ...e.detail.life, id: e.detail.location.wallet?.id } : null;soon(); });for (const e of ['fran:portfolio', 'fran:store-labor']) window.addEventListener(e, soon);window.addEventListener('fran:ledger', (e) => { ledger = e.detail;soon(); });window.addEventListener('fran:team', (e) => { if (team && e.detail?.items) { team = e.detail;soon(); } });window.addEventListener('fran:formation-status', soon);window.addEventListener('fran:gusto', soon);

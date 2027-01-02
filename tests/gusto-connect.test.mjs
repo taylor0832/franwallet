@@ -5,13 +5,13 @@ const tick=async()=>{for(let i=0;i<60;i++)await new Promise(r=>setImmediate(r));
 class Node{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.hidden=false;this.own='';this.value='';this.className='';}set textContent(v){this.own=v;this.children=[];}get textContent(){return this.own+this.children.map(c=>c.textContent??c).join('');}focus(){}append(...n){this.children.push(...n);}replaceChildren(...n){this.own='';this.children=n;}all(){return this.children.flatMap(c=>[c,...(c.all?.()||[])]);}querySelector(s){return this.all().find(n=>n.tag===s||s[0]==='.'&&String(n.className).split(' ').includes(s.slice(1)));}}
 const NOW=Date.parse('2027-01-02T05:00:00Z');
 class Clock extends Date{constructor(...a){super(...(a.length?a:[NOW]));}static now(){return NOW;}}
-async function page({search='',user={id:'u'},reply,wait}){
- const ids=Object.fromEntries([...html.matchAll(/<(\w+)[^>]*?\bid="([\w-]+)"([^>]*)>/g)].map(m=>{const n=new Node(m[2]);n.hidden=/\bhidden\b/.test(m[0]);return [m[2],n];})),calls=[],went=[];
+async function page({search='',user={id:'u'},reply,wait,from}){
+ const ids=Object.fromEntries([...html.matchAll(/<(\w+)[^>]*?\bid="([\w-]+)"([^>]*)>/g)].map(m=>{const n=new Node(m[2]);n.hidden=/\bhidden\b/.test(m[0]);n.href=/\bhref="([^"]*)"/.exec(m[0])?.[1];return [m[2],n];})),calls=[],went=[];
  ids.status.textContent=/id="status"[^>]*>([^<]*)</.exec(html)[1];
- const w={URLSearchParams,location:{search,pathname:'/gusto-connect',assign:u=>went.push(u)},history:{replaceState:(_s,_t,u)=>{w.location.search='';w.shown=u;}},Date:Clock,console:{warn(){}},
+ const kept=new Map(),w={URLSearchParams,encodeURIComponent,sessionStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,String(v)),removeItem:k=>kept.delete(k)},location:{search,pathname:'/gusto-connect',assign:u=>went.push(u)},history:{replaceState:(_s,_t,u)=>{w.location.search='';w.shown=u;}},Date:Clock,console:{warn(){}},
   document:{getElementById:id=>ids[id],createElement:t=>new Node(t),querySelectorAll:s=>s==='.store'?ids.list.children:[]},
   supabase:{createClient:()=>{w.searchAtClient=w.location.search;return {auth:{getUser:async()=>({data:{user}})},functions:{invoke:async(name,{body})=>{calls.push(JSON.parse(JSON.stringify(body)));assert.equal(name,'gusto-mcp-sync');if(wait)await wait;const r=reply(body);return r.error?{error:{context:{json:async()=>r}}}:{data:r};}}};}}};
- w.window=w;const c=vm.createContext(w);for(const s of [html.match(/<script>([\s\S]*?)<\/script>/)[1],shared,js])vm.runInContext(s,c);await tick();
+ if(from)kept.set('fran_gusto_from',from);w.window=w;const c=vm.createContext(w);for(const s of [html.match(/<script>([\s\S]*?)<\/script>/)[1],shared,js])vm.runInContext(s,c);await tick();
  const shown=()=>Object.entries(ids).filter(([k,n])=>n.hidden===false&&['signin','verify','connect','now','shared','setup','picker','leave'].includes(k)).map(([k])=>k);
  return {w,ids,calls,went,shown,click:async id=>{ids[id].onclick({preventDefault(){}});await tick();},rows:()=>ids.list.children,note:i=>ids.list.children[i].querySelector('small').textContent,text:id=>id==='now'?['now-title','now-note','now-list','unmatched-note'].map(k=>ids[k].textContent).join(' '):ids[id].textContent};
 }
@@ -92,6 +92,22 @@ test('the new page works with the function that is live today',async()=>{
  const p=await page({reply:()=>old(base)});assert.deepEqual(p.shown(),['now']);assert.match(p.text('now'),/Next refresh: Tuesday or Thursday morning/);assert.doesNotMatch(p.text('now'),/payday|undefined|null/);
  assert.deepEqual((await page({reply:()=>old(none)})).shown(),['connect']);assert.match((await page({reply:()=>({error:'OWNER_ONLY'})})).text('status'),/Only the owner/);
 });
+test('a closed store is listed apart and never counted, for the owner and a co-admin',async()=>{
+ const shut=ok(3,{closed:true,last_success_at:'2026-12-20T13:00:00Z'}),v={...base,stores:[ok(1,{closed:false}),ok(2,{closed:false}),shut]},p=await page({reply:()=>v});
+ assert.equal(p.text('now-title'),'All 2 stores are up to date');assert.equal(p.ids['now-act'].hidden,true,'an old refresh at a closed store needs nobody');assert.match(p.text('now-list'),/Closed.*Harbor/s);assert.ok(p.text('now-list').indexOf('Harbor')>p.text('now-list').indexOf('Southside'));
+ await p.click('disconnect');assert.match(p.text('leave-what'),/your 2 stores/);
+ const co=(await page({reply:()=>theirs(v.stores)})).text('shared');assert.match(co,/All 2 stores are up to date/);assert.match(co,/Closed.*Harbor/s);
+ const lost=await page({reply:()=>({...v,status:'reauthorization_required',sign_in_again:true,stores:v.stores.map(s=>({...s,connected:false}))})});assert.match(lost.text('now-note'),/stopped at 2 stores/);
+ const only=await page({reply:()=>({...base,stores:[shut]})}),list=await page({reply:()=>({...fresh,wallets:fresh.wallets.map((w,i)=>({...w,closed:i===1}))})});assert.equal(list.note(1),'Closed');assert.doesNotMatch(only.text('now'),/All 0|up to date/);assert.match(only.text('now-title'),/closed/);
+ const g=core();assert.equal(g.homeLine({...base,stores:[ok(1),shut]}),null);assert.doesNotMatch(JSON.stringify(g.payrollLine(v,'w3')),/out of date|sign in|Refresh it/i);assert.match(g.payrollLine(v,'w3').text,/closed/);
+ assert.equal(g.payrollLine({...base,wallets:[{id:'w9',name:'Shut',wallet_type:'location',closed:true}],stores:[]},'w9',false),null,'nothing to connect at a closed store');
+});
+test('"Back to Payroll" goes back to the store, or all stores, the person came from',async()=>{
+ const link=async x=>(await page({reply:()=>base,...x})).ids.home.href;
+ assert.equal(await link({search:'?store=all'}),'/wallet?view=payroll&store=all');assert.equal(await link({search:'?store=w2'}),'/wallet?view=payroll&store=w2');assert.equal(await link({}),'/wallet?view=payroll');
+ // Gusto sends people back with its own address, so the way home is remembered in this tab.
+ assert.equal(await link({search:'?code=a&state=b',from:'all'}),'/wallet?view=payroll&store=all');assert.equal(await link({search:'?store=%22%3E%3Cb'}),'/wallet?view=payroll','nothing odd reaches the link');
+});
 test('nothing on the page is a dropdown or folds away',()=>assert.doesNotMatch(html+js+shared,/<select|<details|createElement\('(select|details)'\)/));
 
 /* One line for the owner, on Home and Payroll. */
@@ -104,6 +120,21 @@ test('Home gets one plain line with one button when Gusto needs someone, and not
  assert.equal(line({...base,stores:[ok(1,{last_success_at:'2026-12-27T06:00:00Z'})]}),null,'six days is the limit, as in the health check');
  const co=line(theirs([ok(1,{connected:false})],{status:'reauthorization_required'}));assert.equal(co.title,'Gusto needs a new sign-in');assert.match(co.say,/pa•••@sample\.test/);assert.equal(co.act,'See which stores');
  for(const l of [lost,failed,late,co])assert.equal(typeof l.run,'function');
+});
+test('all-stores Payroll gets one line: when it last refreshed, or the problem with one button',()=>{
+ const g=core(),l=v=>plain(g.payrollLine(v,'all'));
+ assert.deepEqual(l(base),{tone:'ok',text:'Gusto refreshed Dec 31 at 3 stores. Next refresh: Tuesday morning, January 5.',act:'Gusto connection'});
+ assert.match(l({...base,stores:[ok(1),ok(2),ok(3,{closed:true})]}).text,/at 2 stores/);
+ const lost=l({...base,stores:base.stores.map(s=>({...s,connected:false}))});assert.deepEqual(lost,{tone:'bad',text:'Gusto needs you to sign in again. New payroll has stopped at 3 stores.',act:'Sign in to Gusto'});
+ assert.match(l({...base,stores:[ok(1),ok(2,{last_error:'GUSTO_HTTP_502'}),ok(3)]}).text,/didn’t work at Southside\. Gusto had a problem/);assert.equal(l({...base,stores:[ok(1,{last_success_at:'2026-12-20T13:00:00Z'}),ok(2)]}).act,'Refresh it');
+ const co=l(theirs(base.stores.map(s=>({...s,connected:false}))));assert.match(co.text,/new sign-in from pa•••@sample\.test/);assert.equal(co.act,'See what to do');assert.equal(l(theirs(base.stores)).act,'Gusto connection');
+ assert.equal(l({...base,stores:[]}).act,'Match your stores');assert.equal(l({...base,stores:[ok(1,{enabled_at:null,last_success_at:null})]}).act,'Finish setup');
+ for(const v of [none,null,theirs([],{status:'not_connected'})])assert.equal(g.payrollLine(v,'all'),null,'never connected: nothing is missing here');
+});
+test('a store whose payroll already comes from somewhere else is not asked to connect Gusto',()=>{
+ const g=core(),rec=(provider,date='2026-12-30')=>({kind:'payroll',data:{provider,date}});
+ for(const v of [none,{...base,stores:[]}])assert.equal(g.payrollLine(v,'w1',true),null);assert.equal(g.payrollLine(none,'w1',false).act,'Connect Gusto');assert.equal(g.payrollLine(base,'w1',true).act,'Gusto connection','a store on Gusto keeps its line');
+ assert.equal(g.elsewhere([rec('ADP')]),true);assert.equal(g.elsewhere([rec(undefined)]),true,'payroll is coming in, whoever runs it');assert.equal(g.elsewhere([rec('Gusto')]),false);assert.equal(g.elsewhere([rec('ADP','2025-01-01'),rec('Gusto')]),false,'the newest one counts');assert.equal(g.elsewhere([{kind:'sales_week',data:{}}]),false);assert.equal(g.elsewhere([]),false);
 });
 test('an owner who chose to disconnect is not chased, and the page offers to connect',async()=>{
  const off={...base,status:'not_connected',companies:[],stores:base.stores.map(s=>({...s,connected:false}))},g=core();assert.equal(g.homeLine(off),null);assert.equal(g.payrollLine(off,'w1').act,'Connect Gusto');assert.deepEqual((await page({reply:()=>off})).shown(),['connect']);

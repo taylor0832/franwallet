@@ -113,7 +113,7 @@ const demoAnswer = () => {
 const demoWanted = () => new URLSearchParams(location.search).get('bills') === 'demo';
 async function load(wallet) {
   const { data: { session } } = await sb.auth.getSession();if (!session) throw Error('Sign in again to see this store’s bills.');
-  const r = await fetch(SUPABASE_URL + '/functions/v1/wallet-finance', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'get_coming_up', wallet_id: wallet, days: 62 }) });
+  const r = await fetch(SUPABASE_URL + '/functions/v1/wallet-finance', { method: 'POST', signal: AbortSignal.timeout(6e4), headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'get_coming_up', wallet_id: wallet, days: 62 }) }).catch((e) => { throw Error(e?.name === 'TimeoutError' ? 'The bills took too long to load. Try again.' : 'The bills could not be loaded. Try again.'); });
   const answer = await r.json().catch(() => null);
   if (r.status === 403) throw Error('Only the store owner or a co-admin can see bills.');
   if (!r.ok || !answer?.lines) throw Error('The bills could not be loaded. Try again.');

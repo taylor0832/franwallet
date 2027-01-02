@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const window = {}, context = vm.createContext({ window, document: { addEventListener() {}, getElementById: () => null }, location: { search: '' }, URLSearchParams, Intl, Date });
+const window = {}, context = vm.createContext({ window, document: { addEventListener() {}, getElementById: () => null }, location: { search: '' }, URLSearchParams, Intl, Date, AbortSignal });
 window.addEventListener = () => {};
 vm.runInContext(readFileSync(new URL('../fran-bills.js', import.meta.url), 'utf8'), context);
 const { sort, row, html } = window.FranBills.core, plain = v => JSON.parse(JSON.stringify(v));
@@ -151,4 +151,10 @@ test('a slow answer for the store just left never draws over the store now open'
   const asked = waiting(), host = box();window.FranBills.mount(host, 'w1');await tick();window.FranBills.mount(host, 'w2');await tick();
   asked.find((x) => x.wallet === 'w2').answer('Rent');await tick();asked.find((x) => x.wallet === 'w1').answer('Insurance');await tick();
   assert.match(host.innerHTML, /Rent/);assert.doesNotMatch(host.innerHTML, /Insurance/);
+});
+test('a read that hangs is stopped after a minute and offers Try again', async () => {
+  waiting();let limit = 0, signal = null;context.AbortSignal = { timeout: (ms) => { limit = ms;return 'limit'; } };
+  context.fetch = async (_, o) => { signal = o.signal;throw Object.assign(Error('The operation timed out.'), { name: 'TimeoutError' }); };
+  const host = box();window.FranBills.mount(host, 'w1');await tick();
+  assert.deepEqual([limit, signal], [6e4, 'limit']);assert.match(host.innerHTML, /took too long/);assert.match(host.innerHTML, /data-act="retry"/);
 });

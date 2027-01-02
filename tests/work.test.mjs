@@ -180,3 +180,23 @@ test('Work opens on what needs you; the rest is one press away, each with its co
   const rest = workHtml(l, ready, { ...ui, show: 'list' });assert.equal((rest.match(/class="fwk-row"/g) || []).length, 7);assert.match(rest, /Emails not sorted yet <span>1<\/span>/);assert.match(rest, /Bills <span>5<\/span>/);assert.match(rest, /Emails <span>1<\/span>/);
   assert.doesNotMatch(first + rest, /<details|<select|<summary/, 'nothing is folded away or in a dropdown');assert.match(workHtml(l, ready, { ...ui, show: 'done' }), /aria-pressed="true">Needs you/, 'an empty set falls back to what needs you');
 });
+test('a failed-payment notice never hides a second bill: it joins only the bill due within two weeks of it, and a fresh one brings that bill to Needs you', () => {
+  const bill = (o = {}) => ({ id: 'rent', kind: 'bill', title: 'Pay the October rent', vendor: 'Granite Properties', store: 'Harbor', status: 'waiting', due_on: '2026-10-12', amount_cents: 32274, updated_at: '2027-01-01T20:00:00Z', ...o });
+  const mail = (id, o = {}) => ({ id, kind: 'email', from: 'Granite Properties', email: 'billing@graniteproperties.example', subject: 'Your January payment was returned', status: 'open', owner_id: 'me', at: '2026-12-31T09:00:00Z', hint: { do: 'pay', store: 'Harbor', due_on: '2027-01-01' }, ...o });
+  const go = (items, open, off = {}) => build(x({ off, team: { me: 'me', people: [], items }, box: { me: 'me', names: [], people: [], open, waiting: [] } }), []), ids = (l, k) => l[k].map((j) => j.id);
+  const old = go([bill()], [mail('jan')]);assert.ok(ids(old, 'hand').includes('mail-jan'), 'a notice sent eleven weeks after the bill was due is about something else');assert.ok(!old.hand.find((j) => j.id === 'bill-rent').mails);
+  assert.ok(ids(go([bill({ due_on: null })], [mail('jan')]), 'hand').includes('mail-jan'), 'a bill with no due date is never guessed at');
+  const quiet = go([bill({ due_on: '2026-12-30' })], [mail('dec', { at: '2026-12-29T09:00:00Z' })]), held = quiet.hand.find((j) => j.id === 'bill-rent');assert.deepEqual(held.mails.map((m) => m.id), ['dec']);assert.equal(quiet.need.length, 0, 'the bill was changed after the notice came, so it stays on hold');assert.match(held.short, /^On hold\./);
+  const fresh = go([bill({ due_on: '2026-12-30', updated_at: '2026-12-30T08:00:00Z' })], [mail('new')]), up = fresh.need[0];assert.equal(up?.id, 'bill-rent', 'a payment failed after anyone last touched the bill, so it leads what needs you');assert.ok(!ids(fresh, 'hand').includes('bill-rent'));
+  assert.match(up.short, /^Granite Properties says a payment failed, Dec 31\. On hold\. \$322\.74 to confirm, was due Dec 30\. One email is about it\.$/);assert.match(up.why, /wrote on Dec 31 that a payment failed\. Nobody has changed this bill since then\./);assert.deepEqual(up.open, { bill: 'rent' });
+  const { todayHtml } = window.FranWork.core, ready = x({ team: { me: 'me', people: [], items: [] } });assert.match(todayHtml(fresh, ready, { text: {}, fill: {} }), /data-fwk="open"[^>]*>Open the bill</, 'the card has one thing to press');
+  const later = go([bill({ due_on: '2026-12-30', updated_at: '2026-12-30T08:00:00Z' })], [mail('new')], { 'bill-rent': { until: '2027-01-02' } });assert.equal(later.need.length, 0, 'Not today puts it back until tomorrow');
+});
+test('the same subject a month apart is two jobs; only copies within two weeks, giving the same date, are one', () => {
+  const mail = (id, at, o = {}) => ({ id, kind: 'email', from: 'Granite Properties', email: 'billing@graniteproperties.example', subject: 'Rent Statement', status: 'open', owner_id: 'me', at, hint: { do: 'pay', store: 'Harbor' }, ...o });
+  const go = (open) => build(x({ box: { me: 'me', names: [], people: [], open, waiting: [] } }), []).hand;
+  assert.deepEqual(go([mail('dec', '2026-12-01T09:00:00Z'), mail('jan', '2026-12-31T09:00:00Z')]).map((j) => j.id), ['mail-dec', 'mail-jan'], 'a monthly statement is a new job each month');
+  const week = go([mail('a', '2026-12-22T09:00:00Z'), mail('b', '2026-12-29T09:00:00Z')]);assert.deepEqual(week.map((j) => j.id), ['mail-a']);assert.deepEqual(week[0].mails.map((m) => m.id), ['b']);assert.match(week[0].short, /Sent twice\.$/);
+  assert.equal(go([mail('a', '2026-12-22T09:00:00Z', { hint: { do: 'pay', store: 'Harbor', due_on: '2027-01-01' } }), mail('b', '2026-12-29T09:00:00Z', { hint: { do: 'pay', store: 'Harbor', due_on: '2027-02-01' } })]).length, 2, 'another due date is another bill');
+  assert.equal(go([mail('a', null), mail('b', null)]).length, 2, 'with no day on either, nothing is joined');
+});

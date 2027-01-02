@@ -33,7 +33,7 @@ const STEPS = {
     name: 'Set up your company', title: 'Set up your company', why: 'Your EIN, bank account, lease and insurance are all opened in the company’s name, so it comes first.',
     time: 'About 5 minutes, then your state reviews it', cost: '$297 plus your state’s filing fee',
     have: ['A company name, and a second choice in case it’s taken', 'The name of each owner, and how much each one owns', 'A business address. Ask us if you don’t have one yet'],
-    how: ['Answer five short pages: name, owners, taxes, addresses, review. Each choice is explained, and your answers save as you go.', 'Check the total and pay. The first year of registered agent service is included, and nothing is filed before you pay.', 'FranWallet places the filing through Northwest Registered Agent. We email you when it’s placed and again when it’s complete.', SIGNED],
+    how: [...(v.brand ? [] : ['No brand chosen yet? You can wait until you’ve picked one. A franchisor or an attorney may want the company set up a certain way, and a state’s filing fee usually isn’t refunded.']), 'Answer five short pages: name, owners, taxes, addresses, review. Each choice is explained, and your answers save as you go.', 'Check the total and pay. The first year of registered agent service is included, and nothing is filed before you pay.', 'FranWallet places the filing through Northwest Registered Agent. We email you when it’s placed and again when it’s complete.', SIGNED],
     done: 'Your state approves the company. This step then marks itself done.',
     main: ['Set up my company', 'form'], more: [['It’s already formed. Add the papers', 'company-file'], ['I’ll file it myself', 'company-diy'], ['My attorney is doing it', 'invite-entity']]
   } : {
@@ -81,9 +81,9 @@ const STEPS = {
     why: v.pre ? 'Your landlord and franchisor usually ask for proof before you open.' : 'Every policy and its end date in one place.',
     time: v.pre ? 'Allow a few days for quotes' : 'About 2 minutes', cost: v.pre ? 'Varies. Ask for two quotes' : 'Free to add here',
     have: v.pre ? ['The insurance pages of your lease and your franchise agreement', 'Your address, opening date and expected yearly sales and payroll'] : ['Your policy, or its declarations page. That’s the summary at the front'],
-    how: v.pre ? ['Ask your franchisor which agents insure its other owners. They already know what the brand requires.', 'Send the agent both insurance pages and ask for a quote that meets each one. Expect liability and property cover, and workers’ compensation once you hire.', 'Ask for the certificates your landlord and franchisor need.', 'Upload the policy. Fran reads the coverage and dates, and you check them.'] : ['Upload each policy.', 'Fran reads the coverage and end date.', 'Check them, fix anything that’s wrong, and save.'],
+    how: v.pre ? ['Ask your franchisor which agents insure its other owners. They already know what the brand requires.', 'Send the agent both insurance pages and ask for a quote that meets each one. Expect liability and property cover, and workers’ compensation once you hire.', 'Ask for the certificates your landlord and franchisor need.', 'Upload the policy. Fran reads the coverage and dates, and you check them.'] : ['Upload each policy.', 'Fran reads the coverage and end date.', 'Check them, fix anything that’s wrong, and save. If Fran can’t read the file, you type the end date.'],
     done: 'The policy and its end date show on your Insurance page.',
-    main: ['Upload the policy', 'insurance-file'], more: [['Ask my agent to add it', 'invite-insurance'], ['Help me find coverage', 'insurance-help']]
+    main: ['Upload the policy', 'insurance-file'], more: [['Type the details instead', 'insurance-type'], ['Ask my agent to add it', 'invite-insurance'], ['Help me find coverage', 'insurance-help']]
   }),
   books: (v) => ({
     name: v.pre ? 'Start your books' : 'Connect your books', title: v.pre ? 'Start your books' : 'Connect your books', when: 'Before your first sale',
@@ -112,8 +112,8 @@ const PARKED = ['done', 'none', 'wait', 'later', 'working', 'invited', 'requeste
 const settled = (s) => s.state === 'done' || s.state === 'none';
 
 /** Every step with its state, in order. `f` is the company setup's own status, `status(slot)` comes from the setup record. */
-function plan({ pre, status, ein, f, formed = false, legal = '', qbo = true, payroll = false, drive = false, state: place = '', fee = '', closed = false, began = Date.now(), now = Date.now() }) {
-  const filing = !!(f && f.withTeam), v = { pre, formed, legal, qbo, payroll, drive, state: place, fee, closed, diy: status('entity') === 'diy' }, company = status('entity') === 'saved' && !filing;
+function plan({ pre, status, ein, f, formed = false, legal = '', qbo = true, payroll = false, drive = false, brand = true, state: place = '', fee = '', closed = false, began = Date.now(), now = Date.now() }) {
+  const filing = !!(f && f.withTeam), v = { pre, formed, legal, qbo, payroll, drive, brand, state: place, fee, closed, diy: status('entity') === 'diy' }, company = status('entity') === 'saved' && !filing;
   return (pre ? PRE : OPEN).map((id) => {
     let state = id === 'ein' ? (ein ? 'done' : 'todo') : status(SLOT[id]);if (state === 'saved') state = 'done';if (state === 'empty') state = 'todo';
     // "I'm still opening it" and "I'm still looking" are real progress: the step keeps its place and date, and the next one comes up.
@@ -123,7 +123,7 @@ function plan({ pre, status, ein, f, formed = false, legal = '', qbo = true, pay
     if (pre && !company && (id === 'ein' || id === 'bank') && state !== 'done' && (filing || PARKED.includes(status('entity'))) && status('entity') !== 'later') state = 'wait';
     const s = { id, state, ...STEPS[id](v) };
     if (pre && DAYS[id] && !['later', 'none'].includes(s.state)) { s.by = began + DAYS[id] * 864e5;s.past = s.by < now - 864e5; }
-    if (!pre || ['later', 'none'].includes(s.state)) delete s.when;
+    if (!pre || s.state === 'none') delete s.when;
     if (id === 'company' && f && (f.unfinished && !v.diy || filing) && state !== 'done') Object.assign(s, { title: f.title, why: f.sub, main: [f.action, 'form'], own: true });
     return s;
   });
@@ -147,24 +147,28 @@ function homeHtml({ name, pre, steps, extras = [], waiting = [] }) {
 }
 /** Where a step stands when something has been done but it isn't finished. */
 const SOFAR = { working: 'You’re working on this one. It keeps its place here until it’s done.', started: 'You’ve started this one. “Done when” below says what finishes it.', invited: 'You invited someone to do this. It’s done when their part is in. You can still do it yourself.', requested: 'You asked the FranWallet team about this. The conversation is under Support, in All pages.' };
+/** Where a finished step shows up in the wallet. */
+const SEE = { company: ['Open the company record', 'entity'], bank: ['See my balance', 'banking'], lease: ['See the lease', 'company'], insurance: ['See my policies', 'insurance'], books: ['See my numbers', 'books'], payroll: ['See my labor cost', 'payroll'] };
 /** One step on its own page: what it is, what to have ready, how to do it, and how you know it's done. */
 function stepHtml(s, steps, ui = {}) {
   const after = next(steps.filter((o) => o !== s)), at = steps.indexOf(s), company = steps.find((o) => o.id === 'company'), early = s.state !== 'done' && ['ein', 'bank'].includes(s.id) && s.by && company.state !== 'done';
   const go = s.ein ? `<form class="fg-ein" data-g-form="ein" novalidate><label for="fg-ein">Your EIN</label><div><input id="fg-ein" name="ein" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="12-3456789"${ui.problem ? ' aria-invalid="true" aria-describedby="fg-problem"' : ''}><button class="fhm-btn ${s.link ? '' : 'fhm-go'}"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Saving…' : 'Save EIN'}</button></div></form>` : B('do', E(s.main[0]), early ? '' : 'fhm-go', `data-do="${s.main[1]}" data-id="${s.id}"`);
+  // Most of these steps take weeks, so "I'm still on it" sits next to the button for when it's finished.
+  const aside = s.aside && !['later', 'working'].includes(s.state) ? B('later', E(s.aside), '', `data-id="${s.id}"`) : '';
   const list = (tag, items) => `<${tag}>${items.map((t) => `<li>${E(t)}</li>`).join('')}</${tag}>`;
   return `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', ui.daily ? '‹ Home' : '‹ All steps', 'plain')}<h1 tabindex="-1">${E(s.title)}</h1><p class="fg-why">${E(s.why)}</p>
-    ${s.state === 'done' ? `<p class="fg-done" role="status"><b>✓ Done.</b> ${s.id === 'ein' && ui.tail ? `The EIN ending in ${E(ui.tail)} is saved.` : s.id === 'company' ? 'If owners or papers are still missing, the company record shows which.' : 'This is saved in your wallet.'}</p>${after ? `<div class="fhm-acts">${B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`)}${s.id === 'company' ? B('do', 'Open the company record', '', 'data-do="company-page"') : ''}${s.ein ? '' : B('do', 'Add another file', '', `data-do="${s.id}-file" data-id="${s.id}"`)}</div>` : ''}` : s.state === 'none' ? `<p class="fg-done" role="status"><b>Not needed.</b> You said this business doesn’t need a leased space, so this counts as settled.</p><div class="fhm-acts">${after ? B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`) : ''}${B('again', 'I do need a space', '', `data-id="${s.id}"`)}</div>` : s.state === 'filing' ? `<div class="fhm-acts">${go}</div>` : `
+    ${s.state === 'done' ? `<p class="fg-done" role="status"><b>✓ Done.</b> ${s.id === 'ein' && ui.tail ? `The EIN ending in ${E(ui.tail)} is saved.` : s.id === 'company' ? 'If owners or papers are still missing, the company record shows which.' : 'This is saved in your wallet.'}</p>${after ? `<div class="fhm-acts">${B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`)}${SEE[s.id] ? B('do', E(SEE[s.id][0]), '', `data-do="see" data-id="${s.id}"`) : ''}${s.ein ? '' : B('do', 'Add another file', '', `data-do="${s.id}-file" data-id="${s.id}"`)}</div>` : ''}` : s.state === 'none' ? `<p class="fg-done" role="status"><b>Not needed.</b> You said this business doesn’t need a leased space, so this counts as settled.</p><div class="fhm-acts">${after ? B('open', 'Next: ' + E(after.name), 'fhm-go', `data-id="${after.id}"`) : ''}${B('again', 'I do need a space', '', `data-id="${s.id}"`)}</div>` : s.state === 'filing' ? `<div class="fhm-acts">${go}</div>` : `
     ${early ? `<p class="fg-early">You need your state’s approval first. ${company.state === 'filing' ? 'We’ll email you when it comes.' : B('open', 'Go to company setup', 'fhm-go', 'data-id="company"')}</p>` : ''}
     ${SOFAR[s.state] ? `<p class="fg-early" role="status">${SOFAR[s.state]}</p>` : ''}
     <dl class="fg-facts"><div><dt>Time</dt><dd>${E(s.time)}</dd></div><div><dt>Cost</dt><dd>${E(s.cost)}</dd></div>${s.by && !s.past ? `<div><dt>Aim for</dt><dd>${day(s.by)}</dd></div>` : ''}</dl>
     <div class="fg-how"><section><h2>Have ready</h2>${list('ul', s.have)}</section><section><h2>How to do it</h2>${list('ol', s.how)}${s.link ? `<a class="fhm-btn ${early || s.main ? '' : 'fhm-go'}" href="${s.link[1]}" target="_blank" rel="noopener noreferrer">${E(s.link[0])}<span class="fg-sr"> (new tab)</span></a>` : ''}</section></div>
-    <div class="fg-go">${go}${ui.problem ? `<p class="late" id="fg-problem" role="alert">${E(ui.problem)}</p>` : ''}<p class="fhm-quiet"><b>Done when:</b> ${E(s.done)}</p></div>
-    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' ? '' : ['later', 'working'].includes(s.state) ? B('again', s.state === 'later' ? 'Put it back on my list' : 'Make it my next step again', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
+    <div class="fg-go">${aside ? `<div class="fhm-acts">${go}${aside}</div>` : go}${ui.problem ? `<p class="late" id="fg-problem" role="alert">${E(ui.problem)}</p>` : ''}<p class="fhm-quiet"><b>Done when:</b> ${E(s.done)}</p></div>
+    <div class="fg-other"><h2>Other ways</h2><div class="fhm-acts">${s.more.map(([l, a]) => B('do', E(l), '', `data-do="${a}" data-id="${s.id}"`)).join('')}${s.ein || s.id === 'company' || aside ? '' : ['later', 'working'].includes(s.state) ? B('again', s.state === 'later' ? 'Put it back on my list' : 'Make it my next step again', '', `data-id="${s.id}"`) : B('later', E(s.aside || 'Set it aside for now'), '', `data-id="${s.id}"`)}</div></div>`}
     <p class="fhm-quiet fg-help">Stuck on step ${at + 1}? ${B('do', 'Message the FranWallet team', 'plain', `data-do="message" data-id="${s.id}"`)}</p></div></div>`;
 }
 /** A note for a partner, written from where the steps really stand. */
-const shareText = (name, steps) => { const low = (s) => s.name.charAt(0).toLowerCase() + s.name.slice(1), done = steps.filter((s) => s.state === 'done').map(low), left = steps.filter((s) => !settled(s)).map((s) => low(s) + (s.by && !s.past ? ' by ' + day(s.by) : ''));return `I’m setting up ${name} in FranWallet.${done.length ? ' Done so far: ' + done.join(', ') + '.' : ''}${left.length ? ' Still to do: ' + left.join(', ') + '.' : ''} Tell me what I’ve missed.`; };
-const partnerHtml = (text, invited) => `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">Bring in your business partner</h1><p class="fg-why">A partner sees this wallet and can work on the same steps. They can change records, connections and who has access. They don’t see any other wallet you own, and adding them here doesn’t make them an owner of the company.</p>${invited ? '<p class="fg-done" role="status"><b>✓ Partner added.</b> They get in when they sign in with the email you typed.</p>' : ''}<div class="fg-how"><section><h2>Have ready</h2><ul><li>The email they’ll sign in with</li></ul></section><section><h2>How to do it</h2><ol><li>Type their email and press Add partner.</li><li>Email the invitation from here, or copy the link and text it.</li><li>They sign in with that same email.</li></ol></section></div><div class="fg-go">${B('do', invited ? 'Add another partner' : 'Add my partner', 'fhm-go', 'data-do="team"')}</div>${text ? `<div class="fg-other"><h2>A note you can send them</h2><p class="fg-note">${E(text)}</p><div class="fhm-acts">${B('copy', 'Copy the note')}</div><p role="status" class="fhm-quiet" data-g-said></p></div>` : ''}</div></div>`;
+const shareText = (name, steps) => { const low = (s) => s.name.charAt(0).toLowerCase() + s.name.slice(1), done = steps.filter((s) => s.state === 'done').map(low), going = steps.filter((s) => s.state === 'working').map(low), left = steps.filter((s) => !settled(s) && s.state !== 'working').map((s) => low(s) + (s.by && !s.past ? ' by ' + day(s.by) : ''));return `I’m setting up ${name} in FranWallet.${done.length ? ' Done so far: ' + done.join(', ') + '.' : ''}${going.length ? ' Under way: ' + going.join(', ') + '.' : ''}${left.length ? ' Still to do: ' + left.join(', ') + '.' : ''} Tell me what I’ve missed.`; };
+const partnerHtml = (text, invited) => `<div class="fhm fg ph-no-capture"><div class="fg-page">${B('home', '‹ All steps', 'plain')}<h1 tabindex="-1">${invited ? 'Your business partner' : 'Bring in your business partner'}</h1><p class="fg-why">A partner sees this wallet and can work on the same steps. They can change records, connections and who has access. They don’t see any other wallet you own, and adding them here doesn’t make them an owner of the company.</p>${invited ? '<p class="fg-done" role="status"><b>✓ Partner added.</b> They get in when they sign in with the email you typed.</p>' : ''}<div class="fg-how"><section><h2>Have ready</h2><ul><li>The email they’ll sign in with</li></ul></section><section><h2>How to do it</h2><ol><li>Type their email and press Add partner.</li><li>Email the invitation from here, or copy the link and text it.</li><li>They sign in with that same email.</li></ol></section></div><div class="fg-go">${B('do', invited ? 'Add another partner' : 'Add my partner', 'fhm-go', 'data-do="team"')}</div>${text ? `<div class="fg-other"><h2>A note you can send them</h2><p class="fg-note">${E(text)}</p><div class="fhm-acts">${B('copy', 'Copy the note')}</div><p role="status" class="fhm-quiet" data-g-said></p></div>` : ''}</div></div>`;
 
 const core = { PRE, OPEN, STEPS, plan, next, homeHtml, stepHtml, partnerHtml, shareText };
 if (typeof document === 'undefined' || !document.addEventListener) { window.FranGuide = { core };return; }
@@ -190,32 +194,33 @@ function here() {
 }
 function steps(i = here()) {
   if (!i) return [];const e = entity(i), f = F()?.status?.(), t = new Date(i.wallet.created_at || Date.now()).getTime();
-  return plan({ pre: i.pre, formed: i.formed && !ui.newEin, status: i.status, ein: !!e.ein, f: f && f.walletId === i.wallet.id ? f : null, legal: f?.unfinished ? '' : e.name || '', qbo: H()?.qboLive?.() !== false, payroll: A()?.connectorHealth?.('payroll')?.state !== 'manual', drive: !!J().driveOn?.(), ...prices(i.wallet.state), began: Number.isFinite(t) ? t : Date.now() });
+  return plan({ pre: i.pre, formed: i.formed && !ui.newEin, status: i.status, ein: !!e.ein, f: f && f.walletId === i.wallet.id ? f : null, legal: f?.unfinished ? '' : e.name || '', qbo: H()?.qboLive?.() !== false, payroll: A()?.connectorHealth?.('payroll')?.state !== 'manual', drive: !!J().driveOn?.(), brand: !!i.wallet.brand, ...prices(i.wallet.state), began: Number.isFinite(t) ? t : Date.now() });
 }
 /** The guide leads Home for a store that isn't open yet, and for a new owner whose open store has little in it. Someone with three or more stores keeps the everyday Home. */
 const small = () => mine().length <= 2;
 function active() { const i = here();if (!i) return false;const s = steps(i), left = s.some((x) => !settled(x));return left && (i.pre || small() && (s.filter(settled).length < 4 || s.some((x) => x.state === 'filing' || x.own))); }
-const extras = (i) => [{ do: 'plan', title: window.FranBizPlan?.saved?.() ? 'Open your business plan' : i.pre ? 'Build your opening plan' : 'Start your business plan', why: i.pre ? 'What it costs to open and how you’ll pay for it. Lenders ask for this.' : 'Your targets, next to your real numbers.' }, { do: 'partner', title: 'Bring in a business partner', why: 'They see this wallet and work on the same steps.' }, ...(i.pre ? [{ do: 'sample', title: 'See a store that’s up and running', why: 'A sample with made-up figures. Opens in a new tab.' }] : [{ do: 'fran', title: 'Add everything at once', why: 'Drop in a folder of files and Fran sorts them.' }])];
+const extras = (i) => [{ do: 'plan', title: window.FranBizPlan?.saved?.() ? 'Open your business plan' : i.pre ? 'Build your opening plan' : 'Start your business plan', why: i.pre ? 'What it costs to open and how you’ll pay for it. Lenders ask for this.' : 'Your targets, next to your real numbers.' }, i.people === 'inv' ? { do: 'partner', title: 'Your business partner is added', why: 'Add someone else, or copy a note that says where things stand.' } : { do: 'partner', title: 'Bring in a business partner', why: 'They see this wallet and work on the same steps.' }, ...(i.pre ? [{ do: 'sample', title: 'See a store that’s up and running', why: 'A sample with made-up figures. Opens in a new tab.' }] : [{ do: 'fran', title: 'Add everything at once', why: 'Drop in a folder of files and Fran sorts them.' }])];
 /** Home's page while setup leads, or null when the everyday Home should show. A step that was opened stays open until the person leaves it. */
 function html(waiting = []) {
   const i = here();if (!i) return null;const list = steps(i), s = list.find((x) => x.id === ui.at);
   if (s) return stepHtml(s, list, { ...ui, daily: !active(), tail: String(entity(i).ein || '').slice(-4) });
   if (ui.at === 'partner') return partnerHtml(i.pre ? shareText(i.wallet.name, list) : '', i.people === 'inv');
-  return active() ? homeHtml({ name: i.wallet.name, pre: i.pre, steps: list, extras: extras(i), waiting }) : null;
+  return active() || ui.at === 'steps' ? homeHtml({ name: i.wallet.name, pre: i.pre, steps: list, extras: extras(i), waiting }) : null;
 }
 /** What is still to set up, for the everyday Home: same steps, same order, same words. */
 const jobs = () => { const i = here();if (!i || !small() && !i.pre) return null;return steps(i).filter((s) => !['done', 'none', 'wait', 'invited', 'requested', 'working', 'filing'].includes(s.state)).map((s, n) => ({ id: 'setup-' + s.id, rank: (s.state === 'later' ? 12 : 45) - n, title: s.title, why: s.state === 'later' ? 'Set aside. Pick it up any time' : s.time, say: s.why, act: 'Show me how', read: `Not in ${i.wallet.name} yet`, run: () => open(s.id) })); };
 const first = () => next(steps());
 
 const DO = {
+  steps: () => open('steps'),
   form: () => { if (J()?.info?.()?.status('entity') === 'diy') J().choose('entity', null);F()?.open?.({ path: 'new' }); }, 'company-diy': () => { J()?.choose?.('entity', 'diy');paint(true); }, 'company-type': () => F()?.open?.({ path: 'existing' }), 'company-file': () => J().run('entity', 'file'),
   'bank-connect': () => H()?.perform?.('banking', 'connect', 'bank'), 'bank-file': () => J().run('banking', 'file'), 'bank-help': () => H()?.perform?.('banking', 'help'),
   'lease-file': () => J().run('lease', 'file'), 'lease-drive': () => H()?.perform?.('lease', 'drive'), 'no-lease': () => { J()?.choose?.('lease', 'none');home(); },
-  'insurance-file': () => J().run('insurance', 'file'), 'insurance-help': () => H()?.perform?.('insurance', 'help'),
+  'insurance-file': () => J().run('insurance', 'file'), 'insurance-type': () => J().run('insurance', 'type'), 'insurance-help': () => H()?.perform?.('insurance', 'help'),
   'books-connect': () => J().run('accounting', 'connect'), 'books-file': () => J().run('accounting', 'file'), 'books-help': () => H()?.perform?.('books', 'help'),
   'payroll-connect': () => H()?.perform?.('payroll', 'connect', 'payroll'), 'payroll-file': () => J().run('payroll', 'file'), 'payroll-help': () => H()?.perform?.('payroll', 'help'),
   'invite-entity': () => J().run('entity', 'invite'), 'invite-accounting': () => J().run('accounting', 'invite'), 'invite-payroll': () => J().run('payroll', 'invite'), 'invite-insurance': () => J().run('insurance', 'invite'),
-  'company-page': () => window.switchTab('entity'), 'ein-new': () => { ui.newEin = true;paint(true); },
+  see: (id) => window.switchTab(SEE[id][1]), 'ein-new': () => { ui.newEin = true;paint(true); },
   plan: () => window.switchTab('bizplan'), partner: () => open('partner'), fran: () => J()?.resume?.('guide'), sample: () => window.open('/?demo=1', '_blank', 'noopener'),
   team: () => J().run('partner'),
   message: (id) => { const s = steps().find((x) => x.id === id);window.dispatchEvent(new CustomEvent('fran:service-message', { detail: { service: 'support', note: `I’m setting up ${here()?.wallet.name || 'my wallet'} and I’m stuck on “${s?.title || 'setup'}”. ` } })); }
@@ -238,18 +243,22 @@ document.addEventListener('click', async (e) => {
   if (g === 'copy') { const said = document.querySelector('[data-g-said]');try { await navigator.clipboard.writeText(document.querySelector('.fg-note').textContent);said.textContent = 'Copied. Paste it into a text or email.'; } catch { said.textContent = 'Copying didn’t work. Select the note above instead.'; }return; }
   const a = b.dataset.do, s = steps().find((x) => x.id === id);metric('guide_action', { action: a });
   /* The way back sits on top of whichever page this leads to. Jobs done in Fran's own window come back here by themselves. */
-  if (/^(form|company-type|company-page|.*-help|bank-connect|lease-drive|payroll-connect|plan|message)$/.test(a)) window.FranHome?.away?.(s ? s.name : 'your setup');
+  if (/^(form|company-type|see|.*-help|bank-connect|lease-drive|payroll-connect|plan|message)$/.test(a)) window.FranHome?.away?.(s ? s.name : 'your setup');
   await DO[a]?.(id);if (window.FranHome?.repaint) paint();
 });
 addEventListener('popstate', (e) => { if (!here()) return;document.querySelector('dialog.fj[open]')?.close();ui.at = e.state?.fg || null;ui.problem = '';if (document.querySelector('#page-home.active')) paint(true); });
+/* A page elsewhere in the wallet can offer the same job this guide does, such as adding a policy. */
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-guide-do]');if (b && here()) DO[b.dataset.guideDo]?.(); });
 document.addEventListener('submit', (e) => { if (e.target.closest('.fg [data-g-form]')) { e.preventDefault();saveEin(); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'fg-ein') draft = e.target.value; });
 /** After Home redraws, what was typed and where the cursor was are put back. */
 const keep = (host, was) => { const el = host.querySelector('#fg-ein');if (!el) return;el.value = draft;if (was) { el.focus();el.setSelectionRange(was, was); } };
-/** A new owner's menu: only pages that have something for them. Every other page is still under All pages. */
+/** A new owner's menu. It stays the same from the first step to the last, so nothing moves while they learn where things are.
+    Every other page is under All pages, and each finished step has a button to the page it filled. */
 function menu() {
-  if (mine().length !== 1 || !active()) return null;const i = here(), on = new Map(steps(i).map((s) => [s.id, s.state === 'done']));
-  return ['home', ...(i.pre ? ['plan'] : []), 'company', 'documents', ...(on.get('bank') ? ['banking'] : []), ...(on.get('books') ? ['books', 'dashboard'] : []), ...(on.get('payroll') ? ['payroll'] : []), ...(on.get('insurance') ? ['insurance'] : []), 'settings'];
+  const i = mine().length === 1 ? here() : null;if (!i) return null;
+  if (!i.pre) return [...window.FranMenu.DAILY.filter((k) => !['now', 'today', 'capital'].includes(k) || steps(i).every(settled)), 'company', 'documents'];
+  return steps(i).every(settled) ? [...window.FranMenu.DAILY, 'plan', 'company', 'documents'] : ['home', 'plan', 'company', 'documents', 'settings'];
 }
 /** How far along, in the same count Home shows. */
 const count = () => { const i = here();if (!i || !i.pre && !small()) return null;const s = steps(i);return { done: s.filter(settled).length, of: s.length }; };

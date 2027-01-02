@@ -34,7 +34,7 @@ test('the bank step names what to bring and keeps one action', () => {
 test('this release loads fresh copies of the changed files', () => {
   const wallet = read('wallet.html');
   for (const f of ['fran-incorporate.css', 'fran-entry.js']) assert.ok(wallet.includes(f + '?v=20261230-setup-1'), f);
-  for (const f of ['fran-journey.css', 'fran-journey.js', 'fran-incorporate.js', 'fran-public.js']) assert.ok(wallet.includes(f + '?v=20270104-guide-3'), f);
+  for (const f of ['fran-journey.css', 'fran-journey.js', 'fran-incorporate.js', 'fran-public.js']) assert.ok(wallet.includes(f + '?v=20270104-guide-4'), f);
   assert.ok(wallet.includes('fran-entry.css?v=20270104-logins-1'), 'fran-entry.css');
 });
 

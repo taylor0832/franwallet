@@ -102,11 +102,13 @@ const EVIDENCE={
  banking:r=>/bank_statement/.test(r.data.document_type||'')||/bank statement|checking statement/i.test(r.data.name||''),
  payroll:r=>/payroll/.test(r.data.document_type||'')||/payroll (register|summary|journal|report)/i.test(r.data.name||''),
  entity:r=>/articles|operating_agreement|ein_letter|formation/.test(r.data.document_type||'')||/articles of (organization|incorporation)|operating agreement|\bEIN\b|\bCP ?575\b|certificate of formation/i.test(r.data.name||'')}
+/* A policy the owner typed in is kept as its renewal deadline: what it covers, who insures it and the day it ends. */
+const typedPolicy=r=>r.kind==='compliance'&&/^Renew insurance: /.test(r.data?.title||'')
 function recorded(slot){const R=loc?.records||[]
  if(slot==='accounting'&&loc?.books?.length)return true
  if(slot==='banking'&&loc?.banks?.length)return true
  if(slot==='payroll'&&R.some(r=>r.kind==='payroll'))return true
- if(slot==='insurance'&&R.some(r=>r.kind==='insurance'))return true
+ if(slot==='insurance'&&(R.some(r=>r.kind==='insurance')||(life?.records||[]).some(typedPolicy)))return true
  if(slot==='entity'&&(life?.records||[]).some(r=>r.kind==='entity'&&(r.data?.legal_name||r.data?.name||r.data?.ein)))return true
  return docs().some(EVIDENCE[slot]||(()=>false))}
 /* Company setup that was started but not yet paid for or filed. */
@@ -140,7 +142,7 @@ let said=0
 /* Something finished after the first answer: the usual first 30 days with real dates, counted from today. */
 function laborAnswer(sales,wage){const usd=n=>'$'+Math.round(n).toLocaleString('en-US'),hrs=p=>Math.round(sales*p/wage).toLocaleString('en-US');return '<p><strong>About '+hrs(.25)+' crew hours a week.</strong> That’s what '+usd(sales)+' in weekly sales pays for at a 25% labor goal and '+usd(wage)+' an hour.</p><div class="fj-days"><div><b>20% goal</b><span>'+hrs(.2)+' hours, '+usd(sales*.2)+' of pay</span></div><div><b>25% goal</b><span>'+hrs(.25)+' hours, '+usd(sales*.25)+' of pay</span></div><div><b>30% goal</b><span>'+hrs(.3)+' hours, '+usd(sales*.3)+' of pay</span></div></div><p class="fj-plan-note">Count this week’s scheduled hours against it. This is hourly pay only, from the two numbers you typed. Payroll taxes and salaried managers are extra, and your brand may set its own goal.</p>'}
 /* The published total for the owner's state, from the same table the public setup page shows. Says nothing when the state isn't listed or the file can't be read. */
-async function stateFee(code){try{const name=STATE_FULL[code];if(!name)return '';const r=await fetch('/formation-prices.json',{cache:'no-cache'});if(!r.ok)return '';const d=await r.json(),row=d.states?.[name];if(!row&&d.states)return '<p><strong>FranWallet’s paid filing isn’t open in '+E(name)+' yet.</strong> You can file with the state yourself, or have an attorney do it. Your setup guide shows how, and every other step works the same.</p>';if(!row||!/^\$[\d.,]+$/.test(row.llc))return '';return '<p><strong>Forming an LLC in '+E(name)+' is '+E(row.llc)+' in total.</strong> That’s the $297 service plus '+E(name)+'’s filing fee, as of '+E(d.as_of)+'. '+(/^\$/.test(row.corporation)?'A corporation is '+E(row.corporation)+'. ':'')+'You see the total again before you pay, and nothing is filed until then.</p>'}catch(_){return ''}}
+async function stateFee(code){try{const name=STATE_FULL[code];if(!name)return '';const r=await fetch('/formation-prices.json',{cache:'no-cache'});if(!r.ok)return '';const d=await r.json(),row=d.states?.[name];if(!row&&d.states)return '<p><strong>FranWallet’s paid filing isn’t open in '+E(name)+' yet.</strong> You can file with the state yourself, or have an attorney do it. Your setup guide shows how, and every other step works the same.</p>';if(!row||!/^\$[\d.,]+$/.test(row.llc))return '';return '<p><strong>Forming an LLC in '+E(name)+' is '+E(row.llc)+' in total.</strong> That’s the $297 service, with the first year of registered agent service, plus '+E(name)+'’s filing fee, as of '+E(d.as_of)+'. '+(/^\$/.test(row.corporation)?'A corporation is '+E(row.corporation)+'. ':'')+'You see the total again before you pay, and nothing is filed until then.</p>'}catch(_){return ''}}
 function plan30(){const day=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric'});return '<p>Here’s your first 30 days, starting today. I’ll track each step with you.</p><div class="fj-days">'+[['Today','Name your Wallet and choose your company type'],['By '+day(7),'Company filed with the state. $297 plus your state’s filing fee, and you see the total before you pay'],['By '+day(14),'EIN from the IRS. Free at irs.gov, and you apply yourself'],['By '+day(21),'Business bank account opened and connected'],['After that','Location, books, insurance and payroll, one at a time']].map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p class="fj-plan-note">A typical order. State approval times vary, so your dates move with your state.</p>'}
 async function say(html,{lead=false}={}){const m=document.createElement('div');m.className='fj-msg fran'+(lead?' lead':'');m.innerHTML='<span class="fj-avatar" aria-hidden="true"></span><div class="fj-bubble" id="fj-q-'+(++said)+'"><span class="fj-typing" aria-hidden="true"><i></i><i></i><i></i></span></div>';log().append(m);scroll()
 await wait(420);m.querySelector('.fj-bubble').innerHTML=html;scroll();await wait(120)}
@@ -331,7 +333,7 @@ const GUIDE_FILE={entity:['Other','Upload your articles, operating agreement or 
 const GUIDE_WHO={entity:['entity','attorney'],accounting:['accounting','accountant or bookkeeper'],payroll:['payroll','payroll provider'],insurance:['insurance','insurance agent']}
 async function runOne(s,what){const who=s==='partner';if(!owned()||!who&&!SLOTS[s]||dialog?.open)return false
 shell();phase='slots';stepKey=who?null:s;log().innerHTML='';clearTurn();dialog.showModal();try{history.pushState({fg:{entity:'company',banking:'bank',accounting:'books'}[s]||s},'')}catch(_){};setPhase((who?'Your people':SLOTS[s].name)+' · '+loc.wallet.name);renderWallet();metric('guide_run',{slot:s,what})
-const r=who?await people(true):s==='payroll'&&what==='file'?await payrollFlow(s):what==='file'?await uploadFlow(s,...GUIDE_FILE[s]):what==='invite'?await inviteFlow(s,...GUIDE_WHO[s]):await connectFlow(s,'qbo')
+const r=who?await people(true):s==='payroll'&&what==='file'?await payrollFlow(s):what==='type'?await policyFlow():what==='file'?await uploadFlow(s,...GUIDE_FILE[s]):what==='invite'?await inviteFlow(s,...GUIDE_WHO[s]):await connectFlow(s,'qbo')
 if(r==='left')return true
 if(r!=='back'&&dialog.open)await ask({choices:[{label:'Back to my setup guide',value:'go',primary:true,echo:false}]})
 stepKey=null;if(dialog.open)dialog.close();return true}
@@ -373,10 +375,10 @@ async function fromDrive(){driving=true;try{window.FRAN_DRIVE.preload().catch(()
  metric('journey_drive_picked',{files:r.files.length,skipped:r.skipped.length});return r.files.length?r.files:null}
 function progress(text){turn().innerHTML='<p class="fj-progress" role="status"><span class="fj-spin" aria-hidden="true"></span>'+E(text)+'</p>';scroll()}
 /* Payroll: read the totals out of a spreadsheet on this device, or type them. Names and pay details never leave the device. */
-async function payrollFlow(s){
- await say('<span class="fj-step">'+svg('payroll')+'Payroll</span>Add your latest payroll report, from ADP, Paychex, Gusto or any other service.<small class="fj-why">A CSV or Excel file works best. Only the dates and totals are saved. Names and pay details stay on this device.</small>')
- let runs=[];const file=await filePicker('Choose your payroll report',{accept:'.csv,.xlsx',note:'Drop it here or choose a file · CSV or Excel',consent:'Save the pay dates and totals with '+loc.wallet.name+'. Nothing is shared.',go:'Read the totals',back:'No file? Type the totals',drive:false})
- if(file){you(file.name);progress('Reading the totals…');try{runs=window.FranCore.payRuns(window.FranCore.parseCSV(await window.FranImport.read(file)))}catch(e){clearTurn();await say(E(e.message))}clearTurn()
+async function payrollFlow(s,given=null){
+ if(!given)await say('<span class="fj-step">'+svg('payroll')+'Payroll</span>Add your latest payroll report, from ADP, Paychex, Gusto or any other service.<small class="fj-why">A CSV or Excel file works best. Only the dates and totals are saved. Names and pay details stay on this device.</small>')
+ let runs=[];const file=given||await filePicker('Choose your payroll report',{accept:'.csv,.xlsx',note:'Drop it here or choose a file · CSV or Excel',consent:'Save the pay dates and totals with '+loc.wallet.name+'. Nothing is shared.',go:'Read the totals',back:'No file? Type the totals',drive:false})
+ if(file){if(!given)you(file.name);progress('Reading the totals…');try{runs=window.FranCore.payRuns(window.FranCore.parseCSV(await window.FranImport.read(file)))}catch(e){clearTurn();await say(E(e.message))}clearTurn()
   if(!runs.length)await say('I couldn’t find the pay date, wages and employer taxes in that file. They’re on the summary page of the report. Type them here and we’re done.')}
  if(runs.length>1){await say('I found <strong>'+runs.length+' pay runs</strong>. Check them against your report.<div class="fj-days">'+runs.slice(0,8).map(r=>'<div><b>'+E(r.date)+'</b><span>'+money(r.gross)+' wages, '+money(r.taxes)+' employer taxes'+(r.benefits?', '+money(r.benefits)+' benefits':'')+'</span></div>').join('')+'</div>'+(runs.length>8?'<p>And '+(runs.length-8)+' more.</p>':''))
   const c=await ask({choices:[{label:'They’re right. Save them',value:'save',primary:true},{label:'Type one pay run instead',value:'type'}],skip:{label:'Don’t save these',value:'no'}});if(c==='no')return 'back';if(c==='save')return savePay(s,runs)}
@@ -400,11 +402,33 @@ async function uploadFlow(s,category,label,hint,{track=true,types=null}={}){for(
  you('Uploaded '+file.name+(file.fjType?' ('+(LEASE_TYPES.find(x=>x[0]===file.fjType)||[,''])[1].toLowerCase()+')':''));if(track){mark(s,'started');save({last:s})}
  if(s==='lease'&&file.fjType){save({lease_doc:{name:String(file.name).slice(0,200),type:file.fjType}});renderWallet()}window.FRAN_HUB?.quiet?.(SLOTS[s].hub,5000);metric('journey_inline',{slot:s,action:'upload',hint:hint||''})
  const r=reading?await reading:null
- if(r&&r.kind&&r.found>=2)await details(s,file,r);else await reward(s,file.name)
+ if(r&&r.kind&&r.found>=2)await details(s,file,r);else if(hint&&TYPED[hint])await typeIt(s,file.name,hint);else await reward(s,file.name)
+ if(s==='insurance'&&!saved('insurance')&&await policyFlow(file.name)==='back')await say(LATER_POLICY)
  if(s==='lease'&&file.fjType&&!saved('lease'))await say('It’s saved privately with '+E(loc.wallet.name)+'. Lease turns to Saved when you add the signed lease or a signed LOI, or confirm the lease terms.')
  return 'next'}}
+/* A file that couldn't be read never ends the step: its few details can be typed right here. */
+const TYPED={entity:'the legal name, state and owners',lease:'the landlord, rent and end date',loan:'the lender, amount, rate and term'}
+const LATER_POLICY='That’s fine. The file is saved in Data rooms, and the insurance step stays open until the end date is in.'
+async function typeIt(s,name,kind){clearTurn();try{await window.refreshLocation?.(true)}catch(_){}
+ await say('<strong>'+E(name)+'</strong> is saved, but I couldn’t read it. Scans and photos often can’t be read. Type '+TYPED[kind]+' here and you’re done.')
+ const r=await window.FranDetails.review(turn(),kind,{},{fileName:name,docId:findDoc(name)?.id||'',edit:true,typed:true});clearTurn();renderWallet();renderHome()
+ if(!r){await say('No problem. The file is saved, and you can add these any time on the Company page.');return}
+ await say('<strong>✓ Saved to your Wallet.</strong> '+window.FranDetails.summary(r));if(r.kind==='entity')await inviteNamed(r.owners)}
+async function policyFlow(name=''){await say((name?'<strong>'+E(name)+'</strong> is saved, but I couldn’t find its end date. ':'')+'Type what the policy says. It’s on the first page, often called the declarations page.')
+ for(let v={};;){v=await policyForm(v);if(!v)return 'back';progress('Saving…')
+  try{const data={title:('Renew insurance: '+v.covers+' with '+v.insurer).slice(0,160),due:v.ends,source:name?'Typed by you from '+name:'Typed by you',status:'open'};await api('lifecycle','save',{kind:'compliance',data,request_id:crypto.randomUUID()});try{await window.refreshLocation?.(true)}catch(_){}
+   if(!(life?.records||[]).some(typedPolicy)&&life)life={...life,records:[...(life.records||[]),{kind:'compliance',data}]};clearTurn();renderWallet();renderHome();metric('journey_policy_typed',{})
+   await say('<strong>✓ Insurance is saved.</strong> '+E(v.covers)+' with '+E(v.insurer)+', ends '+E(new Date(v.ends+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}))+'. The date is on your Insurance page and with your deadlines.')
+   const more=await ask({choices:[{label:'That’s all of them',value:'done',primary:true},{label:'Type another policy',value:'more'}]});if(more==='done')return 'next';v={}}
+  catch(e){clearTurn();await say('That didn’t save ('+E(e.message)+'). Nothing was lost. Try again.')}}}
+function policyForm(v){return new Promise(resolve=>{const t=turn(),f=(n,l,type,hint)=>'<label>'+l+'<input name="'+n+'" type="'+type+'" value="'+E(v[n]||'')+'" autocomplete="off" maxlength="60"'+(hint?' placeholder="'+E(hint)+'"':'')+'></label>'
+ t.innerHTML='<form class="fj-pay" novalidate>'+f('insurer','Insurance company','text','The name on the policy')+f('covers','What it covers','text','For example, General liability')+f('ends','End date','date')+'<p class="fj-err" role="alert"></p><div class="fj-drop-actions"><button type="submit" class="fj-go">Save this policy</button><button type="button" class="fj-skip" data-back>Not now</button></div></form>'
+ const form=t.querySelector('form'),err=t.querySelector('.fj-err'),now=new Date().toISOString().slice(0,10)
+ form.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries([...new FormData(form)].map(([k,x])=>[k,String(x).trim()])),bad=!d.insurer?['insurer','Type the insurance company’s name.']:!d.covers?['covers','Type what it covers, like General liability.']:!/^\d{4}-\d{2}-\d{2}$/.test(d.ends)?['ends','Choose the day the policy ends.']:d.ends<now?['ends','That policy has already ended. Add the one that’s in force now.']:null
+  if(bad){err.textContent=bad[1];form.elements[bad[0]].focus();return}you(d.covers+', '+d.insurer);clearTurn();resolve(d)}
+ t.querySelector('[data-back]').onclick=()=>{clearTurn();resolve(null)};requestAnimationFrame(()=>form.elements.insurer.focus({preventScroll:true}));scroll()})}
 /* The other owners named in the papers. Someone who already added a partner isn't asked again. */
-async function inviteNamed(owners){const rest=window.FranDetails.others(owners);if(!rest.length||(owners||[]).length<2||store().people==='inv')return;await say('You own this with '+rest.map(o=>E(o.name)).join(' and ')+'. Want them to see this location too?');if(await window.FranDetails.inviteOwners(turn(),owners))save({people:'inv'});clearTurn()}
+async function inviteNamed(owners){const rest=window.FranDetails.others(owners);if(!rest.length||(owners||[]).length<2||store().people==='inv')return;await say('You own this with '+rest.map(o=>E(o.name)).join(' and ')+'. Want them to see this wallet too?');if(await window.FranDetails.inviteOwners(turn(),owners))save({people:'inv'});clearTurn()}
 /* The magic moment: what the document says, ready to check and save into the Wallet. */
 async function details(s,file,r){progress('Reading '+file.name+'…');try{await window.refreshLocation?.(true)}catch(_){}const docId=findDoc(file.name)?.id||'';clearTurn()
  await say('I read <strong>'+E(file.name)+'</strong>. Here’s what I found. Check it, fix anything that’s off, and save it to your Wallet.')
@@ -576,7 +600,7 @@ async function batch(files){you('Added '+files.length+' file'+(files.length===1?
  planDocs=results.filter(r=>['business_plan','projections'].includes(r.sorted.type)).map(r=>({id:findDoc(r.file.name)?.id||'',name:r.file.name,kind:r.sorted.type}))
  for(const r of results){const slot={lease:'lease',entity:'entity',insurance:'insurance',financials:'accounting',payroll:'payroll'}[r.sorted.type];if(slot&&!saved(slot)&&!store().slots?.[slot])mark(slot,'started')}
  metric('journey_batch',{files:files.length,saved:results.length,found:found.length})
- await say('I sorted '+results.length+' of '+files.length+' file'+(files.length===1?'':'s')+':<ul class="fj-piles">'+Object.entries(piles).map(([k,v])=>'<li><strong>'+v.length+'</strong> '+E(k)+'</li>').join('')+'</ul>'+(found.length?'I found details in '+found.length+'. Let’s check them one at a time.':'Everything is saved privately in Data rooms.'))
+ await say('I sorted '+results.length+' of '+files.length+' file'+(files.length===1?'':'s')+':<ul class="fj-piles">'+Object.entries(piles).map(([k,v])=>'<li><strong>'+v.length+'</strong> '+E(k)+'</li>').join('')+'</ul>'+(found.length?'I read the details in '+found.map(r=>E(r.file.name)).join(', ')+'. Let’s check them one at a time.':'Everything is saved privately in Data rooms.'))
  for(const r of found){const docId=findDoc(r.file.name)?.id||'',slot={lease:'lease',entity:'entity',loan:'banking'}[r.read.kind]
   await say('<span class="fj-step">'+svg(PILE_ICON[r.read.kind])+E(r.sorted.label)+'</span>Here’s what I found in <strong>'+E(r.file.name)+'</strong>.')
   const saved_=await window.FranDetails.review(turn(),r.read.kind,r.read.fields,{fileName:r.file.name,docId});clearTurn();renderWallet()
@@ -584,6 +608,11 @@ async function batch(files){you('Added '+files.length+' file'+(files.length===1?
   await say('<strong>✓ Saved.</strong> '+window.FranDetails.summary(saved_))
   if(saved_.kind==='entity')await inviteNamed(saved_.owners)
   if(slot&&slot!=='banking')renderHome()}
+ /* Whatever couldn't be read is named, and its details can be typed now. A payroll report gives its totals without being asked for twice. */
+ for(const r of results.filter(r=>r.read.found<2)){const type=r.sorted.type,slot={lease:'lease',entity:'entity',insurance:'insurance',payroll:'payroll'}[type]
+  if(type==='payroll'&&/\.(csv|xlsx)$/i.test(r.file.name)&&!saved('payroll')){await say('<span class="fj-step">'+svg('payroll')+'Payroll</span>Next, <strong>'+E(r.file.name)+'</strong>.');await payrollFlow('payroll',r.file)}
+  else if(type==='insurance'&&!saved('insurance')){if(await policyFlow(r.file.name)==='back')await say(LATER_POLICY)}
+  else if(TYPED[type]&&(type!=='entity'||!store().typed_entity)){if(type==='entity')save({typed_entity:true});await typeIt(slot||'banking',r.file.name,type)}}
  if(planDocs.length)await say('I’ll link '+planDocs.map(d=>'<strong>'+E(d.name)+'</strong>').join(', ')+' to your business plan.')}
 /* Multiplayer: the people who already do the work connect their part. Free. */
 const VENDORS=[['accounting','accountant or bookkeeper','My accountant or bookkeeper','They connect QuickBooks and add reports'],['payroll','payroll provider','My payroll provider','They add payroll reports'],['insurance','insurance agent','My insurance agent','They add policies and certificates'],['entity','attorney','My attorney or entity service','They add company documents']]

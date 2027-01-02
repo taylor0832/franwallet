@@ -217,16 +217,16 @@ function reviewAfter(){const P=phase(),ok=confirmed();
 const HEADINGS={
  pay:()=>['Your company is ready to file','Review the price, agree to the terms and pay. After payment FranWallet submits your filing through Northwest Registered Agent.'],
  checking:()=>HEADINGS.pay(),unknown:()=>HEADINGS.pay(),
- unpriced:()=>['Your company is ready','Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Your confirmed details are saved; message the FranWallet team and we’ll help you file.'],
+ unpriced:()=>['Your details are saved. Nothing is filed yet','Paid filing for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. You can file with the state yourself: your setup guide has the steps, under “I’ll file it myself”.'],
  legacy:()=>['Your formation request is open','Your formation team is working from the details you sent. Open your request for their updates.']};
 function costs(){const P=phase(),p=priceOf(),o=paidOrder(),q=o||p?null:estimate(),lines=o?o.lines:p?p.lines:q?q.lines:null,renewal=o?o.renewal:p?p.renewal:q&&st.inc.agent==='service'?menu().renewal:null;
  const rows=lines?[...lines.map(l=>[l.label,money(l.amount)]),['Total'+(o?' paid':' today'),money((o||p||q).amount)]]
-  :[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
+  :P==='unpriced'?[['Paid filing','Not open in this state yet']]:[['State filing fee','Shown before you pay'],['Formation service','Shown before you pay'],...(st.inc.agent==='service'?[['Registered agent, first year','Shown before you pay']]:[])];
  rows.push(...(st.inc.mail_interest?[['Mailing address and forwarding','Not included · we’ll contact you']]:[]),['Tax election filing','Not included']);
  const note=o?'Paid '+dateOf(o.paid_at)+'.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
   :p?'You pay once at checkout.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')+' Nothing is charged until you pay.'
   :q?'You pay once, after you confirm these details.'+(renewal?' The registered agent renews at '+whole(renewal)+' a year; you approve each renewal.':'')
-  :P==='unpriced'?'Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet. Message the FranWallet team and we’ll help you directly.':'You’ll see the full price before you pay.';
+  :P==='unpriced'?'Checkout for '+stateLabel(st.details.jurisdiction)+' isn’t open yet, so there is nothing to pay here. If you file it yourself, you pay the state’s own fee.':'You’ll see the full price before you pay.';
  return '<section class="finc-rv"><h4>Costs</h4><table class="finc-costs"><tbody>'+rows.map(([l,v],i)=>'<tr'+(lines&&i===lines.length?' class="is-total"':'')+'><th scope="row">'+E(l)+'</th><td>'+E(v)+'</td></tr>').join('')+'</tbody></table><p class="finc-note">'+E(note)+'</p></section>';}
 function terms(){const p=priceOf();if(phase()!=='pay'||!p)return '';const err=st.errors.terms;
  return '<section class="finc-terms"><h4>Terms</h4><p>'+E(p.terms)+'</p></section><div class="finc-confirm'+(err?' has-error':'')+'"><label class="finc-check"><input type="checkbox" id="finc-terms" name="terms"'+(err?' aria-invalid="true" aria-describedby="finc-terms-error"':'')+'> I agree to these terms and authorize FranWallet to submit this filing through Northwest Registered Agent.</label>'+(err?'<p class="finc-error" id="finc-terms-error">'+E(err)+'</p>':'')+'</div>';}
@@ -236,7 +236,7 @@ function nextSteps(ok){const row=(who,what,status,tone)=>'<li><span class="finc-
  if(P==='legacy')return '';
  return '<section class="finc-rv finc-next"><h4>What happens next</h4><ol>'
   +row('You','Confirm your company details',...(ok||past(0)?['Done','ok']:['Up next','']))
-  +row('You','Pay at checkout',...(P==='unpriced'?['Opens soon','']:step(1)))
+  +row('You',P==='unpriced'?'File with the state yourself':'Pay at checkout',...step(1))
   +row('FranWallet','Place your filing with Northwest Registered Agent, and ask you for anything still missing',...(P==='attention'?['Needs a closer look','attn']:step(2,'In progress')))
   +row('State','Review and approve the filing. Times vary by state',...(P==='filed'?['Complete','ok']:step(3,'In progress')))
   +row('You','EIN, operating agreement and business bank account',...(P==='filed'?['Up next','attn']:['After approval','']))+'</ol></section>';}
@@ -462,7 +462,7 @@ function homeCard(){const page=document.getElementById('page-dashboard'),hdr=pag
  if(st.path==='existing'||(!st.path&&ctx.entity?.stage!=='planning')){card?.remove();return;}
  const f=facts(),i=STEPS.findIndex(x=>x[0]===st.step),ok=confirmed(),started=!!st.path,pct=ok?100:started?Math.round(i/STEPS.length*100):0,P=started?phase():'confirm',after=['queued','submitted','filed','attention','ended','legacy'].includes(P);
  const move=P!=='attention'&&isPaidView()?currentMove():null,upNext=move?' Your next step: '+E(move.label==='EIN'?'your EIN':move.label.charAt(0).toLowerCase()+move.label.slice(1))+'.':'';
- const HOME={pay:['is ready to file','Review the price and pay. After payment FranWallet submits your filing through Northwest Registered Agent.','Review and pay'],unpriced:['is ready','Checkout for your state isn’t open yet. Message the FranWallet team and we’ll help you file.','View company'],
+ const HOME={pay:['is ready to file','Review the price and pay. After payment FranWallet submits your filing through Northwest Registered Agent.','Review and pay'],unpriced:['isn’t filed yet','Your details are saved. Paid filing isn’t open in your state yet, so file with the state yourself.','View my details'],
   queued:['is paid for, and we’re placing the filing','Nothing for you to do on the filing.'+upNext,'See my next step'],submitted:['is with Northwest','Northwest Registered Agent submits it to the state. We’ll email you when it’s complete.'+upNext,'See my next step'],
   filed:['is filed',upNext.trim()||'Your company steps are done.',upNext?'See my next step':'View company'],attention:['needs a closer look','The FranWallet team has been told and will contact you.','View company'],ended:['order was canceled','Nothing more will be filed from it. Message the FranWallet team to start again.','View company'],legacy:['is with your formation team','Open your request for their updates.','View company']};
  const h=HOME[P]||(ok?HOME.pay:null);

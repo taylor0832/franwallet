@@ -53,3 +53,16 @@ test('no dropdowns or folds, names are escaped, limited logins are kept out, and
   assert.ok(!/<(details|summary|select|datalist)\b/.test(src));assert.ok(!/mailto:|sms:|send_message|functions\/v1\/(?!location)/.test(src));assert.match(src, /!w\.access_role && !w\.team_role/);const base = demo(today), { host } = await open({ view: async () => { const v = await base.view();v.plans[0].goals[0].name = '<img src=x>';return v; } });assert.ok(!host.innerHTML.includes('<img'));
   const page = read('wallet.html');assert.ok(page.indexOf('fran-year-plan.js') > page.indexOf('fran-work.js') && page.indexOf('fran-year-plan.js') < page.indexOf('fran-menu.js'));
 });
+test('every goal and the year say what they rest on, and a changed goal stops claiming the old reason', async () => {
+  const { host, v, calls, type, press } = await open(), rests = window.FranYearPlan.core.rests;const shown = () => v.ui.edits.s1 && host.innerHTML;
+  assert.match(host.innerHTML, /Estimate, not a result\./);assert.match(host.innerHTML, /Made up: 2026 sales plus 3%\. Assumes the fall trend holds\./);assert.match(host.innerHTML, /Made-up loan list/);
+  type('s1', '900,000');await press('save-goals');const sent = calls.at(-1)[1].p_goals, a = sent.find((x) => x.wallet_id === 's1').source.split('\n'), b = sent.find((x) => x.wallet_id === 's2').source;
+  assert.match(a[0], /^Typed in Jan 4, 2027, was \$968,200\. Assumes sales reach it\.$/);assert.equal(a[1], 'Costs: a typical month, times twelve.');assert.match(b, /^Made up/);assert.ok(shown() === undefined);assert.match(host.innerHTML, /Typed in Jan 4, 2027/);
+  const same = 'Holds fall sales.\nCosts: the books.';assert.equal(rests([g({ source: same }), g({ source: same })]), 'Estimate, not a result. Holds fall sales. Costs: the books.');assert.match(rests([g({ source: same }), g()]), /1 goal has no source yet/);assert.equal(rests([g({ goal_cents: null })]), '');
+});
+test('a shared cost somebody changed stops claiming the old source', async () => {
+  const { v, calls, press, host } = await open();press('shared');assert.match(host.innerHTML, /Where it came from/);
+  const n = v.ui.form[0], send = (d) => { box.FormData = class { [Symbol.iterator]() { return Object.entries(d)[Symbol.iterator](); } };return host.onsubmit({ preventDefault() {}, target: { dataset: { f: 'shared' } } }); };
+  await send({ name0: n.name, amount0: '30,000', from0: n.source });assert.equal(calls.at(-1)[1].p_shared[0].source, 'Typed in Jan 4, 2027, was $24,000.');
+  press('shared');await send({ name0: n.name, amount0: '31,000', from0: 'Bank letter' });assert.equal(calls.at(-1)[1].p_shared[0].source, 'Bank letter');
+});

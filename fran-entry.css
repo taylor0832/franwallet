@@ -18,7 +18,7 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 .entry-option button::before{content:'';position:absolute;inset:0;border-radius:10px}
 .entry-option button:focus-visible::before{outline:3px solid #298783;outline-offset:2px}
 .entry-option small{font-size:13px;line-height:1.45;color:#566b63}
-.entry-option:has([aria-pressed=true]){border-color:#a94425;background:#fff6f1}
+.entry-option:has([aria-pressed=true]){border-color:#c2410c;background:#fff6f1}
 #fran-entry-choice .entry-option{background:#fff}
 #fran-entry-choice.is-chosen{padding:12px 16px}
 #fran-entry-choice.is-chosen h2,#fran-entry-choice.is-chosen>p:not([data-entry-status]){display:none}
@@ -39,7 +39,7 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 #view-signin .field label{color:#173b32;font-size:14px}
 #view-signin .field input{background:#fff;border:1px solid #b9c9c1;color:#173b32;font-size:16px}
 #view-signin .field input::placeholder{color:#7b8c85}
-#view-signin .btn-modal.coral{background:#a94425;color:#fff}
+#view-signin .btn-modal.coral{background:#c2410c;color:#fff}
 #view-signin .su-toolkit{background:#f5f7f4;border:1px solid #dce5df;color:#566b63;font-size:13px;text-align:left}
 #view-signin .su-toolkit a,#view-signin .su-toolkit strong{color:#164f43}
 #view-signin .notice.ok,#view-signin .notice.ok p,#view-signin .wl-confirm{color:#173b32}
@@ -47,7 +47,7 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 #view-signin .wl-confirm{text-transform:none;letter-spacing:0;font-size:16px}
 #view-signin .notice.err{color:#9b1c1c}
 #view-signin .signin-next{background:#f5f7f4;border-left:1px solid #dce5df}
-#view-signin .signin-next>small{color:#a94425;font-size:12px}
+#view-signin .signin-next>small{color:#9a3412;font-size:12px}
 #view-signin .signin-next h2{color:#173b32}
 #view-signin .signin-next>p{color:#566b63;font-size:15px}
 #view-signin .signin-next .sp-card{background:#fff;border:1px solid #dce5df;color:#173b32}
@@ -56,7 +56,7 @@ dialog[aria-label="Choose your entity starting point"] p{margin:0 0 4px;color:#5
 #view-signin .signin-next .sp-parts{gap:0;margin-top:12px}
 #view-signin .signin-next .sp-parts li{background:none;border-top:1px solid #dce5df;border-radius:0;padding:12px 0;align-items:flex-start}
 #view-signin .signin-next .sp-parts li::before{display:none}
-#view-signin .signin-next .sp-n{width:74px;height:auto;background:none;color:#a94425;font-size:13px;font-weight:700;place-items:start;padding-top:2px}
+#view-signin .signin-next .sp-n{width:74px;height:auto;background:none;color:#9a3412;font-size:13px;font-weight:700;place-items:start;padding-top:2px}
 #view-signin .signin-next .sp-parts strong{color:#173b32;font-size:15px;font-weight:600;line-height:1.4}
 #view-signin .signin-next .sp-foot{color:#566b63;font-size:13px}
 #view-signin .signin-trust{background:#fff;border:1px solid #dce5df;color:#566b63;font-size:13px}

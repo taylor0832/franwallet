@@ -34,8 +34,8 @@ test('nothing is folded and no client is named in the all-stores view', () => {
 });
 test('the page loads the new all-stores script and styles', () => {
   const v = (f) => page.match(new RegExp(f.replace('.', '\\.') + '\\?v=([\\w-]+)'))?.[1];
-  assert.equal(v('fran-portfolio.js'), '20270104-count-1');
-  assert.equal(v('fran-portfolio.css'), '20270104-refresh-2');
+  assert.equal(v('fran-portfolio.js'), '20270104-count-2');
+  assert.equal(v('fran-portfolio.css'), '20270104-refresh-3');
 });
 test('the parent companies table fits its column, and Payroll store cards stay short on a phone', () => {
   assert.match(css, /#portfolio-home section\.portfolio-parent \.portfolio-table table\{min-width:0\}/);

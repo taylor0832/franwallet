@@ -1,0 +1,352 @@
+/* One surface system for the signed-in wallet. Loaded last.
+   The store pages (sx-, ag-, wallet-) and the all-stores pages (pfx-, pf-) are drawn by two files. Every part they share
+   is styled here once, so the two read as one product: one spacing scale, one card, one set of text sizes.
+   Color means something or it is not used: green is good, orange is the action or needs attention, red is a loss.
+   `:is(.main,#_)` matches .main and carries the weight of an id, so these rules win over the older sheets without !important. */
+#view-wallet{
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
+  --r-card:12px;--r-control:8px;
+  --c-ink:#173b32;--c-muted:#566b63;--c-line:#dfe7e2;--c-hair:#e9efeb;--c-card:#fff;--c-hover:#f5f8f6;--c-panel:#12443a;--c-link:#164f43;--c-action:#c2410c;--c-action-ink:#9a3412;--c-loss:#b42318;
+  --t-section:18px;--t-body:14px;--t-small:13px;--t-note:12px;--t-figure:28px;
+  --f-figure:'Fraunces',Georgia,serif}
+
+/* ---------- Side menu ---------- */
+#view-wallet .sidebar:is(.sidebar,#_){
+  #release-nav{gap:2px;padding:var(--s2) var(--s3)}
+  #release-nav .nav-item{box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:8px 12px;border-radius:var(--r-control);font-size:14px;font-weight:500;line-height:20px;color:#bcd2c8!important}
+  #release-nav .nav-item>span:first-child{filter:none;opacity:1}
+  #release-nav .nav-item:hover{background:#ffffff12;color:#fff!important}
+  #release-nav .nav-item.active{background:#ffffff26;color:#fff!important;font-weight:650}
+  #release-nav .service-explore .nav-item{padding-left:12px!important}
+  .fm-group{margin:var(--s4) 0 var(--s1);padding:0 12px;font:500 12px/16px var(--sans,'DM Sans',sans-serif);color:#8fb0a2}
+  #sb-ws{margin-inline:var(--s3);background:#ffffff14;border:1px solid #ffffff24;border-radius:var(--r-control)}
+  #sb-ws:hover{background:#ffffff1f}
+  #sb-ws .wsr-name{color:#fff}
+  #sb-ws .wsr-loc{color:#bcd2c8}
+  #sb-ws .sb-caret{padding:4px 0;border:0;background:none;color:#fff;text-decoration:underline;text-underline-offset:3px}
+  .sb-user{border-top-color:#ffffff24}
+  :focus-visible{outline-color:#fff!important;outline-offset:-2px}
+}
+@media(max-width:900px){#view-wallet .sidebar:is(.sidebar,#_) #release-nav .nav-item{min-height:44px;padding-block:12px}}
+
+#view-wallet :is(.main,#_){
+
+/* ---------- Page frame ---------- */
+#portfolio-scope{margin-bottom:var(--s6);padding-bottom:0;
+  >div{gap:var(--s5)}
+  button{min-height:44px;padding:0 0 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--c-muted);font-size:14px;font-weight:500}
+  button:hover{color:var(--c-ink);border-bottom-color:#b9cbc1}
+  button[aria-pressed=true]{background:none;color:var(--c-ink);font-weight:650;border-bottom-color:var(--c-action)}
+  small{font-weight:400;color:var(--c-muted)}}
+#wallet-home .wallet-heading,.portfolio-heading{margin:0 0 var(--s5);align-items:flex-start;gap:var(--s4)}
+#wallet-home .wallet-heading h1,.portfolio-heading h1{margin:0;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+#wallet-home .wallet-heading p,.portfolio-heading p{margin:4px 0 0;font-size:var(--t-body);line-height:1.5;color:var(--c-muted)}
+.fran-page-guide>button{min-height:36px;border-radius:var(--r-control);border-color:var(--c-line)}
+.pfx-quiet-btn{border-radius:var(--r-control);font-size:14px;line-height:20px}
+.sx-layout,.pfx-layout,.wallet-company-grid.sx-company{gap:var(--s6)}
+.sx-main,.pfx-main{gap:var(--s6);container:main/inline-size}
+.sx-rail,.pfx-rail{gap:var(--s4)}
+
+/* ---------- Cards ---------- */
+.sx-card,.pfx-card,.sx-rail-card,.pfx-rail-card,.sx-panel,.sx-trend,.sx-moves,.pfx-chart,.ag-card,.sx-renewals,.sx-rail .wallet-fran-context{background:var(--c-card);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:none}
+.sx-rail-card,.pfx-rail-card,.sx-panel,.sx-trend,.sx-moves,.pfx-chart,.ag-card,.sx-renewals{padding:var(--s5)!important}
+
+/* Figure cards: what it is, the figure, what it covers. */
+.sx-cards,.pfx-cards{gap:var(--s3)}
+[data-home-hero]{display:grid;gap:var(--s3)}
+.pfx-hero+.pfx-cards{margin-top:calc(-1*var(--s3))}
+.sx-card,.pfx-card{container-type:normal;gap:var(--s1);padding:var(--s4)}
+button:is(.sx-card,.pfx-card):hover{background:var(--c-hover);border-color:#b9cbc1}
+.sx-card-label,.pfx-card-label{font-size:var(--t-small);font-weight:500;line-height:18px;color:var(--c-muted);white-space:normal}
+.sx-card>strong,.pfx-card>strong{margin:0;font-family:var(--f-figure);font-size:clamp(20px,3cqi,26px);line-height:1.25;white-space:nowrap;overflow-wrap:normal}
+.sx-card>small,.pfx-card>small{font-size:var(--t-note);line-height:1.45}
+.sx-card.sx-empty,.pfx-card.empty{background:transparent;border-style:dashed}
+.sx-card.sx-empty>strong,.pfx-card.empty>strong{font-family:var(--sans,'DM Sans',sans-serif);font-size:18px;font-weight:600;letter-spacing:0;color:var(--c-muted);white-space:normal}
+
+/* ---------- Summary panel: the one dark surface on a page ---------- */
+.sx-hero:not(.sx-cash-hero),.pfx-hero{display:block}
+.sx-hero,.pfx-hero{padding:var(--s6);border-radius:var(--r-card);background:var(--c-panel);box-shadow:none}
+.sx-hero-main,.pfx-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s6);align-items:center}
+:is(.sx-hero-main,.pfx-hero-main)>*{grid-column:1;justify-self:start}
+:is(.sx-hero-main,.pfx-hero-main)>:is(.sx-hero-next,.pfx-hero-next,.wallet-button){grid-column:2;grid-row:1/span 4;align-self:center;margin:0}
+.sx-hero .sx-eyebrow,.pfx-eyebrow{margin-bottom:var(--s1);font-size:var(--t-small);font-weight:400;letter-spacing:0;color:#b5cdc3}
+.pfx-hero h2{margin:0;font-size:var(--t-body);font-weight:500;line-height:20px;color:#dce8e2}
+.sx-hero-num,.pfx-hero-num{font-family:var(--f-figure);font-size:clamp(36px,6cqi,48px);line-height:1.2}
+:is(.sx-hero-num,.pfx-hero-num).muted{font-size:28px}
+.sx-hero p,.pfx-hero p{margin:0;max-width:64ch;font-size:var(--t-small);line-height:1.5;color:#b5cdc3}
+.sx-hero .wallet-button.primary,.pfx-primary{min-height:44px;margin:0;border-radius:var(--r-control);font-size:14px;font-weight:600}
+.sx-hero .sx-strip,.pfx-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 var(--s6);margin:var(--s5) 0 calc(-1*var(--s4));padding:var(--s5) 0 0;background:none;border:0;border-top:1px solid #ffffff26;border-radius:0}
+.sx-hero .sx-strip,.pfx-strip{container-type:normal}
+/* Labels, figures and notes share rows across the strip, so one label that wraps never pushes its figure out of line. */
+.sx-hero .sx-strip>div,.pfx-strip>div,.pfx-strip>div:last-child:nth-child(odd){display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-items:end;grid-column:auto;padding:0 0 var(--s4);border:0}
+.sx-hero .sx-strip>div>button{display:grid;grid-row:1/-1;grid-template-rows:subgrid;align-items:end}
+:is(.sx-strip,.pfx-strip) small{align-self:start}
+.sx-strip dt,.pfx-strip dt{font-size:var(--t-small);line-height:18px;color:#b5cdc3}
+.sx-strip dd,.pfx-strip dd{margin:2px 0;font-size:22px;line-height:1.3;white-space:nowrap}
+.sx-strip small,.pfx-strip small{font-size:var(--t-note);line-height:1.45;color:#b5cdc3}
+
+/* ---------- Sources: one quiet line; only a source that needs something stands out ---------- */
+.pfx-pills{gap:var(--s1) var(--s5);margin:0 0 var(--s5)}
+.pfx-pill{min-height:24px;padding:0;gap:6px;border:0;border-radius:0;background:none;color:var(--c-muted);font-size:var(--t-small)}
+.pfx-pill>b{width:auto;height:auto;border-radius:0;background:none;color:#23704f}
+.pfx-pill strong{font-weight:500;color:var(--c-ink)}
+.pfx-pill small{font-size:var(--t-small);font-weight:400;opacity:1}
+.pfx-pill:is(.warn,.off){padding:2px 10px;border-radius:6px}
+.pfx-pill.warn{background:#fdf0e6;color:var(--c-action-ink)}
+.pfx-pill.warn :is(b,strong){color:var(--c-action-ink);background:none}
+.pfx-pill.off{background:#eef2ef}
+.pfx-pill.off>b{background:none}
+
+/* ---------- Section headings: title, its note under it, its action level with the title ---------- */
+.sx-section-head,.pfx-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s4);align-items:start;margin:0}
+:is(.sx-section-head,.pfx-head)>h2{grid-column:1;margin:0;font-size:var(--t-section);font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--c-ink)}
+:is(.sx-section-head,.pfx-head)>p{grid-column:1;margin:0;font-size:var(--t-small);line-height:1.5;color:var(--c-muted)}
+.sx-section-head>.wallet-button{grid-column:2;grid-row:1/span 2;align-self:center}
+.sx-section-head.ag-head{margin-bottom:var(--s3);align-items:center}
+.pfx-head>.portfolio-controls{grid-column:1/-1;justify-content:flex-start;margin-top:var(--s3);gap:var(--s3) var(--s4)}
+.pfx-head>.portfolio-controls{align-items:center}
+.portfolio-controls .portfolio-status{margin-left:auto!important;font-size:var(--t-small);color:var(--c-muted)}
+.portfolio-controls label{font-size:var(--t-body);color:var(--c-ink)}
+.portfolio-controls input[type=search]{border-radius:var(--r-control)}
+:is(.sx-rail-card,.pfx-rail-card)>h2,.sx-rail .wallet-fran-context h3{margin:0 0 var(--s3);font-size:15px;font-weight:650;line-height:20px;letter-spacing:0;color:var(--c-ink)}
+
+/* ---------- Buttons ---------- */
+:is(#wallet-home,.sx-rail,.sx-company) .wallet-button,.fj-btn{border-radius:var(--r-control);font-size:14px;font-weight:600}
+:is(#wallet-home,.sx-rail,.sx-company) .wallet-button>svg,.pfx-arrow{width:16px!important;height:16px!important;flex-basis:16px}
+/* One solid action per page: while the summary panel has it, setup keeps an outline. */
+body:not(.fran-empty-wallet) &:has(#page-dashboard.active .sx-hero-next) .fj-btn.primary{background:#fff;border-color:#c8d9cf;color:var(--c-link)}
+
+/* ---------- Side column ---------- */
+.sx-actions,.pfx-actions,.sx-team.sx-team{gap:0;margin-inline:-8px}
+.sx-action,.pfx-action,.sx-team.sx-team>button{grid-template-columns:20px minmax(0,1fr);gap:var(--s3);margin:0;min-height:48px;padding:8px!important;border-radius:var(--r-control)}
+.sx-team.sx-team>button{grid-template-columns:20px minmax(0,1fr) 16px}
+:is(.sx-action,.sx-team>button,.pfx-action) :is(.sx-ico,.pfx-ico){width:20px;height:20px;align-self:start;border-radius:0;background:none;color:var(--c-link)}
+:is(.sx-action,.sx-team>button) .sx-ico svg,.pfx-action .pfx-ico svg{width:20px;height:20px;stroke-width:1.6}
+:is(.sx-action,.pfx-action,.sx-team>button) strong{font-size:14px;font-weight:600;line-height:20px;color:var(--c-ink)}
+:is(.sx-action,.pfx-action,.sx-team>button) small{font-size:var(--t-note);line-height:1.4}
+:is(.sx-action,.pfx-action,.sx-team>button):hover{background:var(--c-hover)}
+.sx-renewal,.pfx-radar-item{grid-template-columns:36px minmax(0,1fr) 16px;gap:var(--s3);padding:10px 0;border-radius:0}
+.sx-renewal:hover,.pfx-radar-item:hover{background:var(--c-hover)}
+.sx-renewal,.pfx-radar li+li{border-top:1px solid var(--c-hair)}
+.sx-radar>.sx-renewal:first-of-type,.pfx-radar li:first-child{border-top:0}
+.sx-renewal time,.pfx-date,.pfx-date.warn{display:grid;justify-items:start;align-content:start;align-self:start;width:36px;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--c-ink);line-height:1.2}
+:is(.sx-renewal time span,.pfx-date small){font-size:var(--t-note);font-weight:500;letter-spacing:0;text-transform:none;color:var(--c-muted)}
+.sx-renewal time strong,.pfx-date b{margin:0;font-family:var(--f-figure);font-size:20px;font-weight:700}
+.pfx-date.warn :is(b,small){color:var(--c-action-ink)}
+:is(.sx-renewal span>strong,.pfx-radar-item strong){font-size:14px;font-weight:600;line-height:20px}
+:is(.sx-renewal small,.sx-renewal em,.pfx-radar-item small){margin:0;font-size:var(--t-note);line-height:1.4}
+.sx-radar>.wallet-button,.pfx-radar-more{width:100%;margin-top:var(--s3);justify-content:center;text-align:center}
+.sx-ready-score strong{font-size:var(--t-figure)}
+.sx-ready>small{font-size:var(--t-note)}
+
+/* ---------- Charts: one baseline, readable labels ---------- */
+#wallet-home .sx-trend{gap:var(--s5)}
+#wallet-home .wallet-chart{gap:0;height:auto;padding:0;border:0}
+#wallet-home .wallet-chart button{height:auto!important;gap:0;padding:0;font-size:var(--t-small)}
+#wallet-home .wallet-chart .wallet-bar-value{margin-bottom:var(--s2);font-size:var(--t-small);font-weight:600}
+#wallet-home .wallet-chart .wallet-bar-space:after{left:0;right:0;border-color:#b9cbc1}
+#wallet-home .wallet-chart .wallet-bar-space i{border-radius:3px 3px 0 0;background:#1a6b5c}
+#wallet-home .wallet-chart .wallet-bar-space i.negative{border-radius:0 0 3px 3px;background:var(--c-action)}
+#wallet-home .wallet-chart button>span:last-child{margin-top:var(--s2)}
+#wallet-home .wallet-chart button:is(:hover,:focus-visible){background:var(--c-hover);border-radius:var(--r-control)}
+#wallet-home .wallet-insight{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin:0;padding:var(--s4) 0 0;border:0;border-top:1px solid var(--c-hair);border-radius:0;background:none}
+#wallet-home .wallet-insight>div{flex:1;min-width:0}
+#wallet-home .wallet-insight h3{margin:0;font-size:var(--t-body);font-weight:650;line-height:20px}
+#wallet-home .wallet-insight p{margin:2px 0 0;font-size:var(--t-small);color:var(--c-muted)}
+#wallet-home .wallet-insight .wallet-button{flex:none;margin:0}
+.pfx-chart .pfx-head{margin-bottom:var(--s5)}
+.pfx-cols{gap:0}
+.pfx-col-val{margin-bottom:var(--s2);font-size:var(--t-small);font-weight:600;overflow:visible}
+.pfx-up{border-bottom-color:#b9cbc1}
+.pfx-bar{width:min(48px,70%);border-radius:3px 3px 0 0}
+.pfx-col.open .pfx-bar{opacity:1;background:#b5cfc6}
+.pfx-col.open .pfx-bar.below{background:#eab79f}
+.pfx-col.open .pfx-bar>i{opacity:.45}
+.pfx-col-lab{font-size:var(--t-small);color:var(--c-muted)}
+.pfx-col-lab small{padding:0;letter-spacing:-.01em;font-size:var(--t-note);color:var(--c-muted)}
+
+/* ---------- Store tables: one card, hairline rows, columns that line up ---------- */
+.portfolio-table:is(.pf-num-table,.pf-labor-table){overflow:auto hidden;background:var(--c-card);border:1px solid var(--c-line);border-radius:var(--r-card);
+  table{margin:0;border-collapse:collapse;border-spacing:0}
+  :is(th,td){padding:var(--s3) var(--s3)}
+  tr>:first-child{padding-left:var(--s5)}
+  tr>:last-child{padding-right:var(--s5)}
+  thead th{padding-block:10px;border-bottom:1px solid var(--c-line);font-size:var(--t-note);font-weight:500;line-height:16px;color:var(--c-muted);vertical-align:bottom;white-space:normal}
+  tbody :is(th,td),tbody :is(th,td):is(:first-child,:last-child){background:none;border:0;border-radius:0;vertical-align:middle}
+  tbody tr+tr>*{border-top:1px solid var(--c-hair)!important}
+  tbody tr:hover>*{background:var(--c-hover)}
+  tbody th button{min-height:44px;gap:0;font-size:14px;font-weight:600;text-align:left}
+  tbody th button::before{content:none}
+  tbody th button:hover{text-decoration:underline;text-underline-offset:3px}
+  tbody td:first-of-type{font-family:inherit;letter-spacing:0;font-size:14px;font-weight:600}
+  tbody td small{margin-top:1px;font-size:var(--t-note);font-weight:400;line-height:1.4}}
+.pf-num-table :is(thead th,tbody td):last-child{text-align:left}
+.pf-num-table tbody td{font-size:14px}
+
+/* Status reads as words. Only a state that needs someone gets a tinted label. */
+.pfx-state{padding:2px 8px;border-radius:6px;font-size:var(--t-note);font-weight:600;line-height:18px}
+.pfx-state.ok,.pfx-state.open{padding-inline:0;background:none;font-weight:500}
+.pfx-state.warn{background:#fdf0e6;white-space:nowrap}
+.pf-chip,.ag-chip{border-radius:6px}
+
+/* ---------- Company cards and records ---------- */
+.ag-card{--tone-bg:none}
+.ag-card .sx-ico{width:20px;height:20px;align-self:start;margin-top:1px;border-radius:0;background:none;color:var(--c-link)}
+.ag-card .sx-ico svg{width:20px;height:20px}
+.ag-card header small{font-size:var(--t-note);font-weight:500;letter-spacing:0;text-transform:none}
+.ag-card h3{font-size:15px}
+.ag-card:has(.ag-open:hover){transform:none;box-shadow:none;border-color:#b9cbc1;background:var(--c-hover)}
+.ag-card>footer{border-top-color:var(--c-hair)}
+.ag-more{color:var(--c-link)}
+.ag-facts dd.num{font-size:20px;white-space:nowrap}
+.wallet-company-grid .sx-section-head:not(:first-child){margin-top:var(--s6)}
+#wallet-home .ag-two{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-card);overflow:hidden}
+#wallet-home .ag-two .ag-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s4);border:0;border-radius:0}
+#wallet-home .ag-two .ag-card+.ag-card{border-top:1px solid var(--c-hair)}
+#wallet-home .ag-two .ag-card>*{grid-column:1/-1;margin:0}
+#wallet-home .ag-two .ag-card>header{grid-column:1;grid-row:1}
+#wallet-home .ag-two .ag-card>footer{grid-column:2;grid-row:1;gap:var(--s3);padding:0;border:0}
+#wallet-home .ag-two .ag-facts{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));padding-left:32px}
+#wallet-home .ag-two :is(.ag-note,.ag-lede){padding-left:32px;font-size:var(--t-small)}
+#wallet-home .ag-two dd:is(.num,.txt){display:block;font:600 14px/20px var(--sans,'DM Sans',sans-serif);letter-spacing:0}
+#wallet-home .wallet-core-records>div:last-child{display:block;border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-card);overflow:hidden}
+#wallet-home .wallet-core-records>.sx-section-head{margin-bottom:var(--s3)}
+#wallet-home .wallet-core-records>div:last-child>button{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1.4fr);gap:var(--s4);align-items:center;width:100%;min-height:52px;padding:var(--s3) var(--s5);border:0;border-radius:0;background:none;text-align:left}
+#wallet-home .wallet-core-records>div:last-child>button+button{border-top:1px solid var(--c-hair)}
+#wallet-home .wallet-core-records>div:last-child>button:hover{background:var(--c-hover)}
+#wallet-home .wallet-core-records button>span{font-size:14px;font-weight:600;color:var(--c-ink)}
+#wallet-home .wallet-core-records button>strong{font-size:var(--t-small);font-weight:500;color:var(--c-ink)}
+#wallet-home .wallet-core-records button[data-state=missing]>strong{color:var(--c-action-ink)}
+#wallet-home .wallet-core-records button>small{font-size:var(--t-small);color:var(--c-muted)}
+
+/* ---------- Setup ---------- */
+#fj-home.fj-home{margin:var(--s6) 0 0;padding:var(--s5);border-color:var(--c-line);border-radius:var(--r-card)}
+#fj-home .fj-home-copy small{font-size:var(--t-small);font-weight:400}
+#fj-home .fj-home-copy h2{margin:0;font:650 var(--t-section)/24px var(--sans,'DM Sans',sans-serif)}
+#fj-home .fj-home-copy p{font-size:var(--t-small)}
+#fj-home :is(.fj-home-pair,.fj-home-fine,.fj-home-more){margin-left:0}
+#fj-home .fj-home-more{margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--c-hair)}
+#fj-home .fj-home-sub{margin:0 0 var(--s2);font-size:var(--t-small);font-weight:500;color:var(--c-muted)}
+#fj-home .fj-home-grid{gap:0 var(--s4);grid-template-columns:repeat(6,minmax(0,1fr))}
+#fj-home .fj-home-grid button{flex-direction:row;align-items:flex-start;gap:var(--s2);min-height:48px;padding:6px 0;border:0;border-radius:var(--r-control);background:none;box-shadow:none}
+#fj-home .fj-home-grid button:hover strong{text-decoration:underline;text-underline-offset:3px}
+#fj-home .fj-home-grid .fj-slot-icon{width:20px;height:20px;border-radius:0;background:none;color:#23704f}
+#fj-home .fj-home-grid .fj-slot-icon svg{width:18px;height:18px}
+#fj-home .fj-home-grid li[data-next] .fj-slot-icon{color:var(--c-action)}
+#fj-home .fj-home-grid strong{font-weight:600;line-height:20px}
+#fj-home .fj-home-grid small{font-weight:400!important}
+
+/* ---------- Payroll's figures are the same card ---------- */
+.portfolio-metrics.pf-stats>div{padding:var(--s4)!important;border:1px solid var(--c-line)!important;border-radius:var(--r-card);box-shadow:none}
+.portfolio-metrics.pf-stats>div[class]::before,.portfolio-metrics.pf-stats>div::before{content:none}
+.portfolio-metrics.pf-stats .pf-ico{display:none}
+.portfolio-metrics.pf-stats strong{font-size:26px;margin:var(--s1) 0}
+
+/* ---------- Finance's three money groups ---------- */
+.sx-group h3{font-size:var(--t-small);font-weight:600;letter-spacing:0;text-transform:none}
+.sx-wallets .sx-card{min-height:0}
+.sx-card small{white-space:normal}
+
+/* ---------- Setup left across stores ---------- */
+.portfolio-setup{padding:var(--s4) var(--s5);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:none}
+.portfolio-setup .pf-setup-ico{width:20px;height:20px;border-radius:0;background:none}
+.portfolio-setup button{border-radius:var(--r-control)}
+
+.portfolio-heading>:last-child:not(:first-child){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);flex:0 1 auto}
+.portfolio-heading>:last-child:not(:first-child)>button{margin:0}
+
+/* ---------- Closing notes ---------- */
+.wallet-freshness:not(.wallet-records-list *){align-items:center;margin:var(--s8) 0 0!important;padding:var(--s5) 0 0!important;border:0;border-top:1px solid var(--c-line);border-radius:0;background:none;color:var(--c-ink)}
+.wallet-freshness strong{font-size:var(--t-body);font-weight:650}
+.wallet-freshness :is(small,p){margin-top:2px;font-size:var(--t-small);color:var(--c-muted);max-width:75ch}
+.pfx-how{margin-top:var(--s8);padding-top:var(--s5);border-color:var(--c-line)}
+.pfx-how h2{margin:0 0 var(--s1);font-size:var(--t-body)}
+.pfx-how p{font-size:var(--t-small);line-height:1.6}
+
+/* ---------- Fitting the column, not the window: the same card sits beside a menu, a rail or nothing ---------- */
+:is(.sx-cards,.pfx-cards):has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.sx-cards,.pfx-cards):has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+@container main (max-width:700px){
+  :is(.sx-cards,.pfx-cards):has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pfx-strip:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Beside the right column on a laptop the store table stays a table, with tighter columns, so stores can still be compared. */
+@container main (min-width:556.02px) and (max-width:760px){
+  .portfolio-table.pf-num-table :is(th,td){padding-inline:6px}
+  .portfolio-table.pf-num-table :is(th,td):first-child{padding-left:var(--s4)}
+  .portfolio-table.pf-num-table :is(th,td):last-child{padding-right:var(--s4)}
+}
+@container main (max-width:556px){
+  /* Each store becomes a short block: its name, then its figures three across with their names above them. */
+  .portfolio-table.pf-num-table{overflow:hidden;background:var(--c-card);border:1px solid var(--c-line);
+    table{display:block;min-width:0!important}
+    thead{display:none}
+    tbody{display:block}
+    tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:var(--s3) var(--s4);padding:var(--s3) var(--s5) var(--s4);border:0;border-radius:0;background:none}
+    tbody tr+tr{border-top:1px solid var(--c-line)}
+    tbody tr+tr>*{border-top:0!important}
+    tbody tr:hover>*{background:none}
+    tbody th{grid-column:1/-1;display:block;padding:0!important}
+    tbody th button{white-space:normal!important;font-size:15px}
+    tbody td{display:block!important;padding:0!important;border:0!important;text-align:left!important}
+    tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:var(--t-note);font-weight:400;line-height:16px;color:var(--c-muted)}
+    tbody td:not([data-label]){grid-column:1/-1}
+    /* A status that is only a word or a label sits across from the store's name and needs no heading. */
+    tr:has(>td:last-child>.pfx-state:only-child)>th{grid-column:1/3}
+    td:last-child:has(>.pfx-state:only-child){grid-column:3/-1;grid-row:1;align-self:center;justify-self:end}
+    td:last-child:has(>.pfx-state:only-child)::before{content:none}}
+}
+@container main (max-width:460px){
+  .portfolio-table.pf-num-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:var(--s4)}
+  .portfolio-table.pf-num-table tr:has(>td:last-child>.pfx-state:only-child)>th{grid-column:1}
+  .portfolio-table.pf-num-table td:last-child:has(>.pfx-state:only-child){grid-column:2}
+  .sx-hero-main,.pfx-hero-main{grid-template-columns:minmax(0,1fr)}
+  :is(.sx-hero-main,.pfx-hero-main)>:is(.sx-hero-next,.pfx-hero-next,.wallet-button){grid-column:1;grid-row:auto;justify-self:stretch;margin-top:var(--s4);display:grid}
+  .sx-hero .wallet-button.primary,.pfx-primary{width:100%;justify-content:center}
+  .sx-hero .sx-strip,.pfx-strip{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s4)}
+  .sx-hero .sx-strip>div:last-child:nth-child(odd){grid-column:1/-1}
+  /* Three figures stack as rows: label and note on the left, the figure on the right. */
+  .sx-cards:has(>:nth-child(3):last-child),.pfx-cards:has(>:nth-child(3):last-child){grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+  :is(.sx-cards,.pfx-cards):has(>:nth-child(3):last-child)>*{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s4);align-items:center}
+  :is(.sx-cards,.pfx-cards):has(>:nth-child(3):last-child)>*>strong{grid-column:2;grid-row:1/span 3;font-size:22px}
+  :is(.sx-cards,.pfx-cards):has(>:nth-child(3):last-child)>*>:not(strong){grid-column:1}
+  .sx-section-head:has(>p){grid-template-columns:minmax(0,1fr)}
+  .sx-section-head:has(>p)>.wallet-button{grid-column:1;grid-row:auto;justify-self:start;margin:var(--s2) 0 0}
+  #wallet-home .wallet-insight{display:block}
+  #wallet-home .wallet-insight .wallet-button{width:100%;margin-top:var(--s3);justify-content:center}
+  #wallet-home .wallet-chart :is(button,.wallet-bar-value),.pfx-col-val,.pfx-col-lab{font-size:11px}
+  .pfx-col-lab small{padding:0 2px;font-size:11px}
+  /* Totals in the millions sit on two rows, so each one reads in full instead of running into the next. */
+  .pfx-cols.long{padding-top:var(--s4)}
+  .pfx-cols.long .pfx-col-val{display:flex;justify-content:center}
+  .pfx-cols.long .pfx-col:nth-child(even) .pfx-col-val{margin-top:calc(-1*var(--s4));margin-bottom:var(--s6)}
+  #wallet-home .ag-two .ag-card>footer{grid-column:1/-1;grid-row:auto}
+  #wallet-home .ag-two :is(.ag-facts,.ag-note,.ag-lede){padding-left:0}
+  #wallet-home .wallet-core-records>div:last-child>button{grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3)}
+  #wallet-home .wallet-core-records button>small{grid-column:1/-1}
+}
+/* Between phone and desktop every store table fits its column instead of scrolling inside it. */
+@media(min-width:701px) and (max-width:1279px){
+  .portfolio-table table{min-width:0}
+}
+@media(min-width:701px) and (max-width:1000px){
+  .portfolio-metrics.pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-labor-table :is(th,td){padding-inline:10px!important}
+  .pf-labor-table tbody :is(th,th *){white-space:normal;min-width:0}
+  .sx-group>header{flex-direction:column;gap:0}
+}
+@media(max-width:1180px){#fj-home .fj-home-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+  .main-hdr{flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:var(--s2)}
+  .main-hdr>:is(h1,div:first-child){flex:1 0 100%}
+  #fj-home .fj-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #wallet-home .wallet-heading h1,.portfolio-heading h1{font-size:24px}
+  .sx-rail-card,.pfx-rail-card,.sx-trend,.sx-moves,.pfx-chart,.ag-card,#fj-home.fj-home{padding:var(--s4)!important}
+  .sx-hero,.pfx-hero{padding:var(--s5)}
+  .wallet-freshness:not(.wallet-records-list *){display:block}
+  .wallet-freshness>.wallet-button{margin-top:var(--s3)}
+  .pfx-pills{display:flex}
+  #wallet-home .wallet-heading .fran-page-guide>button{justify-content:flex-start;gap:var(--s6);padding:0 0 0 11px;border-radius:var(--r-control)}
+  #wallet-home .wallet-heading .fran-page-guide>button>span{flex:none}
+}
+}

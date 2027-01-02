@@ -562,9 +562,9 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 .sx-rail .wallet-context-questions{display:flex;flex-direction:column;gap:6px}
 .sx-rail .wallet-context-questions .wallet-button{width:100%;justify-content:flex-start;text-align:left;white-space:normal;min-height:44px;font-size:13px}
 /* Hero */
-.sx-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,1fr);gap:20px 28px;align-items:end;padding:26px 28px;margin:0;border-radius:22px;color:#fff;background:radial-gradient(circle at 96% -10%,rgba(232,115,74,.2),transparent 42%),linear-gradient(135deg,#0f3d35 0%,#1a6b5c 100%);box-shadow:0 18px 40px #0f3d3526}
+.sx-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,1fr);gap:20px 28px;align-items:end;padding:26px 28px;margin:0;border-radius:22px;color:#fff;}
 .sx-hero .sx-eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;color:#f6a27f}
-.sx-hero h2,body.wallet-refined #wallet-home .sx-hero h2{font:600 15px var(--sans,'DM Sans',sans-serif)!important;color:#fff!important;margin:10px 0 2px!important;letter-spacing:0}
+.sx-hero h2,body.wallet-refined #wallet-home .sx-hero h2{font:500 14px/20px var(--sans,'DM Sans',sans-serif)!important;color:#dce8e2!important;margin:0!important;letter-spacing:0}
 .sx-hero-num{display:block;font-family:var(--fw-serif);font-weight:700;font-size:52px;line-height:1.05;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
 .sx-hero-num.muted{font-size:34px;color:#ffffffc7}.sx-hero-num.neg{color:#ffd6c5}
 .sx-hero p{margin:8px 0 0;color:#ffffffc7;font-size:13.5px;line-height:1.5;max-width:52ch}
@@ -581,13 +581,8 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 /* Stripe cards: the stripe color is the metric's meaning; captions carry the words */
 .sx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .sx-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:4px;min-height:44px;padding:14px 16px 14px 20px;background:#fff;border:1px solid var(--sx-line);border-radius:18px;box-shadow:var(--fw-card-shadow);text-align:left;font:inherit;color:var(--sx-ink);cursor:pointer;min-width:0}
-.sx-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--fw-good)}
-.sx-card.sx-cost::before{background:var(--fw-cost)}.sx-card.sx-sales::before{background:var(--fw-sales)}.sx-card.sx-hours::before{background:var(--fw-hours)}.sx-card.sx-team::before{background:#1a6b5c}.sx-card.sx-muted::before{background:#c9d3cc}
 .sx-card:hover{border-color:#cfdcd3;background:#fbfcfa}
 .sx-card-top{display:flex;align-items:center;gap:8px;min-width:0}
-.sx-card .sx-ico{width:26px;height:26px;border-radius:8px;background:#e5f1ec;color:#23704f}
-.sx-card.sx-cost .sx-ico{background:#fdeee7;color:#9a3412}.sx-card.sx-sales .sx-ico{background:#e8f0fe;color:#2563eb}.sx-card.sx-hours .sx-ico{background:#efebff;color:#5a3fd6}.sx-card.sx-muted .sx-ico{background:var(--sx-track);color:#566b63}
-.sx-card .sx-ico svg{width:15px;height:15px}
 .sx-card-label{font-size:13px;font-weight:600;color:#405c51;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx-card>strong{font-family:var(--fw-serif);font-weight:700;font-size:30px;line-height:1.1;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
 .sx-card>strong.neg{color:#b42318}
@@ -726,7 +721,7 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
  .sx-tabs{width:auto}
  .sx-pill{white-space:normal}
  .sx-wallets{grid-template-columns:1fr}.sx-duo{grid-template-columns:1fr}
- .sx-strip{grid-template-columns:1fr!important}.sx-strip>div:nth-child(2){border-top:1px solid rgba(255,255,255,.1)!important}
+
 }
 .sx-cards.sx-cards-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.sx-cards-4 .sx-card>strong{font-size:26px}
 .sx-accounting .accounting-cost-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
@@ -741,7 +736,6 @@ body.wallet-refined #wallet-home .wallet-operating-pulse header h2{color:#fff!im
 .ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-items:stretch}
 .ag-grid.ag-two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .ag-card{--tone:var(--fw-good);--tone-bg:#e5f1ec;--tone-ink:#23704f;position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:44px;padding:16px 16px 14px 20px;background:#fff;border:1px solid var(--sx-line);border-radius:18px;box-shadow:var(--fw-card-shadow);overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
-.ag-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tone)}
 .ag-card[data-tone=cost],.ag-sheet-head[data-tone=cost]{--tone:var(--fw-cost);--tone-bg:#fdeee7;--tone-ink:#c2410c}
 .ag-card[data-tone=hours],.ag-sheet-head[data-tone=hours]{--tone:var(--fw-hours);--tone-bg:#efebff;--tone-ink:#5a3fd6}
 .ag-card[data-tone=teal],.ag-sheet-head[data-tone=teal]{--tone:#1a6b5c;--tone-bg:#e3f0ee;--tone-ink:#16564b}
@@ -923,3 +917,14 @@ body.fran-preopening #page-payroll .main-hdr [data-la-open],body.fran-preopening
 .pay-more{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}.pay-more button,#wallet-payroll>[data-pay-view]{min-height:44px}#wallet-payroll>[data-pay-view]{margin:16px 0}.wallet-tieout-figures{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important}
 
 #wallet-bank-statements>h3{margin:0 0 6px;font-size:16px;font-weight:600}#wallet-bank-statements>h3 span{float:right;color:var(--wallet-muted);font-size:13px;font-weight:400}
+/* Plain sections where folds used to be, and the month stepper that replaced the month dropdowns. */
+.wallet-source-results>h4{margin:0 0 8px;font-size:14px;font-weight:650}
+.ag-notes>h4{margin:0 0 6px;font-size:14px;font-weight:650}
+.sx-doc-group>.sx-doc-head{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin:0;padding:10px 16px;font-size:14px;font-weight:650}
+.sx-doc-group>.sx-doc-head small{font-weight:600;color:var(--sx-muted)}
+#accounting-detailed-reports>h2{margin:0 0 12px;font-size:18px;font-weight:650}
+.wallet-month-step{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wallet-month-step>span{margin-right:4px;font-size:13px;color:#566b63}
+.wallet-month-step>strong{min-width:6.5em;text-align:center;font-size:14px;font-weight:650;color:#173b32}
+.wallet-month-step>button{min-width:44px;min-height:44px;padding:0;border:1px solid #c8d9cf;border-radius:999px;background:#fff;color:#173b32;font-size:16px;cursor:pointer}
+.wallet-month-step>button[disabled]{opacity:.35;cursor:default}

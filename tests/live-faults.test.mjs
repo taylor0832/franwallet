@@ -159,3 +159,62 @@ test('the all-stores papers board never sets ten headings in a space too narrow 
   assert.match(css, /@media\(min-width:761px\) and \(max-width:1040px\)\{#bank-room \.rmv-board,#bank-room \.rmv-board tbody\{display:block\}/);
   assert.match(css, /@media\(min-width:1041px\) and \(max-width:1240px\)\{[^@]*thead th:not\(:first-child\)\{font-size:12px\}/);
 });
+
+// List A, found by the independent grader on the live site. Made-up data only.
+test('no page picks a period, a month or an account owner from a dropdown', () => {
+  const code = readFileSync(new URL('../fran-portfolio.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(code, /<select|<option|<details/);
+  assert.match(code, /data-period-step="-1" aria-label="Earlier period"/);assert.match(code, /data-pf-month="'\+x\+'" aria-pressed=/);assert.match(code, /data-connect-owner=/);
+});
+test('Data rooms reads payroll dates before it draws the board, and remembers which stores are open', () => {
+  const code = readFileSync(new URL('../fran-bank-room.js', import.meta.url), 'utf8');
+  assert.match(code, /await openStores\(mark\.stores\);await payAll\(mark\.stores\);/);
+  assert.doesNotMatch(code, /ui\.status/);assert.match(code, /WALLETS, storeStatus \|\| \{\}\)/);
+});
+test('one store’s card spend reads the same in every table, and never as a bare $0', () => {
+  const code = readFileSync(new URL('../fran-portfolio.js', import.meta.url), 'utf8');
+  const cell = new Function('M', 'return ' + code.slice(code.indexOf('spendCell='), code.indexOf(',billOn=')).replace('spendCell=', ''))((n) => '$' + n);
+  assert.deepEqual(cell({ bill: { connected: true } }, { amount: 0 }, 'January'), ['None yet', 'BILL connected · no spend in January yet']);
+  assert.deepEqual(cell({ bill: { connected: true } }, null, 'January'), ['None yet', 'BILL connected · no spend in January yet']);
+  assert.deepEqual(cell({ bill: { connected: true } }, { amount: 412 }, 'January'), ['$412', 'BILL']);
+  assert.deepEqual(cell({}, null, 'January'), ['Not connected', 'No BILL connection']);
+  assert.equal(code.split('spendCell(').length - 1, 3);
+});
+test('a bill’s notes sit in a labelled box, and the Dashboard never calls a past date the next deadline', () => {
+  const desk = readFileSync(new URL('../fran-desk.js', import.meta.url), 'utf8'), x = readFileSync(new URL('../fran-wallet-experience.js', import.meta.url), 'utf8');
+  assert.match(desk, /<b>Notes saved on this bill<\/b>/);assert.equal(desk.split('savedNotes(').length - 1, 2);
+  assert.match(x, /label:due\.days<0\?'Deadline passed':'Next deadline'/);
+});
+test('Marketplace names teams, not people; Community is off the menu; one-store pages say which store', () => {
+  const shop = readFileSync(new URL('../fran-service-commerce.js', import.meta.url), 'utf8'), routines = readFileSync(new URL('../fran-routines.js', import.meta.url), 'utf8'), ask = readFileSync(new URL('../fran-ask.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(shop, /Brad|Zach|Flo \/|Jared|Dallin/);assert.match(shop, /data-page="community" hidden>/);
+  assert.match(shop, /WALLET_ID==='all'\)\{pickStore\(host\);return;\}if\(!state\)return;/);assert.match(routines, /These routines are for <b>/);
+  assert.match(routines, /key: 'missed', label: 'Missed'/);assert.doesNotMatch(routines, /while we finish setup/);
+  assert.doesNotMatch(ask, /LOCATION WALLET|Continue setup<\/p>/);
+});
+test('Capital calls starts the store figures beside the company list', () => {
+  const code = readFileSync(new URL('../fran-capital.js', import.meta.url), 'utf8');
+  assert.ok(code.indexOf('const ahead = api.checkAll ? readAll() : null') < code.indexOf('const v = await api.view()'));
+});
+test('Routines never leaves another store’s list on screen while it reads this one', () => {
+  const code = readFileSync(new URL('../fran-routines.js', import.meta.url), 'utf8');
+  assert.match(code, /if \(container\.dataset\.frtKey !== view\.key\) \{ container\.replaceChildren\(\)/);
+});
+
+// The grader's second list: the last folds and dropdowns on owner pages. Made-up data only.
+test('Routines, Ask, one-store Accounting and Get help fold nothing and offer no dropdown', () => {
+  const r = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  for (const f of ['fran-routines.js', 'fran-ask.js', 'fran-wallet-experience.js', 'fran-portfolio.js', 'fran-conversations.js']) assert.doesNotMatch(r(f), /<details|<select|<summary|createElement\('details'\)/, f);
+  assert.match(r('fran-routines.js'), /<section class="frt-new" id="frt-new"/);assert.match(r('fran-routines.js'), /input type="radio" name="/);
+  assert.match(r('fran-wallet-experience.js'), /monthStep\('Reporting month',all,last\.key\)/);
+  assert.doesNotMatch(r('fran-concierge.js'), /Browse provider websites/);
+});
+test('the older Gusto box is a plain section that starts hidden', () => {
+  const page = readFileSync(new URL('../wallet.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /Existing Gusto connections/);assert.match(page, /<select id="qbo-anchor"[^>]* hidden><\/select><span class="wallet-month-step" id="qbo-anchor-step"/);assert.match(page, /<section class="payroll-gusto" hidden><div class="card" id="card-payroll">/);
+});
+test('an empty all-stores Payroll card says what to connect, not a dash', () => {
+  const code = readFileSync(new URL('../fran-portfolio.js', import.meta.url), 'utf8');
+  assert.match(code, /\['Connect Gusto','Open a store’s Payroll and connect Gusto to see this\.'\]/);
+  assert.match(code, /metric\('Labor cost',a\.count\?M\(a\.total\):payGap\[0\]/);assert.match(code, /metric\('Scheduled hours',s\.count\?N\(s\.total\):schedGap\[0\]/);
+});

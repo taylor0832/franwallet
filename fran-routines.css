@@ -199,3 +199,4 @@
 /* The wallet's page-wide heading and paragraph colours were winning inside the green banner, leaving dark text on dark green. */
 #view-wallet .frt-hero .frt-h1{color:#fff}#view-wallet .frt-hero .frt-lede{color:rgba(255,255,255,.86)}#view-wallet .frt-hero .frt-eyebrow{color:rgba(255,255,255,.76)}
 #view-wallet .frt-hero .frt-h1{margin:8px 0 10px}
+.one-store-note{margin:0 0 14px;padding:10px 14px;border:1px solid #d9e3dd;border-radius:10px;background:#f5f8f6;color:#173b32;font-size:14px}

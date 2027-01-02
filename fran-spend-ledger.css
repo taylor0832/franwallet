@@ -38,3 +38,9 @@
 .spend-accept-to{text-align:right}.spend-accept-to b{color:#164f43}
 .spend-accept-list li>p{margin:8px 0 0 28px;font-size:12px;line-height:1.45;color:#566b63}
 @media(max-width:700px){.spend-suggest{padding:14px}.spend-suggest-actions,.spend-suggest-actions .wallet-button{width:100%}.spend-accept{min-height:32px;padding:4px 12px}.spend-accept-list label{grid-template-columns:auto minmax(0,1fr)}.spend-accept-to{grid-column:2;text-align:left}}
+/* Source, account and sort are rows of buttons, always on the page; the connections list is a plain section. */
+.spend-toolbar .spend-pick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.spend-pick>span{min-width:64px;font-size:12px;font-weight:600;color:var(--sp-muted)}
+.spend-pick button{min-height:36px;padding:6px 12px;border:1px solid var(--sp-line);border-radius:999px;background:#fff;color:inherit;font:500 13px var(--sans,'DM Sans',sans-serif);cursor:pointer}.spend-pick button[aria-pressed=true]{background:#173b32;border-color:#173b32;color:#fff}.spend-pick button:focus-visible{outline:3px solid #c2410c;outline-offset:2px}
+#fran-spend-ledger [data-more-filters]{display:none!important}
+.spend-accounts>h3{margin:0 0 10px;font-size:13px;font-weight:600}.spend-accounts>h3 span{font-size:12px;font-weight:400;color:var(--sp-muted);margin-left:12px}
+@media(max-width:700px){.spend-pick button{min-height:44px}.spend-pick>span{width:100%}.spend-accounts>h3 span{display:block;margin:5px 0}}

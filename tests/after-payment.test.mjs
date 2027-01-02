@@ -33,6 +33,6 @@ test('inviting an accountant or attorney is done only once the owner says it was
 
 test('the wallet loads the new paid page', () => {
   const html = fs.readFileSync('wallet.html', 'utf8');
-  assert.match(html, /fran-incorporate\.css\?v=20261230-setup-2/);
+  assert.match(html, /fran-incorporate\.css\?v=20270104-listc-1/);
   assert.match(html, /fran-incorporate\.js\?v=20270104-guide-4/);
 });

@@ -42,7 +42,7 @@ function discountCopy(status){
   return '<p class="fw-subtle">Active CoverPanda bookkeeping or managed payroll qualifies for a verified $20 monthly software credit. Ask your team to verify the service before checkout.</p>';
 }
 function checkoutDetails(status){
-  return '<details class="fw-checkout-details"><summary>What happens after I pay?</summary><ul><li>Stripe processes the payment. Plaid never sees or charges your card.</li><li>FranWallet confirms access only after Stripe verifies payment.</li><li>A FranWallet payment confirmation is sent to your account email.</li><li>Your card statement shows <strong>'+E(status.statement_descriptor||'FRANWALLET')+'</strong>.</li><li>Invoices, payment methods and cancellation remain available in secure Stripe billing.</li></ul></details>';
+  return '<section class="fw-checkout-details"><h3>What happens after I pay?</h3><ul><li>Stripe processes the payment. Plaid never sees or charges your card.</li><li>FranWallet confirms access only after Stripe verifies payment.</li><li>A FranWallet payment confirmation is sent to your account email.</li><li>Your card statement shows <strong>'+E(status.statement_descriptor||'FRANWALLET')+'</strong>.</li><li>Invoices, payment methods and cancellation remain available in secure Stripe billing.</li></ul></section>';
 }
 function offer(status,{inline=false,question='',context='books',aiOnly=false}={}){
   const price=Number(status.monthly_amount||49);

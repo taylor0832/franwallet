@@ -11,7 +11,7 @@ const open = async (change = {}, wallet = 'all') => { let n = 0;const calls = []
   return { host, v, calls, press: (c, data = {}) => host.onclick({ target: { closest: () => ({ dataset: { c, ...data }, closest: () => null }) } }), type: (id, value) => host.oninput({ target: { dataset: { goal: id }, value, setAttribute() {}, removeAttribute() {} } }) }; };
 
 test('a store’s need and what is left, to the cent', () => {
-  assert.deepEqual(plain(store(g())), { need: 87500, left: 5000 });assert.equal(store(g({ goal_cents: 87500 })).left, 0);assert.equal(store(g({ goal_cents: 50000 })).left, -15000);
+  assert.deepEqual(plain(store(g())), { need: 87500, left: 5000, before: 10000 });assert.equal(store(g({ goal_cents: 87500 })).left, 0);assert.equal(store(g({ goal_cents: 50000 })).left, -15000);
 });
 test('a figure nobody gave is unknown, never zero, and no total hides it', () => {
   for (const k of ['moving', 'fixed_cents', 'loans_cents', 'goal_cents']) assert.equal(store(g({ [k]: null })).left, null, k);
@@ -65,4 +65,13 @@ test('a shared cost somebody changed stops claiming the old source', async () =>
   const n = v.ui.form[0], send = (d) => { box.FormData = class { [Symbol.iterator]() { return Object.entries(d)[Symbol.iterator](); } };return host.onsubmit({ preventDefault() {}, target: { dataset: { f: 'shared' } } }); };
   await send({ name0: n.name, amount0: '30,000', from0: n.source });assert.equal(calls.at(-1)[1].p_shared[0].source, 'Typed in Jan 4, 2027, was $24,000.');
   press('shared');await send({ name0: n.name, amount0: '31,000', from0: 'Bank letter' });assert.equal(calls.at(-1)[1].p_shared[0].source, 'Bank letter');
+});
+test('the year is a range, each store is shown before and after its loans, and money in raises the total', async () => {
+  const { range, typedEither, caution } = window.FranYearPlan.core, a = g({ last_cents: 120000, low_cents: 80000 });
+  assert.deepEqual(plain(range([a], [])), { same: 13000, low: -3000 });assert.equal(range([a, g({ low_cents: null })], []).low, null);assert.equal(total([a], [{ name: 'Fees back', amount_cents: -2000 }]).left, 7000);
+  assert.equal(typedEither('-1,500', 'x'), -150000);assert.equal(typedEither('−1,500', 'x'), -150000);assert.equal(typedEither('1,500', 'x'), 150000);assert.equal(typedEither('', 'x'), null);assert.throws(() => typedEither('--5', 'x'));
+  assert.equal(caution(g({ source: 'Goal.\nCosts.\nCheck: No books.' })), 'No books.');
+  const { host, v, calls, press, type } = await open();assert.match(host.innerHTML, /If sales match 2026<\/span> <b>about \$/);assert.match(host.innerHTML, /If sales drop 12%<\/span> <b>about \$[\d,]+ short/);
+  assert.match(host.innerHTML, /Before loans: \$52,016 left\. After loans: <strong class="fyp-bad">\$19,984 short/);assert.match(host.innerHTML, /1 store is short after loan payments, none before\./);assert.match(host.innerHTML, /fyp-watch">Its lease ends in October\./);
+  type('s1', '960,000');await press('save-goals');assert.equal(calls.at(-1)[1].p_goals.find((x) => x.wallet_id === 's1').low_cents, 82720000);assert.ok(v);
 });
